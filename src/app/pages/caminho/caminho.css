@@ -9,6 +9,30 @@
 .lembrete-section { position: relative; min-height: 230px; overflow: hidden; margin: 28px 0 20px; border-radius: 14px; background: #0f172a; }
 .lembrete-section img { display: block; width: 100%; height: 300px; object-fit: cover; opacity: .72; }
 .lembrete { position: absolute; z-index: 1; top: 22px; left: 26px; max-width: 520px; margin: 0; color: #fff; font-family: Georgia, serif; font-size: clamp(24px, 4vw, 42px); font-style: italic; font-weight: 700; line-height: 1.1; text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+.principios-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.principio-card { padding: 20px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: var(--surface, #fff); }
+.principio-topo { display: flex; align-items: center; justify-content: space-between; }
+.principio-numero { color: #1677ff; font-size: 11px; font-weight: 900; letter-spacing: .12em; }
+.principio-icone { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 10px; background: rgba(22,119,255,.1); font-size: 20px; }
+.principio-card h3 { margin: 16px 0 8px; color: var(--text, #0f172a); font-size: 17px; }
+.principio-card > p { margin: 0; color: var(--text-muted, #64748b); font-size: 13px; line-height: 1.55; }
+.temas-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.temas-lista span { padding: 5px 8px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; color: var(--text-muted, #64748b); background: var(--surface-soft, #f8fafc); font-size: 11px; font-weight: 700; }
+.capacidades-grupos { display: grid; gap: 9px; }
+.capacidade-grupo { overflow: hidden; border: 1px solid var(--border, #e5e7eb); border-radius: 11px; background: var(--surface-soft, #f8fafc); }
+.capacidade-grupo summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 13px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.capacidade-grupo summary::-webkit-details-marker { display: none; }
+.grupo-icone { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; color: #fff; background: linear-gradient(135deg, #1e3a8a, #1677ff); font-size: 18px; font-weight: 900; }
+.grupo-titulo { display: grid; gap: 2px; }
+.grupo-titulo small { color: #1677ff; font-size: 10px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+.grupo-titulo strong { color: var(--text, #0f172a); font-size: 14px; }
+.grupo-quantidade { color: var(--text-muted, #64748b); font-size: 11px; font-weight: 700; }
+.grupo-seta { color: var(--text-muted, #64748b); font-size: 25px; line-height: 1; transition: transform .2s ease; }
+.capacidade-grupo[open] .grupo-seta { transform: rotate(90deg); }
+.capacidades-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 0 14px 14px; }
+.capacidade-card { padding: 13px 14px; border-left: 3px solid #1677ff; border-radius: 7px; background: var(--surface, #fff); }
+.capacidade-card h3 { margin: 0 0 5px; color: var(--text, #0f172a); font-size: 13px; }
+.capacidade-card p { margin: 0; color: var(--text-muted, #64748b); font-size: 12px; line-height: 1.45; }
 .destinos-section { margin: 20px 0 24px; padding: 20px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: var(--surface-soft, #f8fafc); }
 .destinos-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .destinos-list span { padding: 14px 8px; border-radius: 8px; color: #fff; background: linear-gradient(135deg, #1e3a8a, #1677ff); font-size: 13px; font-weight: 850; text-align: center; }
@@ -22,7 +46,6 @@
 .areas-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
 .area-section { margin: 0 0 16px; }
 .section-heading p { margin: 6px 0 0; color: var(--text-muted, #64748b); font-size: 13px; }
-.area-vazia { padding: 18px 0 4px; color: var(--text-muted, #64748b); font-size: 13px; font-style: italic; }
 .section-heading { margin-bottom: 20px; }
 .marcos-list { position: relative; }
 .marco { position: relative; display: flex; min-height: 76px; gap: 16px; }
@@ -35,10 +58,4 @@
 .status-feito { color: #166534; background: #dcfce7; }
 .status-fazendo { color: #92400e; background: #fef3c7; }
 .status-a-fazer { color: #475569; background: #e2e8f0; }
-.marcos-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.marco-card { padding: 18px; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; background: var(--surface, #fff); }
-.marco-card-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.marco-card-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 8px; color: #fff; background: #1677ff; font-size: 18px; font-weight: 900; }
-.marco-card h3 { margin: 18px 0 6px; color: var(--text, #0f172a); font-size: 16px; }
-.marco-card p { margin: 0; color: var(--text-muted, #64748b); font-size: 13px; }
-@media (max-width: 700px) { .caminho-heading, .section-heading { flex-direction: column; } .caminho-summary { width: 100%; } .status-resumo, .areas-grid, .destinos-list { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .caminho-heading, .section-heading { flex-direction: column; } .caminho-summary { width: 100%; } .status-resumo, .areas-grid, .destinos-list, .principios-grid, .capacidades-grid { grid-template-columns: 1fr; } .grupo-quantidade { display: none; } }
