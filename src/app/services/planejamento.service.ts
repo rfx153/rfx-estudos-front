@@ -11,6 +11,7 @@ export interface Planejamento {
   nome: string;
   descricao?: string | null;
   dataFimPrevista?: string | null;
+  ativo?: boolean;
 }
 
 export interface PlanejamentoMateria {

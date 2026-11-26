@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize, map, switchMap, timeout } from 'rxjs/operators';
@@ -99,6 +99,7 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   private readonly registroService = inject(RegistroService);
   private readonly message = inject(NzMessageService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly tempoLimiteConsulta = 30_000;
 
@@ -107,6 +108,7 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   materias: MateriaVisualizacao[] = [];
   blocosMaterias: BlocoMateriaVisualizacao[] = [];
   carregando = true;
+  excluindoPlanejamentoId: number | null = null;
   erro = false;
   tiposRegistro: TipoRegistro[] = [];
   etapasSendoSalvas = new Set<string>();
@@ -192,6 +194,45 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
           console.error('Erro ao carregar planejamento:', erro);
           this.erro = true;
           this.cdr.detectChanges();
+        },
+      });
+  }
+
+  excluirPlanejamento(evento: Event, planejamento: Planejamento): void {
+    evento.preventDefault();
+    evento.stopPropagation();
+    if (!planejamento.id || this.excluindoPlanejamentoId !== null) return;
+
+    const confirmado = window.confirm(
+      `Desabilitar o planejamento "${planejamento.nome}"?\n\n` +
+        'O histórico e toda a estrutura serão preservados.',
+    );
+    if (!confirmado) return;
+
+    const id = planejamento.id;
+    const planejamentoAtual = this.planejamento?.id === id;
+    this.excluindoPlanejamentoId = id;
+    this.service
+      .excluir(id)
+      .pipe(
+        finalize(() => {
+          this.excluindoPlanejamentoId = null;
+          this.cdr.detectChanges();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.planejamentos = this.planejamentos.filter((item) => item.id !== id);
+          this.message.success('Planejamento desabilitado.');
+          if (planejamentoAtual) {
+            void this.router.navigate(['/planejamento']);
+          } else {
+            this.cdr.detectChanges();
+          }
+        },
+        error: (erro) => {
+          console.error('Erro ao desabilitar planejamento:', erro);
+          this.message.error('Não foi possível desabilitar o planejamento.');
         },
       });
   }
