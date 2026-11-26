@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">Planejamento macro</span>
       <h1>Meu caminho</h1>
-      <p>Uma visão de longo prazo para acompanhar conquistas, próximos passos e a direção da sua jornada.</p>
+      <p>Um manual pessoal para lembrar o que importa, cultivar capacidades e orientar as escolhas ao longo da jornada.</p>
     </div>
     <div class="caminho-summary">
       <strong>{{ totalMarcos() }}</strong>
@@ -14,6 +14,57 @@
   <section class="lembrete-section">
     <p class="lembrete">Lembre-se onde você quer chegar....</p>
     <img src="/imagens/caminho-motivacao.png" alt="Painel de inspiração com fotos pessoais e destinos para conhecer" />
+  </section>
+
+  <section class="principios-section caminho-section">
+    <div class="section-heading section-heading-intro">
+      <div>
+        <span class="eyebrow">O que orienta minhas escolhas</span>
+        <h2>Meus Princípios de Vida</h2>
+        <p>Valores permanentes que ajudam a decidir para onde ir e como construir essa jornada.</p>
+      </div>
+    </div>
+
+    <div class="principios-grid">
+      <article class="principio-card" *ngFor="let principio of principios; let indice = index">
+        <div class="principio-topo">
+          <span class="principio-numero">0{{ indice + 1 }}</span>
+          <span class="principio-icone" aria-hidden="true">{{ principio.icone }}</span>
+        </div>
+        <h3>{{ principio.titulo }}</h3>
+        <p>{{ principio.descricao }}</p>
+        <div class="temas-lista" aria-label="Temas relacionados">
+          <span *ngFor="let tema of principio.temas">{{ tema }}</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="capacidades-section caminho-section">
+    <div class="section-heading section-heading-intro">
+      <div>
+        <span class="eyebrow">Desenvolvimento permanente</span>
+        <h2>Capacidades a Desenvolver e Preservar</h2>
+        <p>Qualidades que não possuem linha de chegada: devem ser praticadas, revisitadas e cuidadas continuamente.</p>
+      </div>
+    </div>
+
+    <div class="capacidades-grupos">
+      <details class="capacidade-grupo" *ngFor="let grupo of gruposCapacidades; let primeiro = first" [open]="primeiro">
+        <summary>
+          <span class="grupo-icone" aria-hidden="true">{{ grupo.icone }}</span>
+          <span class="grupo-titulo"><small>Grupo {{ grupo.letra }}</small><strong>{{ grupo.titulo }}</strong></span>
+          <span class="grupo-quantidade">{{ grupo.capacidades.length }} capacidades</span>
+          <span class="grupo-seta" aria-hidden="true">›</span>
+        </summary>
+        <div class="capacidades-grid">
+          <article class="capacidade-card" *ngFor="let capacidade of grupo.capacidades">
+            <h3>{{ capacidade.titulo }}</h3>
+            <p>{{ capacidade.descricao }}</p>
+          </article>
+        </div>
+      </details>
+    </div>
   </section>
 
   <section class="destinos-section">
@@ -54,8 +105,7 @@
         </div>
       </div>
 
-      <div class="area-vazia" *ngIf="!area.marcos.length">Nenhum marco definido ainda.</div>
-      <div class="marcos-list" *ngIf="area.marcos.length">
+      <div class="marcos-list">
         <article class="marco" *ngFor="let marco of area.marcos; let ultimo = last">
           <span class="marco-marker" [class]="'status-' + marco.status.toLowerCase().replace(' ', '-')">{{ marco.status === 'Feito' ? '✓' : '•' }}</span>
           <div class="marco-line" *ngIf="!ultimo"></div>
