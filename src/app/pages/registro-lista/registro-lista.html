@@ -328,6 +328,7 @@
           [ngModelOptions]="{ standalone: true }"
           nzShowSearch
           nzAllowClear
+          [nzLoading]="carregandoMateriasGlobais"
           nzPlaceHolder="Selecione uma matéria cadastrada">
           <nz-option
             *ngFor="let materia of materiasGlobaisDisponiveis"
@@ -383,6 +384,7 @@
           [ngModelOptions]="{ standalone: true }"
           nzShowSearch
           nzAllowClear
+          [nzLoading]="carregandoAssuntosGlobais"
           nzPlaceHolder="Selecione um assunto cadastrado">
           <nz-option
             *ngFor="let assunto of assuntosGlobaisDisponiveis"

@@ -102,6 +102,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   criandoAssunto = false;
   modalMateriaPlanejamentoAberto = false;
   modalAssuntoPlanejamentoAberto = false;
+  carregandoMateriasGlobais = false;
+  carregandoAssuntosGlobais = false;
   materiaGlobalSelecionadaId?: number;
   assuntoGlobalSelecionadoId?: number;
   modalMaterialAberto = false;
@@ -1185,10 +1187,16 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   abrirModalMateriaPlanejamento(): void {
     this.materiaGlobalSelecionadaId = undefined;
-    this.materiaService.listarTodas(true).subscribe({
+    this.modalMateriaPlanejamentoAberto = true;
+    this.carregandoMateriasGlobais = true;
+    this.cdr.detectChanges();
+    this.materiaService.listarTodas(true).pipe(finalize(() => {
+      this.carregandoMateriasGlobais = false;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    })).subscribe({
       next: materias => {
         this.mesclarMaterias(materias);
-        this.modalMateriaPlanejamentoAberto = true;
         this.cdr.detectChanges();
       },
       error: () => this.message.error('Não foi possível carregar as matérias cadastradas.'),
@@ -1214,7 +1222,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         this.listaMateriasPlanejadas = [...this.listaMateriasPlanejadas, materiaPlanejada];
         this.validateForm.get('planejamentoMateria')?.setValue(materiaPlanejada.id);
         this.modalMateriaPlanejamentoAberto = false;
+        this.materiaGlobalSelecionadaId = undefined;
+        this.criandoMateria = false;
         this.message.success('Matéria existente adicionada ao planejamento.');
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: erro => this.message.error(
         erro?.status === 409
@@ -1232,10 +1244,16 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     }
 
     this.assuntoGlobalSelecionadoId = undefined;
-    this.registroService.listarAssuntosPorMateria(materiaId).subscribe({
+    this.modalAssuntoPlanejamentoAberto = true;
+    this.carregandoAssuntosGlobais = true;
+    this.cdr.detectChanges();
+    this.registroService.listarAssuntosPorMateria(materiaId).pipe(finalize(() => {
+      this.carregandoAssuntosGlobais = false;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    })).subscribe({
       next: assuntos => {
         this.listaAssuntos = assuntos;
-        this.modalAssuntoPlanejamentoAberto = true;
         this.cdr.detectChanges();
       },
       error: () => this.message.error('Não foi possível carregar os assuntos cadastrados.'),
@@ -1278,7 +1296,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         this.listaAssuntosPlanejamento = [...this.listaAssuntosPlanejamento, opcao];
         this.validateForm.get('planejamentoGrupoAssuntoItem')?.setValue(opcao.itemId);
         this.modalAssuntoPlanejamentoAberto = false;
+        this.assuntoGlobalSelecionadoId = undefined;
+        this.criandoAssunto = false;
         this.message.success('Assunto existente adicionado ao planejamento.');
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: erro => this.message.error(
         erro?.status === 409
