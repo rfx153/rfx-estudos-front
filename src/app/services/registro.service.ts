@@ -3,8 +3,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, shareReplay, tap } from 'rxjs/operators';
 import { Materia } from './materia.service';
-import { Planejamento } from './planejamento.service';
-import { MaterialGuia } from './material-guia.service';
+import { Material } from './material.service';
+import type {
+  Planejamento,
+  PlanejamentoGrupoAssuntoItem,
+  PlanejamentoMateria
+} from './planejamento.service';
 import { environment } from '../../environments/environment.development';
 
 // Interfaces espelhando o seu modelo Java
@@ -29,7 +33,9 @@ export interface Registro {
   concluido?: boolean;
   planejamentoEtapa?: { id?: number };
   planejamento?: Planejamento;
-  materialGuia?: MaterialGuia;
+  material?: Material;
+  planejamentoMateria?: PlanejamentoMateria;
+  planejamentoGrupoAssuntoItem?: PlanejamentoGrupoAssuntoItem;
   questoesFeitas: number;
   questoesAcertadas: number;
   dataEstudo: string; // LocalDate mapeia como string (YYYY-MM-DD)
@@ -79,7 +85,7 @@ export class RegistroService {
     limite = 100,
     materiaId?: number | null,
     assuntoId?: number | null,
-    materialGuiaId?: number | null,
+    materialId?: number | null,
     tipoRegistroId?: number | null
   ): Observable<Registro[]> {
     let params = new HttpParams().set('limite', limite);
@@ -87,7 +93,7 @@ export class RegistroService {
       params,
       materiaId,
       assuntoId,
-      materialGuiaId,
+      materialId,
       tipoRegistroId
     );
 
@@ -101,7 +107,7 @@ export class RegistroService {
     size = 10,
     materiaId?: number | null,
     assuntoId?: number | null,
-    materialGuiaId?: number | null,
+    materialId?: number | null,
     tipoRegistroId?: number | null
   ): Observable<PaginaRegistros> {
     let params = new HttpParams()
@@ -111,7 +117,7 @@ export class RegistroService {
       params,
       materiaId,
       assuntoId,
-      materialGuiaId,
+      materialId,
       tipoRegistroId
     );
 
@@ -193,12 +199,12 @@ export class RegistroService {
     params: HttpParams,
     materiaId?: number | null,
     assuntoId?: number | null,
-    materialGuiaId?: number | null,
+    materialId?: number | null,
     tipoRegistroId?: number | null
   ): HttpParams {
     if (materiaId != null) params = params.set('materiaId', materiaId);
     if (assuntoId != null) params = params.set('assuntoId', assuntoId);
-    if (materialGuiaId != null) params = params.set('materialGuiaId', materialGuiaId);
+    if (materialId != null) params = params.set('materialId', materialId);
     if (tipoRegistroId != null) params = params.set('tipoRegistroId', tipoRegistroId);
     return params;
   }

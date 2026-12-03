@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment.development';
 import { Materia } from './materia.service';
 import { Assunto } from './registro.service';
 import { TipoRegistro } from './registro.service';
+import { Material } from './material.service';
 
 export interface Planejamento {
   id?: number;
@@ -152,6 +153,25 @@ export interface PlanejamentoDestinoRegistro {
   grupoAssuntoNome?: string | null;
 }
 
+export interface PlanejamentoAssuntoOpcao {
+  itemId: number;
+  assuntoId: number;
+  assuntoNome: string;
+  grupoId: number;
+  grupoNome?: string | null;
+}
+
+export interface PlanejamentoMaterialVinculo {
+  vinculoId: number;
+  material: Material;
+  nivel: 'MATERIA' | 'ASSUNTO';
+  planejamentoMateriaId: number;
+  materiaNome: string;
+  itemId?: number | null;
+  assuntoId?: number | null;
+  assuntoNome?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlanejamentoService {
   private readonly http = inject(HttpClient);
@@ -241,6 +261,94 @@ export class PlanejamentoService {
 
   listarMaterias(planejamentoId: number): Observable<PlanejamentoMateria[]> {
     return this.http.get<PlanejamentoMateria[]>(`${this.apiUrl}/${planejamentoId}/materias`);
+  }
+
+  listarMateriaisDoPlanejamento(planejamentoId: number): Observable<PlanejamentoMaterialVinculo[]> {
+    return this.http.get<PlanejamentoMaterialVinculo[]>(
+      `${this.apiUrl}/${planejamentoId}/materiais`,
+    );
+  }
+
+  listarMateriaisDaMateria(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+  ): Observable<PlanejamentoMaterialVinculo[]> {
+    return this.http.get<PlanejamentoMaterialVinculo[]>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/materiais`,
+    );
+  }
+
+  vincularMaterialNaMateria(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+    materialId: number,
+  ): Observable<PlanejamentoMaterialVinculo> {
+    return this.http.post<PlanejamentoMaterialVinculo>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/materiais`,
+      { materialId },
+    );
+  }
+
+  removerMaterialDaMateria(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+    vinculoId: number,
+  ): Observable<void> {
+    return this.http.delete<void>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/materiais/${vinculoId}`,
+    );
+  }
+
+  listarAssuntosDaMateria(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+  ): Observable<PlanejamentoAssuntoOpcao[]> {
+    return this.http.get<PlanejamentoAssuntoOpcao[]>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/assuntos`,
+    );
+  }
+
+  listarMateriaisDoAssunto(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+    itemId: number,
+  ): Observable<PlanejamentoMaterialVinculo[]> {
+    return this.http.get<PlanejamentoMaterialVinculo[]>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/assuntos/${itemId}/materiais`,
+    );
+  }
+
+  vincularMaterialNoAssunto(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+    itemId: number,
+    materialId: number,
+  ): Observable<PlanejamentoMaterialVinculo> {
+    return this.http.post<PlanejamentoMaterialVinculo>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/assuntos/${itemId}/materiais`,
+      { materialId },
+    );
+  }
+
+  removerMaterialDoAssunto(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+    itemId: number,
+    vinculoId: number,
+  ): Observable<void> {
+    return this.http.delete<void>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/assuntos/${itemId}/materiais/${vinculoId}`,
+    );
+  }
+
+  listarMateriaisDisponiveis(
+    planejamentoId: number,
+    planejamentoMateriaId: number,
+    itemId: number,
+  ): Observable<Material[]> {
+    return this.http.get<Material[]>(
+      `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/assuntos/${itemId}/materiais-disponiveis`,
+    );
   }
 
   buscarMateria(planejamentoId: number, id: number): Observable<PlanejamentoMateria> {
@@ -495,10 +603,11 @@ export class PlanejamentoService {
     assuntoId: number,
     tipoRegistroId: number,
     planejamentoMateriaId?: number,
+    planejamentoGrupoAssuntoItemId?: number,
   ): Observable<PlanejamentoItemEtapa> {
     return this.http.post<PlanejamentoItemEtapa>(
       `${this.apiUrl}/${planejamentoId}/etapas-por-assunto`,
-      { assuntoId, tipoRegistroId, planejamentoMateriaId },
+      { assuntoId, tipoRegistroId, planejamentoMateriaId, planejamentoGrupoAssuntoItemId },
     );
   }
 

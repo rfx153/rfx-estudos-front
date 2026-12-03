@@ -192,6 +192,60 @@ nz-form-label {
   color: #40a9ff;
 }
 
+.create-material-button {
+  height: auto;
+  margin-top: 6px;
+  padding: 0;
+  font-weight: 650;
+}
+
+.open-material-link {
+  height: auto;
+  margin-top: 6px;
+  margin-right: 14px;
+  padding: 0;
+  font-weight: 650;
+}
+
+.material-register-form .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.reuse-register-section h4 {
+  margin: 0 0 4px;
+}
+
+.reuse-register-section p {
+  margin: 0 0 14px;
+  color: var(--muted, #64748b);
+}
+
+.reuse-register-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reuse-register-row nz-select,
+.reuse-register-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.reuse-register-section .empty-option {
+  margin-top: 10px;
+  font-size: 0.86rem;
+}
+
+.modal-separator {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--border, #e5e7eb);
+}
+
 @media (max-width: 900px) {
   [nz-col] {
     width: 100%;
@@ -259,6 +313,11 @@ nz-form-label {
   .add-item-btn {
     justify-content: center;
     min-height: 34px;
+  }
+
+  .reuse-register-row {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .form-footer button {

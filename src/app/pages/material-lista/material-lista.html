@@ -1,0 +1,73 @@
+<div class="materials-page">
+  <header class="page-heading">
+    <div>
+      <h2>Biblioteca de materiais</h2>
+      <p>Cadastre uma vez e reutilize os materiais nos planejamentos.</p>
+    </div>
+  </header>
+
+  <nz-card [nzTitle]="materialEditando ? 'Editar material' : 'Novo material'">
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="salvar()" class="material-form">
+      <nz-form-item>
+        <nz-form-label nzRequired>Tipo</nz-form-label>
+        <nz-form-control nzErrorTip="Selecione o tipo">
+          <nz-select formControlName="tipoMaterialId" nzPlaceHolder="Tipo do material">
+            <nz-option *ngFor="let tipo of tipos" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzRequired>Nome</nz-form-label>
+        <nz-form-control nzErrorTip="Informe um nome de até 255 caracteres">
+          <input nz-input formControlName="nome" maxlength="255" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label>Link</nz-form-label>
+        <nz-form-control nzErrorTip="Use um endereço iniciado por http:// ou https://">
+          <input nz-input formControlName="link" placeholder="https://..." />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item class="description-field">
+        <nz-form-label>Descrição</nz-form-label>
+        <nz-form-control><textarea nz-input formControlName="descricao" rows="2"></textarea></nz-form-control>
+      </nz-form-item>
+      <div class="form-actions">
+        <button nz-button type="button" *ngIf="materialEditando" (click)="cancelarEdicao()">Cancelar</button>
+        <button nz-button nzType="primary" [nzLoading]="salvando">
+          {{ materialEditando ? 'Salvar alterações' : 'Cadastrar material' }}
+        </button>
+      </div>
+    </form>
+  </nz-card>
+
+  <nz-card nzTitle="Acervo" class="library-card">
+    <div class="filters">
+      <input nz-input [(ngModel)]="pesquisa" (keyup.enter)="carregar()" placeholder="Pesquisar por nome" />
+      <nz-select [(ngModel)]="tipoFiltro" nzAllowClear nzPlaceHolder="Todos os tipos">
+        <nz-option *ngFor="let tipo of tipos" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
+      </nz-select>
+      <label><input type="checkbox" [(ngModel)]="incluirInativos" /> Mostrar inativos</label>
+      <button nz-button type="button" [nzLoading]="carregando" (click)="carregar()">Filtrar</button>
+    </div>
+
+    <p class="empty" *ngIf="!carregando && !materiais.length">Nenhum material encontrado.</p>
+    <div class="material-list">
+      <article class="material-item" *ngFor="let material of materiais" [class.inactive]="material.ativo === false">
+        <div>
+          <div class="material-title">
+            <strong>{{ material.nome }}</strong>
+            <span>{{ material.tipoMaterial?.nome || 'Não classificado' }}</span>
+            <span class="inactive-label" *ngIf="material.ativo === false">Inativo</span>
+          </div>
+          <p *ngIf="material.descricao">{{ material.descricao }}</p>
+          <a *ngIf="material.link" [href]="material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
+        </div>
+        <div class="item-actions">
+          <button nz-button nzType="link" type="button" (click)="editar(material)">Editar</button>
+          <button nz-button nzType="link" nzDanger type="button" *ngIf="material.ativo !== false" (click)="inativar(material)">Inativar</button>
+        </div>
+      </article>
+    </div>
+  </nz-card>
+</div>

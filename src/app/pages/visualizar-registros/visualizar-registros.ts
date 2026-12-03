@@ -11,7 +11,7 @@ import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { Assunto, Registro, RegistroService, TipoRegistro } from '../../services/registro.service';
 import { MateriaService } from '../../services/materia.service';
-import { MaterialGuia, MaterialGuiaService } from '../../services/material-guia.service';
+import { Material, MaterialService } from '../../services/material.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
 
@@ -28,11 +28,11 @@ export class VisualizarRegistrosComponent implements OnInit {
   registrosFiltrados: Registro[] = [];
   listaMaterias: any[] = [];
   listaAssuntos: Assunto[] = [];
-  listaMateriaisGuia: MaterialGuia[] = [];
+  listaMateriais: Material[] = [];
   listaTiposRegistro: TipoRegistro[] = [];
   materiaSelecionadaId: number | null = null;
   assuntoSelecionadoId: number | null = null;
-  materialGuiaSelecionadoId: number | null = null;
+  materialSelecionadoId: number | null = null;
   tipoRegistroSelecionadoId: number | null = null;
   carregando = true;
   detalhesVisiveis = false;
@@ -45,7 +45,7 @@ export class VisualizarRegistrosComponent implements OnInit {
   constructor(
     private registroService: RegistroService,
     private materiaService: MateriaService,
-    private materialGuiaService: MaterialGuiaService,
+    private materialService: MaterialService,
     private cdr: ChangeDetectorRef,
     private message: NzMessageService,
     private router: Router
@@ -67,8 +67,8 @@ export class VisualizarRegistrosComponent implements OnInit {
   }
 
   carregarMateriaisGuia(): void {
-    this.materialGuiaService.listarTodosIncluindoInativos().subscribe(materiais => {
-      this.listaMateriaisGuia = materiais;
+    this.materialService.listar(undefined, undefined, true).subscribe(materiais => {
+      this.listaMateriais = materiais;
       this.cdr.detectChanges();
     });
   }
@@ -94,7 +94,7 @@ export class VisualizarRegistrosComponent implements OnInit {
       this.itensPorPagina,
       this.materiaSelecionadaId,
       this.assuntoSelecionadoId,
-      this.materialGuiaSelecionadoId,
+      this.materialSelecionadoId,
       this.tipoRegistroSelecionadoId
     ).subscribe({
       next: pagina => {

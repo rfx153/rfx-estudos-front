@@ -1,13 +1,17 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { RegistroService } from '../../services/registro.service';
 import { AcompanhamentoComponent } from './acompanhamento';
 
 describe('AcompanhamentoComponent', () => {
   beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 18, 12));
     await TestBed.configureTestingModule({
       imports: [AcompanhamentoComponent],
       providers: [
+        provideRouter([]),
         {
           provide: RegistroService,
           useValue: {
@@ -41,6 +45,8 @@ describe('AcompanhamentoComponent', () => {
       ]
     }).compileComponents();
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('deve resumir os registros de estudo', () => {
     const fixture = TestBed.createComponent(AcompanhamentoComponent);

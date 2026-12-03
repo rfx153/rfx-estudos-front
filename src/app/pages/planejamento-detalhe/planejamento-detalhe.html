@@ -50,6 +50,9 @@
         <p>Organize-as em blocos e abra uma matéria para gerenciar seu conteúdo.</p>
       </div>
       <div class="workspace-actions">
+        <button nz-button type="button" (click)="modalTodosMateriaisAberto = true">
+          Materiais do planejamento ({{ quantidadeMateriaisUnicos() }})
+        </button>
         <button
           nz-button
           nzType="primary"
@@ -110,6 +113,9 @@
             >
           </button>
           <div class="row-actions">
+            <button type="button" (click)="abrirMateriaisMateria(item)">
+              Materiais ({{ quantidadeMateriaisMateria(item) }})
+            </button>
             <ng-container *ngIf="principal">
               <button
                 type="button"
@@ -227,6 +233,9 @@
                       >
                     </button>
                     <div class="row-actions compact">
+                      <button type="button" (click)="abrirMateriaisAssunto(item, assunto)">
+                        Materiais ({{ quantidadeMateriaisAssunto(assunto) }})
+                      </button>
                       <button type="button" (click)="editarItem(assunto)">Editar</button
                       ><button type="button" class="danger" (click)="excluirItem(assunto)">
                         Remover
@@ -710,6 +719,38 @@
           ><button nz-button nzType="primary" [nzLoading]="salvandoEtapa">Salvar</button>
         </div>
       </form>
+    </section>
+  </div>
+
+  <app-planejamento-materiais-modal
+    *ngIf="id"
+    [(visivel)]="modalMateriaisAberto"
+    [planejamentoId]="id"
+    [planejamentoNome]="planejamento?.nome || ''"
+    [materia]="materiaMateriais"
+    [itemId]="itemMateriaisId"
+    [assuntoNome]="assuntoMateriaisNome"
+    (atualizado)="carregarMateriaisPlanejamento()">
+  </app-planejamento-materiais-modal>
+
+  <div class="modal-backdrop" *ngIf="modalTodosMateriaisAberto" (click)="fecharTodosMateriais()">
+    <section class="form-modal stages-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header>
+        <div><h3>Materiais do planejamento</h3><p>{{ planejamento?.nome }}</p></div>
+        <button type="button" class="modal-close" (click)="fecharTodosMateriais()">×</button>
+      </header>
+      <div class="subtle-empty" *ngIf="!materiaisPlanejamento.length">Nenhum material vinculado.</div>
+      <article class="stage-row" *ngFor="let vinculo of materiaisPlanejamento">
+        <div>
+          <strong>{{ vinculo.material.nome }}</strong>
+          <small>
+            {{ vinculo.materiaNome }}
+            <ng-container *ngIf="vinculo.assuntoNome"> · {{ vinculo.assuntoNome }}</ng-container>
+            · {{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}
+          </small>
+        </div>
+        <a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+      </article>
     </section>
   </div>
 </div>

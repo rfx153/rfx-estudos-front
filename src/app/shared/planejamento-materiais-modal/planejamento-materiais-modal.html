@@ -1,0 +1,32 @@
+<nz-modal [(nzVisible)]="visivel" [nzTitle]="titulo" [nzFooter]="null" [nzWidth]="720" (nzOnCancel)="fechar()">
+  <ng-container *nzModalContent>
+    <p class="context"><strong>{{ planejamentoNome }}</strong> · {{ materia?.materia?.nome }}<ng-container *ngIf="assuntoNome"> · {{ assuntoNome }}</ng-container></p>
+    <div class="loading" *ngIf="carregando">Carregando materiais...</div>
+    <section *ngIf="!carregando">
+      <h4>Materiais vinculados <span>{{ vinculados.length }}</span></h4>
+      <p class="empty" *ngIf="!vinculados.length">Nenhum material vinculado neste nível.</p>
+      <article class="linked-item" *ngFor="let vinculo of vinculados">
+        <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir ↗</a></div>
+        <button nz-button nzDanger nzType="link" type="button" (click)="remover(vinculo)">Remover vínculo</button>
+      </article>
+      <div class="link-panel">
+        <h4>Vincular da biblioteca</h4>
+        <input nz-input [(ngModel)]="pesquisa" placeholder="Pesquisar material" />
+        <div class="link-row">
+          <nz-select [(ngModel)]="materialSelecionadoId" nzShowSearch nzAllowClear nzPlaceHolder="Selecione um material">
+            <nz-option *ngFor="let material of materiaisParaVincular" [nzValue]="material.id" [nzLabel]="material.nome + ' · ' + (material.tipoMaterial?.nome || 'Não classificado')"></nz-option>
+          </nz-select>
+          <button nz-button nzType="primary" type="button" [disabled]="!materialSelecionadoId" [nzLoading]="salvando" (click)="vincular()">Vincular</button>
+        </div>
+      </div>
+      <button nz-button type="button" (click)="novoAberto = !novoAberto">{{ novoAberto ? 'Cancelar novo material' : '+ Cadastrar e vincular novo' }}</button>
+      <form *ngIf="novoAberto" nz-form nzLayout="vertical" [formGroup]="novoForm" (ngSubmit)="cadastrarEVincular()" class="new-form">
+        <nz-form-item><nz-form-label nzRequired>Tipo</nz-form-label><nz-form-control><nz-select formControlName="tipoMaterialId"><nz-option *ngFor="let tipo of tipos" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option></nz-select></nz-form-control></nz-form-item>
+        <nz-form-item><nz-form-label nzRequired>Nome</nz-form-label><nz-form-control><input nz-input formControlName="nome" maxlength="255" /></nz-form-control></nz-form-item>
+        <nz-form-item><nz-form-label>Link</nz-form-label><nz-form-control><input nz-input formControlName="link" placeholder="https://..." /></nz-form-control></nz-form-item>
+        <nz-form-item class="description"><nz-form-label>Descrição</nz-form-label><nz-form-control><textarea nz-input formControlName="descricao" rows="2"></textarea></nz-form-control></nz-form-item>
+        <button nz-button nzType="primary" [nzLoading]="salvando">Cadastrar e vincular</button>
+      </form>
+    </section>
+  </ng-container>
+</nz-modal>

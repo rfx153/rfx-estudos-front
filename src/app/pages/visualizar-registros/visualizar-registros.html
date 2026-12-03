@@ -27,15 +27,15 @@
     </div>
 
     <div nz-col [nzXs]="24" [nzMd]="12" [nzXl]="6">
-      <label class="filter-label">Filtrar por material-guia</label>
+      <label class="filter-label">Filtrar por material</label>
       <nz-select
-        [(ngModel)]="materialGuiaSelecionadoId"
+        [(ngModel)]="materialSelecionadoId"
         (ngModelChange)="aplicarFiltros()"
         nzAllowClear
         nzShowSearch
         nzPlaceHolder="Todos os materiais"
         style="width: 100%;">
-        <nz-option *ngFor="let material of listaMateriaisGuia" [nzLabel]="material.nome + (material.ativo === false ? ' (inativo)' : '')" [nzValue]="material.id"></nz-option>
+        <nz-option *ngFor="let material of listaMateriais" [nzLabel]="material.nome + (material.ativo === false ? ' (inativo)' : '')" [nzValue]="material.id"></nz-option>
       </nz-select>
     </div>
 
@@ -82,7 +82,7 @@
 
         <div class="history-meta">
           <nz-tag nzColor="purple">{{ registro.tipoRegistro?.nome || 'Registro' }}</nz-tag>
-          <span class="meta-pill">Material-guia: {{ registro.materialGuia?.nome || 'Não informado' }}</span>
+          <span class="meta-pill">Material: {{ registro.material?.nome || 'Não informado' }}</span>
           <span class="meta-pill">Planejamento: {{ registro.planejamento?.nome || 'Não informado' }}</span>
         </div>
 

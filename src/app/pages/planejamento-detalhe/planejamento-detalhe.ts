@@ -25,8 +25,10 @@ import {
   PlanejamentoGrupoAssuntoItemDTO,
   PlanejamentoItemEtapa,
   PlanejamentoItemEtapaDTO,
+  PlanejamentoMaterialVinculo,
   PlanejamentoService,
 } from '../../services/planejamento.service';
+import { PlanejamentoMateriaisModalComponent } from '../../shared/planejamento-materiais-modal/planejamento-materiais-modal';
 
 interface ItemPrincipalPlanejamento {
   tipo: 'grupoMateria' | 'materia';
@@ -46,6 +48,7 @@ interface ItemPrincipalPlanejamento {
     NzFormModule,
     NzInputModule,
     NzSelectModule,
+    PlanejamentoMateriaisModalComponent,
   ],
   templateUrl: './planejamento-detalhe.html',
   styleUrl: './planejamento-detalhe.css',
@@ -99,6 +102,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
   });
 
   id?: number;
+  planejamento?: Planejamento;
   carregando = false;
   salvando = false;
   carregandoMaterias = false;
@@ -138,6 +142,12 @@ export class PlanejamentoDetalheComponent implements OnInit {
   modalItemAberto = false;
   modalEtapasAberto = false;
   modalEtapaAberto = false;
+  modalMateriaisAberto = false;
+  modalTodosMateriaisAberto = false;
+  materiaMateriais?: PlanejamentoMateria;
+  itemMateriaisId?: number;
+  assuntoMateriaisNome?: string;
+  materiaisPlanejamento: PlanejamentoMaterialVinculo[] = [];
   nomesAssuntosPorGrupo = new Map<number, string>();
   salvandoOrdem = false;
   private estrutura?: PlanejamentoEstrutura;
@@ -170,6 +180,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
     this.carregarGruposMaterias();
     this.carregarMaterias();
     this.carregarEstrutura();
+    this.carregarMateriaisPlanejamento();
     this.materiaService.listarTodas().subscribe({
       next: (materias) => {
         this.materias = materias;
@@ -220,6 +231,55 @@ export class PlanejamentoDetalheComponent implements OnInit {
     return ['Não informada', 'Muito fácil', 'Fácil', 'Média', 'Difícil', 'Muito difícil'][
       valor ?? 0
     ] ?? 'Não informada';
+  }
+
+  quantidadeMateriaisMateria(materia: PlanejamentoMateria): number {
+    return this.materiaisPlanejamento.filter(
+      vinculo => vinculo.nivel === 'MATERIA' && vinculo.planejamentoMateriaId === materia.id,
+    ).length;
+  }
+
+  quantidadeMateriaisAssunto(item: PlanejamentoGrupoAssuntoItem): number {
+    return this.materiaisPlanejamento.filter(
+      vinculo => vinculo.nivel === 'ASSUNTO' && vinculo.itemId === item.id,
+    ).length;
+  }
+
+  quantidadeMateriaisUnicos(): number {
+    return new Set(this.materiaisPlanejamento.map(vinculo => vinculo.material.id)).size;
+  }
+
+  abrirMateriaisMateria(materia: PlanejamentoMateria): void {
+    this.materiaMateriais = materia;
+    this.itemMateriaisId = undefined;
+    this.assuntoMateriaisNome = undefined;
+    this.modalMateriaisAberto = true;
+  }
+
+  abrirMateriaisAssunto(materia: PlanejamentoMateria, item: PlanejamentoGrupoAssuntoItem): void {
+    this.materiaMateriais = materia;
+    this.itemMateriaisId = item.id;
+    this.assuntoMateriaisNome = item.assunto.nome;
+    this.modalMateriaisAberto = true;
+  }
+
+  fecharTodosMateriais(): void {
+    this.modalTodosMateriaisAberto = false;
+  }
+
+  materiaisDaMateriaResumo(materiaId: number): PlanejamentoMaterialVinculo[] {
+    return this.materiaisPlanejamento.filter(vinculo => vinculo.planejamentoMateriaId === materiaId);
+  }
+
+  carregarMateriaisPlanejamento(): void {
+    if (!this.id) return;
+    this.service.listarMateriaisDoPlanejamento(this.id).subscribe({
+      next: vinculos => {
+        this.materiaisPlanejamento = vinculos;
+        this.cdr.detectChanges();
+      },
+      error: erro => console.error('Erro ao carregar materiais do planejamento:', erro),
+    });
   }
 
   get ordemPendente(): boolean {
@@ -1381,6 +1441,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
       )
       .subscribe({
         next: (planejamento) => {
+          this.planejamento = planejamento;
           this.form.patchValue({
             nome: planejamento.nome,
             descricao: planejamento.descricao || '',

@@ -4,7 +4,6 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { MateriaService, Materia } from '../../services/materia.service';
 import { Categoria, CategoriaService } from '../../services/categoria.service';
 import { Assunto, RegistroService, TipoRegistro } from '../../services/registro.service';
-import { MaterialGuia, MaterialGuiaService } from '../../services/material-guia.service';
 import { TipoRegistroService } from '../../services/tipo-registro.service';
 
 // Módulos do NG-ZORRO
@@ -43,7 +42,6 @@ export class MateriaListaComponent implements OnInit {
   private materiaService = inject(MateriaService);
   private categoriaService = inject(CategoriaService);
   private registroService = inject(RegistroService);
-  private materialGuiaService = inject(MaterialGuiaService);
   private tipoRegistroService = inject(TipoRegistroService);
   private fb = inject(FormBuilder); 
   private iconService = inject(NzIconService); // 🔥 Injetamos o serviço de ícones aqui
@@ -51,7 +49,6 @@ export class MateriaListaComponent implements OnInit {
  private cdr = inject(ChangeDetectorRef); // 🔥 Injetamos o detector de mudanças aqui
   listaMaterias: Materia[] = [];
   listaCategorias: Categoria[] = [];
-  listaMateriaisGuia: MaterialGuia[] = [];
   listaTiposRegistro: TipoRegistro[] = [];
   categoriaSelecionadaId: number | null = null;
   materiaSelecionadaId: number | null = null;
@@ -62,23 +59,18 @@ export class MateriaListaComponent implements OnInit {
   nomeAssuntoEdicao = '';
   nomeAssuntoNovo = '';
   carregando = true;
-  materiaisGuiaCarregando = true;
   salvando = false;
-  salvandoMaterialGuia = false;
   salvandoCategoria = false;
   salvandoTipoRegistro = false;
   salvandoAssunto = false;
   editandoId: number | null = null;
   categoriaEditandoId: number | null = null;
-  materialGuiaEditandoId: number | null = null;
   tipoRegistroEditandoId: number | null = null;
   nomeCategoriaEdicao = '';
-  nomeMaterialGuiaEdicao = '';
   nomeTipoRegistroEdicao = '';
   excluindo = false;
   formularioEdicao = { nome: '', categorias: [] as number[] };
   validateForm!: FormGroup;
-  materialGuiaForm!: FormGroup;
   categoriaForm!: FormGroup;
   tipoRegistroForm!: FormGroup;
   paginaMateriasAtual = 1;
@@ -97,9 +89,6 @@ export class MateriaListaComponent implements OnInit {
       nome: [null, [Validators.required]],
       categorias: [[], [Validators.required]]
     });
-    this.materialGuiaForm = this.fb.group({
-      nome: [null, [Validators.required]]
-    });
     this.categoriaForm = this.fb.group({
       nome: [null, [Validators.required]]
     });
@@ -107,7 +96,6 @@ export class MateriaListaComponent implements OnInit {
       nome: [null, [Validators.required]]
     });
     this.obterCategorias();
-    this.obterMateriaisGuia();
     this.obterTiposRegistro();
   }
 
@@ -159,22 +147,6 @@ export class MateriaListaComponent implements OnInit {
     this.fecharAssuntosSelecionados();
   }
 
-  obterMateriaisGuia(): void {
-    this.materiaisGuiaCarregando = true;
-    this.materialGuiaService.listarTodos().subscribe({
-      next: materiaisGuia => {
-        this.listaMateriaisGuia = materiaisGuia;
-        this.materiaisGuiaCarregando = false;
-        this.cdr.detectChanges();
-      },
-      error: erro => {
-        console.error('Erro ao buscar materiais-guia:', erro);
-        this.materiaisGuiaCarregando = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
   obterTiposRegistro(): void {
     this.tipoRegistroService.listarTodos().subscribe({
       next: tipos => {
@@ -182,35 +154,6 @@ export class MateriaListaComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: erro => console.error('Erro ao buscar tipos de registro:', erro)
-    });
-  }
-
-  submitMaterialGuia(): void {
-    if (this.materialGuiaForm.invalid) {
-      this.materialGuiaForm.markAllAsTouched();
-      this.message.warning('Informe o nome do material-guia antes de salvar.');
-      return;
-    }
-
-    this.salvandoMaterialGuia = true;
-    const nome = this.materialGuiaForm.value.nome.trim();
-
-    this.materialGuiaService.criar({ nome }).subscribe({
-      next: materialGuia => {
-        this.listaMateriaisGuia = [...this.listaMateriaisGuia, materialGuia].sort((a, b) =>
-          a.nome.localeCompare(b.nome)
-        );
-        this.materialGuiaForm.reset();
-        this.salvandoMaterialGuia = false;
-        this.message.success('Material-guia salvo com sucesso.');
-        this.cdr.detectChanges();
-      },
-      error: erro => {
-        console.error('Erro ao salvar material-guia:', erro);
-        this.salvandoMaterialGuia = false;
-        this.message.error('Não foi possível salvar o material-guia.');
-        this.cdr.detectChanges();
-      }
     });
   }
 
@@ -287,51 +230,6 @@ export class MateriaListaComponent implements OnInit {
     });
   }
 
-  iniciarEdicaoMaterialGuia(materialGuia: MaterialGuia): void {
-    if (!materialGuia.id) return;
-    this.materialGuiaEditandoId = materialGuia.id;
-    this.nomeMaterialGuiaEdicao = materialGuia.nome;
-  }
-
-  salvarEdicaoMaterialGuia(materialGuia: MaterialGuia): void {
-    if (!materialGuia.id) return;
-    const nome = this.nomeMaterialGuiaEdicao.trim();
-    if (!nome) return;
-
-    this.materialGuiaService.atualizar(materialGuia.id, { nome }).subscribe({
-      next: atualizado => {
-        this.listaMateriaisGuia = this.listaMateriaisGuia.map(item => item.id === atualizado.id ? atualizado : item);
-        this.materialGuiaEditandoId = null;
-        this.message.success('Material-guia editado com sucesso.');
-        this.cdr.detectChanges();
-      },
-      error: erro => {
-        console.error('Erro ao editar material-guia:', erro);
-        this.message.error('Não foi possível editar o material-guia.');
-      }
-    });
-  }
-
-  excluirMaterialGuia(materialGuia: MaterialGuia): void {
-    if (!materialGuia.id || !window.confirm(`Apagar o material-guia "${materialGuia.nome}"?`)) return;
-
-    this.excluindo = true;
-    this.materialGuiaService.excluir(materialGuia.id).subscribe({
-      next: () => {
-        this.listaMateriaisGuia = this.listaMateriaisGuia.filter(item => item.id !== materialGuia.id);
-        this.excluindo = false;
-        this.message.success('Material-guia apagado com sucesso.');
-        this.cdr.detectChanges();
-      },
-      error: erro => {
-        console.error('Erro ao apagar material-guia:', erro);
-        this.excluindo = false;
-        this.message.error('Não foi possível apagar o material-guia. Ele pode estar em uso.');
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
   iniciarEdicaoTipoRegistro(tipo: TipoRegistro): void {
     this.tipoRegistroEditandoId = tipo.id;
     this.nomeTipoRegistroEdicao = tipo.nome;
@@ -377,7 +275,6 @@ export class MateriaListaComponent implements OnInit {
 
   cancelarEdicaoGerenciador(): void {
     this.categoriaEditandoId = null;
-    this.materialGuiaEditandoId = null;
     this.tipoRegistroEditandoId = null;
   }
 

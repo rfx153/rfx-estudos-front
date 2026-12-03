@@ -11,10 +11,17 @@ import {
 import { MateriaService, Materia } from '../../services/materia.service';
 import {
   PlanejamentoDestinoRegistro,
+  PlanejamentoAssuntoOpcao,
+  PlanejamentoMateria,
   PlanejamentoService,
   Planejamento,
 } from '../../services/planejamento.service';
-import { MaterialGuia, MaterialGuiaService } from '../../services/material-guia.service';
+import {
+  Material,
+  MaterialRequest,
+  MaterialService,
+  TipoMaterial,
+} from '../../services/material.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
 
@@ -34,7 +41,7 @@ import {
 import { NzCardModule } from 'ng-zorro-antd/card'; // <-- INSTALE ESTE IMPORT
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
-import { finalize } from 'rxjs';
+import { finalize, map, of, switchMap } from 'rxjs';
 
 interface RegistroQuestoesTemporario {
   descricao: string;
@@ -68,7 +75,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private registroService = inject(RegistroService);
   private materiaService = inject(MateriaService);
   private planejamentoService = inject(PlanejamentoService);
-  private materialGuiaService = inject(MaterialGuiaService);
+  private materialService = inject(MaterialService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
   private iconService = inject(NzIconService);
@@ -80,7 +87,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   listaMaterias: Materia[] = [];
   listaPlanejamentos: Planejamento[] = [];
-  listaMateriaisGuia: MaterialGuia[] = [];
+  listaMateriasPlanejadas: PlanejamentoMateria[] = [];
+  listaAssuntosPlanejamento: PlanejamentoAssuntoOpcao[] = [];
+  listaMateriais: Material[] = [];
+  listaTiposMaterial: TipoMaterial[] = [];
+  private bibliotecaMateriais: Material[] = [];
 
   // Listas fictícias iniciais (ajuste conforme criar os services delas depois)
   listaAssuntos: Assunto[] = [];
@@ -89,11 +100,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   salvando = false;
   criandoMateria = false;
   criandoAssunto = false;
+  modalMateriaPlanejamentoAberto = false;
+  modalAssuntoPlanejamentoAberto = false;
+  materiaGlobalSelecionadaId?: number;
+  assuntoGlobalSelecionadoId?: number;
+  modalMaterialAberto = false;
+  salvandoMaterial = false;
   questoesAbaAberta = false;
   modoEdicao = false;
   registroEditandoId: number | null = null;
   validateForm!: FormGroup;
   registroQuestoesForm!: FormGroup;
+  novoMaterialForm!: FormGroup;
   registrosQuestoes: RegistroQuestoesTemporario[] = [];
   buscandoAtividadesRecentes = false;
   modalDestinoAberto = false;
@@ -127,6 +145,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.carregarDadosIniciais();
     this.escutarMudancaDeMateria();
     this.escutarMudancaDePlanejamento();
+    this.escutarMudancaDePlanejamentoMateria();
+    this.escutarMudancaDeAssuntoPlanejado();
     this.prepararEdicaoSeNecessario();
   }
 
@@ -180,7 +200,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       materia: [null, [Validators.required]],
       assunto: [null, [Validators.required]],
       planejamento: [null],
-      materialGuia: [null],
+      planejamentoMateria: [null],
+      planejamentoGrupoAssuntoItem: [null],
+      material: [null],
       tipoRegistro: [null, [Validators.required]],
       concluido: [false],
       questoesFeitas: [0],
@@ -192,6 +214,12 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     });
 
     this.registroQuestoesForm = this.criarFormularioRegistroQuestoes();
+    this.novoMaterialForm = this.fb.group({
+      tipoMaterialId: [null as number | null, Validators.required],
+      nome: ['', [Validators.required, Validators.maxLength(255)]],
+      link: ['', Validators.pattern(/^https?:\/\/.+/i)],
+      descricao: [''],
+    });
   }
 
   private criarFormularioRegistroQuestoes(): FormGroup {
@@ -217,12 +245,20 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         console.error('Erro ao carregar planejamentos:', err);
       },
     });
-    this.materialGuiaService.listarTodos().subscribe({
-      next: (materiaisGuia) => {
-        this.listaMateriaisGuia = materiaisGuia;
+    this.materialService.listar().subscribe({
+      next: (materiais) => {
+        this.bibliotecaMateriais = materiais;
+        this.listaMateriais = materiais;
         this.cdr.detectChanges();
       },
-      error: (err) => console.error('Erro ao carregar materiais-guia:', err),
+      error: (err) => console.error('Erro ao carregar materiais:', err),
+    });
+    this.materialService.listarTipos().subscribe({
+      next: tipos => {
+        this.listaTiposMaterial = tipos;
+        this.cdr.detectChanges();
+      },
+      error: err => console.error('Erro ao carregar tipos de material:', err),
     });
     this.registroService.listarTiposRegistro().subscribe({
       next: (tipos) => {
@@ -244,6 +280,27 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return this.modoEdicao ? 'Salvar alterações' : 'Salvar Sessão de Estudo';
   }
 
+  get materiasGlobaisDisponiveis(): Materia[] {
+    const vinculadas = new Set(
+      this.listaMateriasPlanejadas.map(item => item.materia.id),
+    );
+    return this.listaMaterias.filter(materia => !vinculadas.has(materia.id));
+  }
+
+  get assuntosGlobaisDisponiveis(): Assunto[] {
+    const vinculados = new Set(
+      this.listaAssuntosPlanejamento.map(item => item.assuntoId),
+    );
+    return this.listaAssuntos.filter(assunto => !vinculados.has(assunto.id));
+  }
+
+  get materialSelecionado(): Material | undefined {
+    const materialId = Number(this.validateForm.get('material')?.value);
+    return materialId
+      ? this.listaMateriais.find(material => material.id === materialId)
+      : undefined;
+  }
+
   submitForm(): void {
     if (this.validateForm.valid) {
       this.salvando = true;
@@ -255,7 +312,13 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         materia: formValue.materia ? ({ id: formValue.materia } as any) : null,
         assunto: formValue.assunto ? ({ id: formValue.assunto } as any) : null,
         planejamento: formValue.planejamento ? ({ id: formValue.planejamento } as any) : null,
-        materialGuia: formValue.materialGuia ? ({ id: formValue.materialGuia } as any) : null,
+        planejamentoMateria: formValue.planejamentoMateria
+          ? ({ id: formValue.planejamentoMateria } as any)
+          : null,
+        planejamentoGrupoAssuntoItem: formValue.planejamentoGrupoAssuntoItem
+          ? ({ id: formValue.planejamentoGrupoAssuntoItem } as any)
+          : null,
+        material: formValue.material ? ({ id: formValue.material } as any) : null,
         tipoRegistro: formValue.tipoRegistro ? ({ id: formValue.tipoRegistro } as any) : null,
         // Formatação de datas e horas
         // `toISOString()` converte para UTC e pode mudar o dia no fuso de Brasília.
@@ -268,6 +331,29 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           ? formValue.tempoEstudado.toTimeString().split(' ')[0]
           : null,
       };
+
+      if (formValue.planejamento && formValue.planejamentoMateria && formValue.planejamentoGrupoAssuntoItem) {
+        this.planejamentoService
+          .adicionarEtapaPorAssunto(
+            formValue.planejamento,
+            formValue.assunto,
+            formValue.tipoRegistro,
+            formValue.planejamentoMateria,
+            formValue.planejamentoGrupoAssuntoItem,
+          )
+          .subscribe({
+            next: etapa => {
+              payload.planejamentoEtapa = { id: etapa.id };
+              this.salvarRegistro(payload);
+            },
+            error: () => {
+              this.salvando = false;
+              this.message.error('Não foi possível preparar a etapa do planejamento.');
+              this.cdr.detectChanges();
+            },
+          });
+        return;
+      }
 
       if (formValue.planejamento) {
         this.planejamentoService
@@ -599,11 +685,39 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   private escutarMudancaDePlanejamento(): void {
     this.validateForm.get('planejamento')?.valueChanges.subscribe((planejamentoId: number | null) => {
-      if (!planejamentoId) return;
+      const campoPlanejamentoMateria = this.validateForm.get('planejamentoMateria');
+      const campoItem = this.validateForm.get('planejamentoGrupoAssuntoItem');
+      if (planejamentoId) {
+        campoPlanejamentoMateria?.setValidators(Validators.required);
+        campoItem?.setValidators(Validators.required);
+      } else {
+        campoPlanejamentoMateria?.clearValidators();
+        campoItem?.clearValidators();
+      }
+      campoPlanejamentoMateria?.updateValueAndValidity({ emitEvent: false });
+      campoItem?.updateValueAndValidity({ emitEvent: false });
+      this.validateForm.patchValue(
+        {
+          planejamentoMateria: null,
+          planejamentoGrupoAssuntoItem: null,
+          materia: null,
+          assunto: null,
+          material: null,
+        },
+        { emitEvent: false },
+      );
+      this.listaMateriasPlanejadas = [];
+      this.listaAssuntosPlanejamento = [];
+      this.listaAssuntos = [];
+      this.listaMateriais = planejamentoId ? [] : this.bibliotecaMateriais;
+      if (!planejamentoId) {
+        this.cdr.detectChanges();
+        return;
+      }
 
       this.planejamentoService.listarMaterias(planejamentoId).subscribe({
         next: (materiasDoPlanejamento) => {
-          this.mesclarMaterias(materiasDoPlanejamento.map((item) => item.materia));
+          this.listaMateriasPlanejadas = materiasDoPlanejamento;
           this.cdr.detectChanges();
         },
         error: (err) => {
@@ -611,6 +725,67 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         },
       });
     });
+  }
+
+  private escutarMudancaDePlanejamentoMateria(): void {
+    this.validateForm.get('planejamentoMateria')?.valueChanges.subscribe((planejamentoMateriaId: number | null) => {
+      const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+      this.validateForm.patchValue(
+        { planejamentoGrupoAssuntoItem: null, assunto: null, material: null },
+        { emitEvent: false },
+      );
+      this.listaAssuntosPlanejamento = [];
+      this.listaMateriais = [];
+      if (!planejamentoId || !planejamentoMateriaId) return;
+
+      const materiaPlanejada = this.listaMateriasPlanejadas.find(item => item.id === planejamentoMateriaId);
+      this.validateForm.patchValue({ materia: materiaPlanejada?.materia.id ?? null }, { emitEvent: false });
+      if (materiaPlanejada?.materia.id) {
+        this.carregarAssuntosDaMateria(materiaPlanejada.materia.id);
+      }
+      this.planejamentoService.listarAssuntosDaMateria(planejamentoId, planejamentoMateriaId).subscribe({
+        next: assuntos => {
+          this.listaAssuntosPlanejamento = assuntos;
+          this.cdr.detectChanges();
+        },
+        error: () => this.message.error('Não foi possível carregar os assuntos desta matéria.'),
+      });
+    });
+  }
+
+  private escutarMudancaDeAssuntoPlanejado(): void {
+    this.validateForm.get('planejamentoGrupoAssuntoItem')?.valueChanges.subscribe((itemId: number | null) => {
+      const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+      const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+      this.validateForm.patchValue({ material: null }, { emitEvent: false });
+      this.listaMateriais = [];
+      if (!planejamentoId || !planejamentoMateriaId || !itemId) return;
+
+      const assunto = this.listaAssuntosPlanejamento.find(item => item.itemId === itemId);
+      this.validateForm.patchValue({ assunto: assunto?.assuntoId ?? null }, { emitEvent: false });
+      this.planejamentoService
+        .listarMateriaisDisponiveis(planejamentoId, planejamentoMateriaId, itemId)
+        .subscribe({
+          next: materiais => {
+            this.listaMateriais = materiais;
+            this.cdr.detectChanges();
+          },
+          error: () => this.message.error('Não foi possível carregar os materiais disponíveis.'),
+        });
+    });
+  }
+
+  rotuloMateriaPlanejada(item: PlanejamentoMateria): string {
+    const partes = [
+      item.planejamentoGrupoMateria?.nome,
+      item.materia.nome,
+      item.ordem ? `Ordem ${item.ordem}` : null,
+    ].filter((parte): parte is string => !!parte);
+    return partes.join(' · ');
+  }
+
+  rotuloAssuntoPlanejado(item: PlanejamentoAssuntoOpcao): string {
+    return [item.grupoNome, item.assuntoNome].filter(Boolean).join(' · ');
   }
 
   private mesclarMaterias(materias: Materia[]): void {
@@ -642,7 +817,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       {
         materia: registro.materia?.id ?? null,
         planejamento: registro.planejamento?.id ?? null,
-        materialGuia: registro.materialGuia?.id ?? null,
+        planejamentoMateria: registro.planejamentoMateria?.id ?? null,
+        planejamentoGrupoAssuntoItem: registro.planejamentoGrupoAssuntoItem?.id ?? null,
+        material: registro.material?.id ?? null,
         tipoRegistro: registro.tipoRegistro?.id ?? null,
         concluido: registro.concluido ?? false,
         questoesFeitas: registro.questoesFeitas ?? 0,
@@ -654,6 +831,35 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       },
       { emitEvent: false },
     );
+
+    if (
+      registro.planejamento?.id &&
+      registro.planejamentoMateria?.id &&
+      registro.planejamentoGrupoAssuntoItem?.id
+    ) {
+      this.planejamentoService.listarMaterias(registro.planejamento.id).subscribe(materias => {
+        this.listaMateriasPlanejadas = materias;
+        this.planejamentoService
+          .listarAssuntosDaMateria(registro.planejamento!.id!, registro.planejamentoMateria!.id!)
+          .subscribe(assuntos => {
+            this.listaAssuntosPlanejamento = assuntos;
+            this.planejamentoService
+              .listarMateriaisDisponiveis(
+                registro.planejamento!.id!,
+                registro.planejamentoMateria!.id!,
+                registro.planejamentoGrupoAssuntoItem!.id!,
+              )
+              .subscribe(materiais => {
+                const historico = registro.material;
+                this.listaMateriais = historico && !materiais.some(item => item.id === historico.id)
+                  ? [...materiais, historico]
+                  : materiais;
+                this.cdr.detectChanges();
+              });
+          });
+      });
+      return;
+    }
 
     if (registro.materia?.id) {
       this.validateForm.get('assunto')?.enable();
@@ -758,47 +964,117 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const materiaFormValue = this.validateForm.get('materia')?.value;
 
     if (!nomeAssunto || this.criandoAssunto) {
-      return; // Se estiver em branco, ignora
+      return;
     }
 
-    // Garante que pegamos o ID correto da matéria
     const materiaId =
       materiaFormValue && typeof materiaFormValue === 'object'
         ? materiaFormValue.id
         : materiaFormValue;
 
     if (!materiaId) {
-      console.warn('Selecione uma matéria antes de cadastrar um assunto.');
       this.message.warning('Selecione uma matéria antes de criar o assunto.');
       return;
     }
 
-    // DTO esperado pelo Spring Boot (nome + materiaId)
-    const novoAssuntoPayload = {
-      nome: nomeAssunto,
-      materiaId: materiaId,
-    };
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+    if (planejamentoId && !planejamentoMateriaId) {
+      this.message.warning('Selecione a matéria do planejamento antes de criar o assunto.');
+      return;
+    }
 
     this.criandoAssunto = true;
     this.cdr.detectChanges();
-    this.registroService.criarAssunto(novoAssuntoPayload).pipe(
+    this.registroService.listarAssuntosPorMateria(materiaId).pipe(
+      switchMap(assuntosExistentes => {
+        this.listaAssuntos = assuntosExistentes;
+        const assuntoExistente = assuntosExistentes.find(
+          assunto => this.nomeComparavel(assunto.nome) === this.nomeComparavel(nomeAssunto),
+        );
+        const itemExistente = assuntoExistente && planejamentoId
+          ? this.listaAssuntosPlanejamento.find(item => item.assuntoId === assuntoExistente.id)
+          : undefined;
+
+        if (assuntoExistente && itemExistente) {
+          return of({
+            assuntoSalvo: assuntoExistente,
+            item: itemExistente,
+            jaExistia: true,
+            jaVinculado: true,
+          });
+        }
+
+        const assunto$ = assuntoExistente
+          ? of(assuntoExistente)
+          : this.registroService.criarAssunto({ nome: nomeAssunto, materiaId });
+
+        return assunto$.pipe(switchMap(assuntoSalvo => {
+          if (!planejamentoId) {
+            return of({
+              assuntoSalvo,
+              item: null as PlanejamentoAssuntoOpcao | null,
+              jaExistia: !!assuntoExistente,
+              jaVinculado: false,
+            });
+          }
+
+          return this.planejamentoService.adicionarGrupo(
+            planejamentoId,
+            planejamentoMateriaId,
+            { tipo: 'ASSUNTO' },
+          ).pipe(
+            switchMap(grupo => this.planejamentoService.adicionarItem(
+              planejamentoId,
+              planejamentoMateriaId,
+              grupo.id!,
+              { assuntoId: assuntoSalvo.id! },
+            ).pipe(map(item => ({
+              assuntoSalvo,
+              item: {
+                itemId: item.id!,
+                assuntoId: assuntoSalvo.id!,
+                assuntoNome: assuntoSalvo.nome,
+                grupoId: grupo.id!,
+                grupoNome: grupo.nome,
+              } satisfies PlanejamentoAssuntoOpcao,
+              jaExistia: !!assuntoExistente,
+              jaVinculado: false,
+            })))),
+          );
+        }));
+      }),
       finalize(() => {
         this.criandoAssunto = false;
         this.cdr.detectChanges();
       }),
     ).subscribe({
-      next: (assuntoSalvo) => {
-        // 1. Adiciona o novo assunto retornado do Java na lista da tela
-        this.listaAssuntos = [...this.listaAssuntos, assuntoSalvo];
+      next: ({ assuntoSalvo, item, jaExistia, jaVinculado }) => {
+        if (!this.listaAssuntos.some(assunto => assunto.id === assuntoSalvo.id)) {
+          this.listaAssuntos = [...this.listaAssuntos, assuntoSalvo];
+        }
 
-        // 2. 🔥 CORREÇÃO: Passamos apenas o ID 'assuntoSalvo.id' para bater com o [nzValue]="a.id" do HTML
-        this.validateForm.get('assunto')?.setValue(assuntoSalvo.id);
+        if (item) {
+          if (!this.listaAssuntosPlanejamento.some(opcao => opcao.itemId === item.itemId)) {
+            this.listaAssuntosPlanejamento = [...this.listaAssuntosPlanejamento, item];
+          }
+          this.validateForm.get('planejamentoGrupoAssuntoItem')?.setValue(item.itemId);
+        } else {
+          this.validateForm.get('assunto')?.setValue(assuntoSalvo.id);
+        }
 
-        // 3. Limpa o input de texto do dropdown
         inputElement.value = '';
-
-        // 4. Força o Angular a renderizar a alteração e selecionar o item
-        this.message.success('Assunto criado com sucesso.');
+        const mensagem = jaVinculado
+          ? 'Este assunto já estava no planejamento e foi selecionado.'
+          : planejamentoId && jaExistia
+            ? 'Assunto existente reaproveitado e adicionado ao planejamento.'
+            : planejamentoId
+              ? 'Assunto criado e adicionado ao planejamento.'
+              : jaExistia
+                ? 'Assunto existente selecionado.'
+                : 'Assunto criado com sucesso.';
+        this.message.success(mensagem);
+        if (planejamentoId) this.modalAssuntoPlanejamentoAberto = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -816,29 +1092,84 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const nomeMateria = inputElement.value.trim();
 
     if (!nomeMateria || this.criandoMateria) {
-      return; // Se estiver em branco, não faz nada
+      return;
     }
 
     this.criandoMateria = true;
     this.cdr.detectChanges();
-    this.materiaService.criar({ nome: nomeMateria }).pipe(
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    this.materiaService.listarTodas(true).pipe(
+      switchMap(materiasExistentes => {
+        this.mesclarMaterias(materiasExistentes);
+        const materiaExistente = materiasExistentes.find(
+          materia => this.nomeComparavel(materia.nome) === this.nomeComparavel(nomeMateria),
+        );
+        const materiaPlanejadaExistente = materiaExistente && planejamentoId
+          ? this.listaMateriasPlanejadas.find(item => item.materia.id === materiaExistente.id)
+          : undefined;
+
+        if (materiaExistente && materiaPlanejadaExistente) {
+          return of({
+            materiaSalva: materiaExistente,
+            materiaPlanejada: materiaPlanejadaExistente,
+            jaExistia: true,
+            jaVinculada: true,
+          });
+        }
+
+        const materia$ = materiaExistente
+          ? of(materiaExistente)
+          : this.materiaService.criar({ nome: nomeMateria });
+
+        return materia$.pipe(switchMap(materiaSalva => {
+          if (!planejamentoId) {
+            return of({
+              materiaSalva,
+              materiaPlanejada: null as PlanejamentoMateria | null,
+              jaExistia: !!materiaExistente,
+              jaVinculada: false,
+            });
+          }
+          return this.planejamentoService.adicionarMateria(
+            planejamentoId,
+            { materiaId: materiaSalva.id! },
+          ).pipe(map(materiaPlanejada => ({
+            materiaSalva,
+            materiaPlanejada,
+            jaExistia: !!materiaExistente,
+            jaVinculada: false,
+          })));
+        }));
+      }),
       finalize(() => {
         this.criandoMateria = false;
         this.cdr.detectChanges();
       }),
     ).subscribe({
-      next: (materiaSalva) => {
-        // 1. Adiciona a nova matéria retornada do Java na lista da tela
-        this.listaMaterias = [...this.listaMaterias, materiaSalva];
+      next: ({ materiaSalva, materiaPlanejada, jaExistia, jaVinculada }) => {
+        this.mesclarMaterias([materiaSalva]);
 
-        // 2. Já seleciona ela automaticamente no formulário usando o ID
-        this.validateForm.get('materia')?.setValue(materiaSalva.id);
+        if (materiaPlanejada) {
+          if (!this.listaMateriasPlanejadas.some(item => item.id === materiaPlanejada.id)) {
+            this.listaMateriasPlanejadas = [...this.listaMateriasPlanejadas, materiaPlanejada];
+          }
+          this.validateForm.get('planejamentoMateria')?.setValue(materiaPlanejada.id);
+        } else {
+          this.validateForm.get('materia')?.setValue(materiaSalva.id);
+        }
 
-        // 3. Limpa o campo de texto do dropdown
         inputElement.value = '';
-
-        // 4. Força o Angular a renderizar a alteração na tela
-        this.message.success('Matéria criada com sucesso.');
+        const mensagem = jaVinculada
+          ? 'Esta matéria já estava no planejamento e foi selecionada.'
+          : planejamentoId && jaExistia
+            ? 'Matéria existente reaproveitada e adicionada ao planejamento.'
+            : planejamentoId
+              ? 'Matéria criada e adicionada ao planejamento.'
+              : jaExistia
+                ? 'Matéria existente selecionada.'
+                : 'Matéria criada com sucesso.';
+        this.message.success(mensagem);
+        if (planejamentoId) this.modalMateriaPlanejamentoAberto = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -852,25 +1183,194 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     });
   }
 
-  cadastrarMaterialGuiaRapido(inputElement: HTMLInputElement): void {
-    const nomeMaterialGuia = inputElement.value.trim();
+  abrirModalMateriaPlanejamento(): void {
+    this.materiaGlobalSelecionadaId = undefined;
+    this.materiaService.listarTodas(true).subscribe({
+      next: materias => {
+        this.mesclarMaterias(materias);
+        this.modalMateriaPlanejamentoAberto = true;
+        this.cdr.detectChanges();
+      },
+      error: () => this.message.error('Não foi possível carregar as matérias cadastradas.'),
+    });
+  }
 
-    if (!nomeMaterialGuia) {
+  adicionarMateriaExistenteAoPlanejamento(): void {
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const materia = this.listaMaterias.find(
+      item => item.id === this.materiaGlobalSelecionadaId,
+    );
+    if (!planejamentoId || !materia?.id || this.criandoMateria) return;
+
+    this.criandoMateria = true;
+    this.planejamentoService.adicionarMateria(
+      planejamentoId,
+      { materiaId: materia.id },
+    ).pipe(finalize(() => {
+      this.criandoMateria = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: materiaPlanejada => {
+        this.listaMateriasPlanejadas = [...this.listaMateriasPlanejadas, materiaPlanejada];
+        this.validateForm.get('planejamentoMateria')?.setValue(materiaPlanejada.id);
+        this.modalMateriaPlanejamentoAberto = false;
+        this.message.success('Matéria existente adicionada ao planejamento.');
+      },
+      error: erro => this.message.error(
+        erro?.status === 409
+          ? 'Esta matéria já pertence ao planejamento.'
+          : 'Não foi possível adicionar a matéria ao planejamento.',
+      ),
+    });
+  }
+
+  abrirModalAssuntoPlanejamento(): void {
+    const materiaId = Number(this.validateForm.get('materia')?.value);
+    if (!materiaId) {
+      this.message.warning('Selecione a matéria do planejamento primeiro.');
       return;
     }
 
-    this.materialGuiaService.criar({ nome: nomeMaterialGuia }).subscribe({
-      next: (materialGuiaSalvo) => {
-        this.listaMateriaisGuia = [...this.listaMateriaisGuia, materialGuiaSalvo];
-        this.validateForm.get('materialGuia')?.setValue(materialGuiaSalvo.id);
-        inputElement.value = '';
-        this.message.success('Material-guia criado com sucesso.');
+    this.assuntoGlobalSelecionadoId = undefined;
+    this.registroService.listarAssuntosPorMateria(materiaId).subscribe({
+      next: assuntos => {
+        this.listaAssuntos = assuntos;
+        this.modalAssuntoPlanejamentoAberto = true;
         this.cdr.detectChanges();
       },
-      error: (err) => {
-        console.error('Erro ao cadastrar material-guia rápido:', err);
-        this.message.error('Não foi possível criar o material-guia.');
+      error: () => this.message.error('Não foi possível carregar os assuntos cadastrados.'),
+    });
+  }
+
+  adicionarAssuntoExistenteAoPlanejamento(): void {
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+    const assunto = this.listaAssuntos.find(
+      item => item.id === this.assuntoGlobalSelecionadoId,
+    );
+    if (!planejamentoId || !planejamentoMateriaId || !assunto?.id || this.criandoAssunto) return;
+
+    this.criandoAssunto = true;
+    this.planejamentoService.adicionarGrupo(
+      planejamentoId,
+      planejamentoMateriaId,
+      { tipo: 'ASSUNTO' },
+    ).pipe(
+      switchMap(grupo => this.planejamentoService.adicionarItem(
+        planejamentoId,
+        planejamentoMateriaId,
+        grupo.id!,
+        { assuntoId: assunto.id! },
+      ).pipe(map(item => ({ grupo, item })))),
+      finalize(() => {
+        this.criandoAssunto = false;
+        this.cdr.detectChanges();
+      }),
+    ).subscribe({
+      next: ({ grupo, item }) => {
+        const opcao: PlanejamentoAssuntoOpcao = {
+          itemId: item.id!,
+          assuntoId: assunto.id!,
+          assuntoNome: assunto.nome,
+          grupoId: grupo.id!,
+          grupoNome: grupo.nome,
+        };
+        this.listaAssuntosPlanejamento = [...this.listaAssuntosPlanejamento, opcao];
+        this.validateForm.get('planejamentoGrupoAssuntoItem')?.setValue(opcao.itemId);
+        this.modalAssuntoPlanejamentoAberto = false;
+        this.message.success('Assunto existente adicionado ao planejamento.');
+      },
+      error: erro => this.message.error(
+        erro?.status === 409
+          ? 'Este assunto já pertence à matéria do planejamento.'
+          : 'Não foi possível adicionar o assunto ao planejamento.',
+      ),
+    });
+  }
+
+  abrirModalMaterial(): void {
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+    const itemId = Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value);
+    if (planejamentoId && (!planejamentoMateriaId || !itemId)) {
+      this.message.warning('Selecione a matéria e o assunto antes de cadastrar o material.');
+      return;
+    }
+
+    this.novoMaterialForm.reset();
+    this.modalMaterialAberto = true;
+  }
+
+  cadastrarMaterialDoRegistro(): void {
+    if (this.novoMaterialForm.invalid || this.salvandoMaterial) {
+      this.novoMaterialForm.markAllAsTouched();
+      return;
+    }
+
+    const valor = this.novoMaterialForm.getRawValue();
+    const dados: MaterialRequest = {
+      tipoMaterialId: valor.tipoMaterialId!,
+      nome: valor.nome!.trim(),
+      link: valor.link?.trim() || null,
+      descricao: valor.descricao?.trim() || null,
+    };
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+    const itemId = Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value);
+
+    this.salvandoMaterial = true;
+    this.materialService.criar(dados).subscribe({
+      next: material => {
+        if (!planejamentoId) {
+          this.finalizarCadastroMaterial(material, 'Material cadastrado e selecionado.');
+          return;
+        }
+
+        this.planejamentoService.vincularMaterialNoAssunto(
+          planejamentoId,
+          planejamentoMateriaId,
+          itemId,
+          material.id!,
+        ).subscribe({
+          next: () => this.finalizarCadastroMaterial(
+            material,
+            'Material cadastrado, vinculado ao assunto e selecionado.',
+          ),
+          error: () => {
+            this.salvandoMaterial = false;
+            this.message.error(
+              'O material foi cadastrado na biblioteca, mas não pôde ser vinculado ao assunto.',
+            );
+            this.cdr.detectChanges();
+          },
+        });
+      },
+      error: () => {
+        this.salvandoMaterial = false;
+        this.message.error('Não foi possível cadastrar o material.');
+        this.cdr.detectChanges();
       },
     });
   }
+
+  private finalizarCadastroMaterial(material: Material, mensagem: string): void {
+    this.bibliotecaMateriais = [...this.bibliotecaMateriais, material];
+    this.listaMateriais = [...this.listaMateriais, material];
+    this.validateForm.get('material')?.setValue(material.id);
+    this.salvandoMaterial = false;
+    this.modalMaterialAberto = false;
+    this.novoMaterialForm.reset();
+    this.message.success(mensagem);
+    this.cdr.detectChanges();
+  }
+
+  private nomeComparavel(nome: string): string {
+    return nome
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLocaleLowerCase('pt-BR');
+  }
+
 }

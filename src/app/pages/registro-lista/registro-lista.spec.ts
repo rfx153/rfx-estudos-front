@@ -8,7 +8,7 @@ import { provideNzI18n, pt_BR } from 'ng-zorro-antd/i18n';
 import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
 import { NzModalService } from 'ng-zorro-antd/modal';
 
-import { MaterialGuiaService } from '../../services/material-guia.service';
+import { Material, MaterialService } from '../../services/material.service';
 import { Materia, MateriaService } from '../../services/materia.service';
 import {
   PlanejamentoDestinoRegistro,
@@ -25,6 +25,12 @@ describe('RegistroListaComponent', () => {
   let criarAssunto$: Subject<Assunto>;
   let criarMateria: ReturnType<typeof vi.fn>;
   let criarAssunto: ReturnType<typeof vi.fn>;
+  let criarRegistro: ReturnType<typeof vi.fn>;
+  let criarMaterial: ReturnType<typeof vi.fn>;
+  let adicionarMateriaPlanejamento: ReturnType<typeof vi.fn>;
+  let adicionarGrupoPlanejamento: ReturnType<typeof vi.fn>;
+  let adicionarItemPlanejamento: ReturnType<typeof vi.fn>;
+  let vincularMaterialNoAssunto: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     destinos$ = new Subject<PlanejamentoDestinoRegistro[]>();
@@ -32,6 +38,22 @@ describe('RegistroListaComponent', () => {
     criarAssunto$ = new Subject<Assunto>();
     criarMateria = vi.fn(() => criarMateria$);
     criarAssunto = vi.fn(() => criarAssunto$);
+    criarRegistro = vi.fn(payload => of({ id: 1, ...payload }));
+    criarMaterial = vi.fn(() => of({
+      id: 7,
+      nome: 'Curso novo',
+      tipoMaterial: { id: 1, nome: 'Curso' },
+    } satisfies Material));
+    adicionarMateriaPlanejamento = vi.fn((_planejamentoId, dados) => of({
+      id: 10,
+      materia: { id: dados.materiaId, nome: 'Português' },
+    }));
+    adicionarGrupoPlanejamento = vi.fn(() => of({ id: 20, tipo: 'ASSUNTO' as const }));
+    adicionarItemPlanejamento = vi.fn(() => of({
+      id: 30,
+      assunto: { id: 2, nome: 'Interpretação' },
+    }));
+    vincularMaterialNoAssunto = vi.fn(() => of({}));
     await TestBed.configureTestingModule({
       imports: [RegistroListaComponent],
       providers: [
@@ -49,12 +71,22 @@ describe('RegistroListaComponent', () => {
           useValue: {
             listarTodos: () => of([]),
             listarMaterias: () => of([]),
+            listarAssuntosDaMateria: () => of([]),
+            listarMateriaisDisponiveis: () => of([]),
             listarDestinosRegistro: () => destinos$,
+            adicionarMateria: adicionarMateriaPlanejamento,
+            adicionarGrupo: adicionarGrupoPlanejamento,
+            adicionarItem: adicionarItemPlanejamento,
+            vincularMaterialNoAssunto,
           },
         },
         {
-          provide: MaterialGuiaService,
-          useValue: { listarTodos: () => of([]), criar: () => of({}) },
+          provide: MaterialService,
+          useValue: {
+            listar: () => of([]),
+            listarTipos: () => of([{ id: 1, nome: 'Curso' }]),
+            criar: criarMaterial,
+          },
         },
         {
           provide: RegistroService,
@@ -62,6 +94,7 @@ describe('RegistroListaComponent', () => {
             listarTiposRegistro: () => of([]),
             listarAssuntosPorMateria: () => of([]),
             criarAssunto,
+            criar: criarRegistro,
           },
         },
       ],
@@ -74,6 +107,91 @@ describe('RegistroListaComponent', () => {
 
     expect(fixture.componentInstance).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Novo registro de estudo');
+  });
+
+  it('deve salvar um registro sem planejamento', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const agora = new Date();
+    component.validateForm.patchValue(
+      {
+        planejamento: null,
+        materia: 1,
+        assunto: 2,
+        tipoRegistro: 3,
+        dataEstudo: agora,
+        horarioInicio: agora,
+        tempoEstudado: agora,
+      },
+      { emitEvent: false },
+    );
+
+    component.submitForm();
+
+    expect(criarRegistro).toHaveBeenCalledOnce();
+    expect(criarRegistro.mock.calls[0][0]).toMatchObject({
+      planejamento: null,
+      materia: { id: 1 },
+      assunto: { id: 2 },
+    });
+  });
+
+  it('deve cadastrar e selecionar material em registro sem planejamento', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.novoMaterialForm.setValue({
+      tipoMaterialId: 1,
+      nome: 'Curso novo',
+      link: 'https://example.com/curso',
+      descricao: '',
+    });
+
+    component.cadastrarMaterialDoRegistro();
+
+    expect(criarMaterial).toHaveBeenCalledOnce();
+    expect(component.validateForm.get('material')?.value).toBe(7);
+    expect(component.listaMateriais.some(material => material.id === 7)).toBe(true);
+  });
+
+  it('deve disponibilizar o link do material selecionado', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.listaMateriais = [{
+      id: 9,
+      nome: 'Documentação PostgreSQL',
+      link: 'https://www.postgresql.org/docs/',
+    }];
+    component.validateForm.patchValue({ material: 9 });
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('.open-material-link') as HTMLAnchorElement;
+    expect(component.materialSelecionado?.id).toBe(9);
+    expect(link.href).toBe('https://www.postgresql.org/docs/');
+    expect(link.target).toBe('_blank');
+  });
+
+  it('deve cadastrar, vincular e selecionar material em registro planejado', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.patchValue(
+      { planejamento: 3, planejamentoMateria: 10, planejamentoGrupoAssuntoItem: 20 },
+      { emitEvent: false },
+    );
+    component.novoMaterialForm.setValue({
+      tipoMaterialId: 1,
+      nome: 'Curso novo',
+      link: '',
+      descricao: '',
+    });
+
+    component.cadastrarMaterialDoRegistro();
+
+    expect(vincularMaterialNoAssunto).toHaveBeenCalledWith(3, 10, 20, 7);
+    expect(component.validateForm.get('material')?.value).toBe(7);
   });
 
   it('deve exibir imediatamente a escolha quando houver destinos repetidos', async () => {
@@ -135,6 +253,62 @@ describe('RegistroListaComponent', () => {
     expect(component.criandoMateria).toBe(false);
   });
 
+  it('deve adicionar a nova matéria ao planejamento selecionado', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.patchValue({ planejamento: 3 }, { emitEvent: false });
+    const input = document.createElement('input');
+    input.value = 'Português';
+
+    component.cadastrarMateriaRapida(input);
+    criarMateria$.next({ id: 1, nome: 'Português' });
+    criarMateria$.complete();
+
+    expect(adicionarMateriaPlanejamento).toHaveBeenCalledWith(3, { materiaId: 1 });
+    expect(component.validateForm.get('planejamentoMateria')?.value).toBe(10);
+  });
+
+  it('deve reaproveitar matéria existente fora do planejamento', () => {
+    const materiaService = TestBed.inject(MateriaService);
+    vi.spyOn(materiaService, 'listarTodas').mockReturnValue(of([
+      { id: 5, nome: 'Língua Portuguesa' },
+    ]));
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.patchValue({ planejamento: 3 }, { emitEvent: false });
+    const input = document.createElement('input');
+    input.value = ' lingua   portuguesa ';
+
+    component.cadastrarMateriaRapida(input);
+
+    expect(criarMateria).not.toHaveBeenCalled();
+    expect(adicionarMateriaPlanejamento).toHaveBeenCalledWith(3, { materiaId: 5 });
+    expect(component.validateForm.get('planejamentoMateria')?.value).toBe(10);
+  });
+
+  it('deve listar e adicionar matéria global ainda ausente do planejamento', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.listaMaterias = [
+      { id: 5, nome: 'Português' },
+      { id: 6, nome: 'Matemática' },
+    ];
+    component.listaMateriasPlanejadas = [
+      { id: 50, materia: { id: 5, nome: 'Português' } },
+    ];
+    component.validateForm.patchValue({ planejamento: 3 }, { emitEvent: false });
+    component.materiaGlobalSelecionadaId = 6;
+
+    expect(component.materiasGlobaisDisponiveis.map(item => item.id)).toEqual([6]);
+    component.adicionarMateriaExistenteAoPlanejamento();
+
+    expect(adicionarMateriaPlanejamento).toHaveBeenCalledWith(3, { materiaId: 6 });
+    expect(component.validateForm.get('planejamentoMateria')?.value).toBe(10);
+  });
+
   it('deve bloquear novos cliques enquanto cria um assunto', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();
@@ -152,5 +326,74 @@ describe('RegistroListaComponent', () => {
     criarAssunto$.next({ id: 2, nome: 'Interpretação' });
     criarAssunto$.complete();
     expect(component.criandoAssunto).toBe(false);
+  });
+
+  it('deve adicionar o novo assunto à matéria do planejamento', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.patchValue(
+      { planejamento: 3, planejamentoMateria: 10, materia: 1 },
+      { emitEvent: false },
+    );
+    const input = document.createElement('input');
+    input.value = 'Interpretação';
+
+    component.cadastrarAssuntoRapido(input);
+    criarAssunto$.next({ id: 2, nome: 'Interpretação' });
+    criarAssunto$.complete();
+
+    expect(adicionarGrupoPlanejamento).toHaveBeenCalledWith(3, 10, { tipo: 'ASSUNTO' });
+    expect(adicionarItemPlanejamento).toHaveBeenCalledWith(3, 10, 20, { assuntoId: 2 });
+    expect(component.validateForm.get('planejamentoGrupoAssuntoItem')?.value).toBe(30);
+  });
+
+  it('deve reaproveitar assunto existente fora do planejamento', () => {
+    const registroService = TestBed.inject(RegistroService);
+    vi.spyOn(registroService, 'listarAssuntosPorMateria').mockReturnValue(of([
+      { id: 8, nome: 'Interpretação de Texto' },
+    ]));
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.patchValue(
+      { planejamento: 3, planejamentoMateria: 10, materia: 1 },
+      { emitEvent: false },
+    );
+    const input = document.createElement('input');
+    input.value = 'interpretacao de texto';
+
+    component.cadastrarAssuntoRapido(input);
+
+    expect(criarAssunto).not.toHaveBeenCalled();
+    expect(adicionarItemPlanejamento).toHaveBeenCalledWith(3, 10, 20, { assuntoId: 8 });
+    expect(component.validateForm.get('planejamentoGrupoAssuntoItem')?.value).toBe(30);
+  });
+
+  it('deve listar e adicionar assunto global ainda ausente do planejamento', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.listaAssuntos = [
+      { id: 8, nome: 'Interpretação' },
+      { id: 9, nome: 'Crase' },
+    ];
+    component.listaAssuntosPlanejamento = [{
+      itemId: 80,
+      assuntoId: 8,
+      assuntoNome: 'Interpretação',
+      grupoId: 70,
+    }];
+    component.validateForm.patchValue(
+      { planejamento: 3, planejamentoMateria: 10, materia: 1 },
+      { emitEvent: false },
+    );
+    component.assuntoGlobalSelecionadoId = 9;
+
+    expect(component.assuntosGlobaisDisponiveis.map(item => item.id)).toEqual([9]);
+    component.adicionarAssuntoExistenteAoPlanejamento();
+
+    expect(adicionarItemPlanejamento).toHaveBeenCalledWith(3, 10, 20, { assuntoId: 9 });
+    expect(component.validateForm.get('planejamentoGrupoAssuntoItem')?.value).toBe(30);
   });
 });

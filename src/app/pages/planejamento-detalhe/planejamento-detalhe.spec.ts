@@ -41,6 +41,7 @@ describe('PlanejamentoDetalheComponent', () => {
       buscarPorId: () => of({ id: 1, nome: 'Plano de estudos' }),
       listarGruposMaterias: () => of([]),
       listarMaterias: () => of(materiasPlanejadas),
+      listarMateriaisDoPlanejamento: () => of([]),
       buscarEstrutura: () => of(estrutura),
       adicionarMateria: vi.fn(() => of(materiasPlanejadas[1])),
       adicionarItem: vi.fn(() => of({ id: 31, assunto })),
