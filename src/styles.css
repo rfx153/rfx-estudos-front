@@ -360,6 +360,7 @@ body {
 
 .dark-theme .ant-card-head-title,
 .dark-theme .ant-modal-title,
+.dark-theme .ant-modal-confirm-title,
 .dark-theme .home-heading h1,
 .dark-theme .stat-card strong,
 .dark-theme .studied-item strong,
@@ -376,6 +377,10 @@ body {
 .dark-theme .schedule-main h4,
 .dark-theme .schedule-time strong {
   color: #f8fafc;
+}
+
+.dark-theme .ant-modal-confirm-content {
+  color: #cbd5e1;
 }
 
 .dark-theme .ant-table,

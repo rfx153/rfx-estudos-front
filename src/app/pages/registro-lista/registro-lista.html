@@ -6,6 +6,7 @@
           <span>Cronômetro</span>
           <strong>{{ cronometroFormatado }}</strong>
           <small>{{ cronometroRodando ? 'Em andamento' : (cronometroSegundos ? 'Pausado' : 'Pronto para iniciar') }}</small>
+          <small class="timer-persistence-note" *ngIf="cronometroRodando">Continua rodando ao trocar de tela ou aba.</small>
         </div>
         <div class="study-timer-actions">
           <button nz-button nzType="primary" type="button" *ngIf="!cronometroRodando" (click)="iniciarCronometro()">

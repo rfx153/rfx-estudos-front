@@ -33,6 +33,7 @@ describe('RegistroListaComponent', () => {
   let vincularMaterialNoAssunto: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
+    localStorage.removeItem('rfx-estudos:cronometro');
     destinos$ = new Subject<PlanejamentoDestinoRegistro[]>();
     criarMateria$ = new Subject<Materia>();
     criarAssunto$ = new Subject<Assunto>();
@@ -107,6 +108,63 @@ describe('RegistroListaComponent', () => {
 
     expect(fixture.componentInstance).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Novo registro de estudo');
+  });
+
+  it('deve pedir confirmação antes de iniciar o cronômetro', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const confirmar = vi.spyOn((component as any).modal, 'confirm').mockReturnValue({} as any);
+
+    component.iniciarCronometro();
+
+    expect(confirmar).toHaveBeenCalledOnce();
+    const opcoes = confirmar.mock.calls[0]![0] as any;
+    expect(opcoes.nzTitle).toBe('Iniciar cronômetro?');
+    expect(component.cronometroRodando).toBe(false);
+  });
+
+  it('deve restaurar o cronômetro em andamento ao voltar para a tela', () => {
+    const agora = Date.now();
+    localStorage.setItem('rfx-estudos:cronometro', JSON.stringify({
+      acumuladoMs: 5000,
+      inicioMs: agora - 3000,
+      rodando: true,
+      horarioInicioMs: agora - 8000,
+    }));
+
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.cronometroRodando).toBe(true);
+    expect(component.cronometroSegundos).toBeGreaterThanOrEqual(8);
+    expect(component.validateForm.get('tempoEstudado')?.value).toBeInstanceOf(Date);
+    fixture.destroy();
+  });
+
+  it('deve pedir confirmação antes de zerar o cronômetro', () => {
+    const agora = Date.now();
+    localStorage.setItem('rfx-estudos:cronometro', JSON.stringify({
+      acumuladoMs: 5000,
+      inicioMs: null,
+      rodando: false,
+      horarioInicioMs: agora - 5000,
+    }));
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const confirmar = vi.spyOn((component as any).modal, 'confirm').mockReturnValue({} as any);
+
+    component.zerarCronometro();
+    expect(confirmar).toHaveBeenCalledOnce();
+    expect(component.cronometroSegundos).toBe(5);
+
+    const opcoes = confirmar.mock.calls[0]![0] as any;
+    const aoConfirmar = opcoes.nzOnOk as () => void;
+    aoConfirmar();
+    expect(component.cronometroSegundos).toBe(0);
+    expect(localStorage.getItem('rfx-estudos:cronometro')).toBeNull();
   });
 
   it('deve salvar um registro sem planejamento', () => {

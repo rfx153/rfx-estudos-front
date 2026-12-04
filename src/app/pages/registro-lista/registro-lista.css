@@ -26,6 +26,15 @@
   font-weight: 700;
 }
 
+.study-timer-display .timer-persistence-note {
+  margin-top: 4px;
+  color: #1677ff;
+}
+
+:host-context(.dark-theme) .study-timer-display .timer-persistence-note {
+  color: #93c5fd;
+}
+
 .study-timer-display strong {
   color: var(--text, #0f172a);
   font-size: clamp(28px, 5vw, 40px);

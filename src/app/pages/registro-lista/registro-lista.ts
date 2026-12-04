@@ -47,6 +47,13 @@ interface QuestaoTemporaria {
   correta: boolean;
 }
 
+interface EstadoCronometro {
+  acumuladoMs: number;
+  inicioMs: number | null;
+  rodando: boolean;
+  horarioInicioMs: number | null;
+}
+
 @Component({
   selector: 'app-registro-lista',
   standalone: true,
@@ -124,6 +131,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private cronometroIntervalo: ReturnType<typeof setInterval> | null = null;
   private cronometroInicioMs: number | null = null;
   private cronometroAcumuladoMs = 0;
+  private readonly cronometroStorageKey = 'rfx-estudos:cronometro';
   private tituloOriginal = 'RFX Estudos';
   private payloadDestinoPendente?: Partial<Registro>;
   private assuntoDestinoPendente?: number;
@@ -142,6 +150,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       this.tituloOriginal = document.title;
     }
     this.inicializarFormulario();
+    this.restaurarEstadoCronometro();
     this.carregarDadosIniciais();
     this.escutarMudancaDeMateria();
     this.escutarMudancaDePlanejamento();
@@ -151,6 +160,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.salvarEstadoCronometro();
     this.pararIntervaloCronometro();
     this.restaurarTituloNavegador();
   }
@@ -165,6 +175,19 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   iniciarCronometro(): void {
     if (this.cronometroRodando || !isPlatformBrowser(this.platformId)) return;
 
+    const retomando = this.cronometroSegundos > 0;
+    this.modal.confirm({
+      nzTitle: retomando ? 'Continuar cronômetro?' : 'Iniciar cronômetro?',
+      nzContent: retomando
+        ? `O cronômetro continuará a partir de ${this.cronometroFormatado}.`
+        : 'O tempo começará a ser contado agora e continuará ativo ao trocar de tela.',
+      nzOkText: retomando ? 'Continuar' : 'Iniciar',
+      nzCancelText: 'Cancelar',
+      nzOnOk: () => this.confirmarInicioCronometro(),
+    });
+  }
+
+  private confirmarInicioCronometro(): void {
     if (this.cronometroSegundos === 0) {
       this.validateForm.patchValue({ horarioInicio: new Date() });
     }
@@ -183,15 +206,32 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.pararIntervaloCronometro();
     this.atualizarTempoEstudado();
     this.atualizarTituloNavegador();
+    this.salvarEstadoCronometro();
   }
 
   zerarCronometro(): void {
+    if (!this.cronometroSegundos) return;
+
+    this.modal.confirm({
+      nzTitle: 'Zerar cronômetro?',
+      nzContent: `O tempo registrado de ${this.cronometroFormatado} será apagado.`,
+      nzOkText: 'Zerar',
+      nzOkDanger: true,
+      nzCancelText: 'Cancelar',
+      nzOnOk: () => this.limparCronometro(),
+    });
+  }
+
+  private limparCronometro(): void {
     this.pararIntervaloCronometro();
     this.cronometroRodando = false;
     this.cronometroInicioMs = null;
     this.cronometroAcumuladoMs = 0;
     this.cronometroSegundos = 0;
     this.validateForm.patchValue({ tempoEstudado: null });
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.removeItem(this.cronometroStorageKey);
+    }
     this.restaurarTituloNavegador();
   }
 
@@ -528,7 +568,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     request$.subscribe({
       next: (registroSalvo) => {
         this.salvando = false;
-        this.zerarCronometro();
+        this.limparCronometro();
         this.message.success(
           this.modoEdicao ? 'Registro atualizado com sucesso.' : 'Registro salvo com sucesso.',
         );
@@ -891,7 +931,66 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.cronometroSegundos = Math.floor(tempoAtualMs / 1000);
     this.atualizarTempoEstudado();
     this.atualizarTituloNavegador();
+    this.salvarEstadoCronometro();
     this.cdr.detectChanges();
+  }
+
+  private salvarEstadoCronometro(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    if (!this.cronometroRodando && this.cronometroSegundos === 0) {
+      localStorage.removeItem(this.cronometroStorageKey);
+      return;
+    }
+
+    const horarioInicio = this.validateForm.get('horarioInicio')?.value;
+    const estado: EstadoCronometro = {
+      acumuladoMs: this.cronometroAcumuladoMs,
+      inicioMs: this.cronometroInicioMs,
+      rodando: this.cronometroRodando,
+      horarioInicioMs: horarioInicio instanceof Date ? horarioInicio.getTime() : null,
+    };
+    localStorage.setItem(this.cronometroStorageKey, JSON.stringify(estado));
+  }
+
+  private restaurarEstadoCronometro(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    const estadoSalvo = localStorage.getItem(this.cronometroStorageKey);
+    if (!estadoSalvo) return;
+
+    try {
+      const estado = JSON.parse(estadoSalvo) as EstadoCronometro;
+      const acumuladoValido = Number.isFinite(estado.acumuladoMs) && estado.acumuladoMs >= 0;
+      const inicioValido = estado.inicioMs === null
+        || (Number.isFinite(estado.inicioMs) && estado.inicioMs > 0);
+      if (!acumuladoValido || !inicioValido || (estado.rodando && estado.inicioMs === null)) {
+        throw new Error('Estado inválido do cronômetro');
+      }
+
+      this.cronometroAcumuladoMs = estado.acumuladoMs;
+      this.cronometroInicioMs = estado.rodando ? estado.inicioMs : null;
+      this.cronometroRodando = estado.rodando;
+      const decorridoMs = this.cronometroInicioMs === null
+        ? 0
+        : Math.max(0, Date.now() - this.cronometroInicioMs);
+      this.cronometroSegundos = Math.floor((this.cronometroAcumuladoMs + decorridoMs) / 1000);
+
+      if (Number.isFinite(estado.horarioInicioMs) && estado.horarioInicioMs! > 0) {
+        this.validateForm.patchValue(
+          { horarioInicio: new Date(estado.horarioInicioMs!) },
+          { emitEvent: false },
+        );
+      }
+      this.atualizarTempoEstudado();
+      this.atualizarTituloNavegador();
+
+      if (this.cronometroRodando) {
+        this.cronometroIntervalo = setInterval(() => this.atualizarCronometro(), 1000);
+      }
+    } catch {
+      localStorage.removeItem(this.cronometroStorageKey);
+    }
   }
 
   private acumularTempoCronometro(): void {
