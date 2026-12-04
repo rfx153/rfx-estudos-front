@@ -77,6 +77,33 @@ describe('AcompanhamentoComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('1h 30min');
   });
 
+  it('deve exibir e navegar pelo calendário com o resumo diário', () => {
+    const fixture = TestBed.createComponent(AcompanhamentoComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.selecionarAba('calendario');
+    fixture.detectChanges();
+
+    expect(component.rotuloMesCalendario).toBe('Novembro de 2026');
+    expect(component.diasCalendario).toHaveLength(35);
+    expect(component.diasCalendario.find(dia => dia.data === '2026-11-17')).toMatchObject({
+      quantidade: 1,
+      minutos: 90,
+      mesAtual: true
+    });
+    expect(fixture.nativeElement.querySelector('.calendar-day.has-study')).toBeTruthy();
+
+    component.navegarMesCalendario(-1);
+
+    expect(component.rotuloMesCalendario).toBe('Outubro de 2026');
+    expect(component.diasCalendario.find(dia => dia.data === '2026-10-17')).toMatchObject({
+      quantidade: 1,
+      minutos: 60,
+      mesAtual: true
+    });
+  });
+
   it('deve recalcular os indicadores ao trocar o intervalo', () => {
     const fixture = TestBed.createComponent(AcompanhamentoComponent);
     fixture.detectChanges();

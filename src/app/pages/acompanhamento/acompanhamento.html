@@ -115,7 +115,7 @@
             [attr.aria-label]="dia.data + (dia.quantidade ? ': ' + dia.quantidade + ' atividades, ' + formatarTempo(dia.minutos) : ': sem atividades')">
             <span class="calendar-day-number">{{ dia.dia }}</span>
             <div class="calendar-day-summary" *ngIf="dia.quantidade">
-              <span><i aria-hidden="true">▱</i> {{ dia.quantidade }} {{ dia.quantidade === 1 ? 'ativ.' : 'ativ.' }}</span>
+              <span><i aria-hidden="true">▱</i> {{ dia.quantidade }} ativ.</span>
               <span><i aria-hidden="true">◷</i> {{ formatarTempo(dia.minutos) }}</span>
             </div>
           </article>
