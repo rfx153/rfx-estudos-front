@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Registro, RegistroService } from '../../services/registro.service';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
 
-type AbaAcompanhamento = 'desempenho' | 'linha-tempo' | 'tempo-estudo' | 'tipo-estudo';
+type AbaAcompanhamento = 'desempenho' | 'linha-tempo' | 'tempo-estudo' | 'tipo-estudo' | 'calendario';
 type TipoPeriodo = 'semana' | 'mes' | 'ano' | 'total' | 'personalizado';
 
 interface ResumoMateria {
@@ -41,6 +41,15 @@ interface ResumoTipo {
   percentual: number;
 }
 
+interface DiaCalendario {
+  data: string;
+  dia: number;
+  mesAtual: boolean;
+  hoje: boolean;
+  quantidade: number;
+  minutos: number;
+}
+
 @Component({
   selector: 'app-acompanhamento',
   standalone: true,
@@ -64,6 +73,9 @@ export class AcompanhamentoComponent implements OnInit {
   fimPeriodo: Date | null = null;
   inicioPersonalizado = '';
   fimPersonalizado = '';
+  mesCalendarioReferencia = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  diasCalendario: DiaCalendario[] = [];
+  readonly diasSemanaCalendario = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
   totalMinutos = 0;
   totalQuestoes = 0;
@@ -88,6 +100,30 @@ export class AcompanhamentoComponent implements OnInit {
 
   selecionarAba(aba: AbaAcompanhamento): void {
     this.abaAtiva = aba;
+    if (aba === 'calendario') {
+      this.garantirDadosDoCalendario();
+    }
+  }
+
+  navegarMesCalendario(direcao: -1 | 1): void {
+    this.mesCalendarioReferencia = new Date(
+      this.mesCalendarioReferencia.getFullYear(),
+      this.mesCalendarioReferencia.getMonth() + direcao,
+      1
+    );
+    this.garantirDadosDoCalendario();
+  }
+
+  get rotuloMesCalendario(): string {
+    const texto = this.mesCalendarioReferencia.toLocaleDateString('pt-BR', {
+      month: 'long',
+      year: 'numeric'
+    });
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  }
+
+  trackByDiaCalendario(_index: number, dia: DiaCalendario): string {
+    return dia.data;
   }
 
   selecionarPeriodo(periodo: TipoPeriodo): void {
@@ -207,6 +243,7 @@ export class AcompanhamentoComponent implements OnInit {
         this.todosRegistros = this.ordenarRegistros(registros);
         this.historicoCompletoCarregado = registros.length < this.limiteCarregamentoInicial;
         this.aplicarFiltroPeriodo();
+        this.atualizarCalendario();
         this.carregando = false;
         this.cdr.detectChanges();
       },
@@ -382,6 +419,60 @@ export class AcompanhamentoComponent implements OnInit {
     this.carregarHistoricoCompleto();
   }
 
+  private garantirDadosDoCalendario(): void {
+    if (this.historicoCompletoCarregado || !this.todosRegistros.length) {
+      this.atualizarCalendario();
+      return;
+    }
+
+    const registroMaisAntigo = this.todosRegistros.at(-1)?.dataEstudo?.substring(0, 10);
+    const inicioMes = this.dataLocal(new Date(
+      this.mesCalendarioReferencia.getFullYear(),
+      this.mesCalendarioReferencia.getMonth(),
+      1
+    ));
+    if (registroMaisAntigo && inicioMes < registroMaisAntigo) {
+      this.carregarHistoricoCompleto();
+      return;
+    }
+
+    this.atualizarCalendario();
+  }
+
+  private atualizarCalendario(): void {
+    const ano = this.mesCalendarioReferencia.getFullYear();
+    const mes = this.mesCalendarioReferencia.getMonth();
+    const primeiroDia = new Date(ano, mes, 1);
+    const ultimoDia = new Date(ano, mes + 1, 0);
+    const inicioGrade = this.adicionarDias(primeiroDia, -primeiroDia.getDay());
+    const fimGrade = this.adicionarDias(ultimoDia, 6 - ultimoDia.getDay());
+    const hoje = this.dataLocal(new Date());
+    const resumos = new Map<string, { quantidade: number; minutos: number }>();
+
+    this.todosRegistros.forEach(registro => {
+      const data = registro.dataEstudo?.substring(0, 10);
+      if (!data) return;
+      const resumo = resumos.get(data) ?? { quantidade: 0, minutos: 0 };
+      resumo.quantidade += 1;
+      resumo.minutos += this.tempoParaMinutos(registro.tempoEstudado);
+      resumos.set(data, resumo);
+    });
+
+    this.diasCalendario = this.criarDias(inicioGrade, fimGrade).map(data => {
+      const dataChave = this.dataLocal(data);
+      const mesAtual = data.getMonth() === mes;
+      const resumo = mesAtual ? resumos.get(dataChave) : undefined;
+      return {
+        data: dataChave,
+        dia: data.getDate(),
+        mesAtual,
+        hoje: dataChave === hoje,
+        quantidade: resumo?.quantidade ?? 0,
+        minutos: resumo?.minutos ?? 0
+      };
+    });
+  }
+
   private precisaCarregarHistoricoCompleto(): boolean {
     if (this.historicoCompletoCarregado || this.carregandoHistoricoCompleto) return false;
     if (this.periodoAtivo === 'total' || this.periodoAtivo === 'ano') return true;
@@ -402,6 +493,7 @@ export class AcompanhamentoComponent implements OnInit {
         this.historicoCompletoCarregado = true;
         this.carregandoHistoricoCompleto = false;
         this.aplicarFiltroPeriodo();
+        this.atualizarCalendario();
         this.carregando = false;
         this.cdr.detectChanges();
       },

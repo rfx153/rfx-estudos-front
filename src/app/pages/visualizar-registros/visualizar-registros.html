@@ -58,7 +58,6 @@
         nz-button
         nzType="primary"
         type="button"
-        [disabled]="!temFiltrosSelecionados"
         [nzLoading]="carregando"
         (click)="aplicarFiltros()">
         Filtrar histórico
@@ -69,7 +68,7 @@
   <div class="history-loading" *ngIf="carregando">Carregando histórico...</div>
 
   <div class="history-empty" *ngIf="!carregando && !pesquisaRealizada">
-    Selecione pelo menos um filtro para consultar o histórico.
+    Use os filtros se desejar ou consulte todo o histórico.
   </div>
 
   <div class="history-empty" *ngIf="!carregando && pesquisaRealizada && !registrosFiltrados.length">

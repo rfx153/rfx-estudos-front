@@ -52,6 +52,8 @@ interface EstadoCronometro {
   inicioMs: number | null;
   rodando: boolean;
   horarioInicioMs: number | null;
+  visivel?: boolean;
+  alarmeMetaSegundos?: number | null;
 }
 
 @Component({
@@ -128,9 +130,15 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   tituloAtividadesRecentes = 'Últimas atividades';
   cronometroSegundos = 0;
   cronometroRodando = false;
+  cronometroVisivel = true;
+  modalAlarmeAberto = false;
+  alarmeHoras: number | null = 0;
+  alarmeMinutos: number | null = 25;
+  alarmeMetaSegundos: number | null = null;
   private cronometroIntervalo: ReturnType<typeof setInterval> | null = null;
   private cronometroInicioMs: number | null = null;
   private cronometroAcumuladoMs = 0;
+  private audioContext: AudioContext | null = null;
   private readonly cronometroStorageKey = 'rfx-estudos:cronometro';
   private tituloOriginal = 'RFX Estudos';
   private payloadDestinoPendente?: Partial<Registro>;
@@ -163,6 +171,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.salvarEstadoCronometro();
     this.pararIntervaloCronometro();
     this.restaurarTituloNavegador();
+    if (this.audioContext && this.audioContext.state !== 'closed') {
+      void this.audioContext.close();
+    }
   }
 
   get cronometroFormatado(): string {
@@ -170,6 +181,61 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const minutos = Math.floor((this.cronometroSegundos % 3600) / 60);
     const segundos = this.cronometroSegundos % 60;
     return [horas, minutos, segundos].map(valor => String(valor).padStart(2, '0')).join(':');
+  }
+
+  get alarmeDuracaoValida(): boolean {
+    const horas = Number(this.alarmeHoras ?? 0);
+    const minutos = Number(this.alarmeMinutos ?? 0);
+    return Number.isInteger(horas)
+      && Number.isInteger(minutos)
+      && horas >= 0
+      && minutos >= 0
+      && minutos <= 59
+      && horas * 60 + minutos > 0;
+  }
+
+  get alarmeRestanteFormatado(): string {
+    if (this.alarmeMetaSegundos === null) return '';
+    const segundosRestantes = Math.max(0, this.alarmeMetaSegundos - this.cronometroSegundos);
+    const horas = Math.floor(segundosRestantes / 3600);
+    const minutos = Math.floor((segundosRestantes % 3600) / 60);
+    const segundos = segundosRestantes % 60;
+    return [horas, minutos, segundos].map(valor => String(valor).padStart(2, '0')).join(':');
+  }
+
+  alternarVisibilidadeCronometro(): void {
+    this.cronometroVisivel = !this.cronometroVisivel;
+    if (this.cronometroVisivel) {
+      this.atualizarTituloNavegador();
+    } else {
+      this.restaurarTituloNavegador();
+    }
+    this.salvarEstadoCronometro();
+  }
+
+  abrirModalAlarme(): void {
+    this.modalAlarmeAberto = true;
+  }
+
+  definirAlarme(): void {
+    if (!this.alarmeDuracaoValida) {
+      this.message.warning('Informe um tempo maior que zero para o alarme.');
+      return;
+    }
+
+    const duracaoSegundos = ((this.alarmeHoras ?? 0) * 60 + (this.alarmeMinutos ?? 0)) * 60;
+    this.alarmeMetaSegundos = this.cronometroSegundos + duracaoSegundos;
+    this.prepararAudioAlarme();
+    this.salvarEstadoCronometro();
+    this.modalAlarmeAberto = false;
+    this.message.success(`Alarme definido para daqui a ${this.formatarDuracaoAlarme(duracaoSegundos)}.`);
+  }
+
+  cancelarAlarme(): void {
+    this.alarmeMetaSegundos = null;
+    this.salvarEstadoCronometro();
+    this.modalAlarmeAberto = false;
+    this.message.info('Alarme cancelado.');
   }
 
   iniciarCronometro(): void {
@@ -218,6 +284,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.cronometroInicioMs = null;
     this.cronometroAcumuladoMs = 0;
     this.cronometroSegundos = 0;
+    this.alarmeMetaSegundos = null;
     this.validateForm.patchValue({ tempoEstudado: null });
     if (isPlatformBrowser(this.platformId)) {
       localStorage.removeItem(this.cronometroStorageKey);
@@ -921,6 +988,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.cronometroSegundos = Math.floor(tempoAtualMs / 1000);
     this.atualizarTempoEstudado();
     this.atualizarTituloNavegador();
+    this.verificarAlarme();
     this.salvarEstadoCronometro();
     this.cdr.detectChanges();
   }
@@ -928,7 +996,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private salvarEstadoCronometro(): void {
     if (!isPlatformBrowser(this.platformId)) return;
 
-    if (!this.cronometroRodando && this.cronometroSegundos === 0) {
+    if (!this.cronometroRodando
+      && this.cronometroSegundos === 0
+      && this.cronometroVisivel
+      && this.alarmeMetaSegundos === null) {
       localStorage.removeItem(this.cronometroStorageKey);
       return;
     }
@@ -939,6 +1010,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       inicioMs: this.cronometroInicioMs,
       rodando: this.cronometroRodando,
       horarioInicioMs: horarioInicio instanceof Date ? horarioInicio.getTime() : null,
+      visivel: this.cronometroVisivel,
+      alarmeMetaSegundos: this.alarmeMetaSegundos,
     };
     localStorage.setItem(this.cronometroStorageKey, JSON.stringify(estado));
   }
@@ -961,6 +1034,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       this.cronometroAcumuladoMs = estado.acumuladoMs;
       this.cronometroInicioMs = estado.rodando ? estado.inicioMs : null;
       this.cronometroRodando = estado.rodando;
+      this.cronometroVisivel = estado.visivel !== false;
+      this.alarmeMetaSegundos = Number.isFinite(estado.alarmeMetaSegundos)
+        && estado.alarmeMetaSegundos! > 0
+        ? estado.alarmeMetaSegundos!
+        : null;
       const decorridoMs = this.cronometroInicioMs === null
         ? 0
         : Math.max(0, Date.now() - this.cronometroInicioMs);
@@ -974,6 +1052,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       }
       this.atualizarTempoEstudado();
       this.atualizarTituloNavegador();
+      this.verificarAlarme();
 
       if (this.cronometroRodando) {
         this.cronometroIntervalo = setInterval(() => this.atualizarCronometro(), 1000);
@@ -1000,9 +1079,73 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   private atualizarTituloNavegador(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
+    if (!isPlatformBrowser(this.platformId) || !this.cronometroVisivel) return;
     const estado = this.cronometroRodando ? '▶' : '⏸';
     document.title = `${estado} ${this.cronometroFormatado} · ${this.tituloOriginal}`;
+  }
+
+  private verificarAlarme(): void {
+    if (this.alarmeMetaSegundos === null || this.cronometroSegundos < this.alarmeMetaSegundos) return;
+
+    this.alarmeMetaSegundos = null;
+    this.soarAlarme();
+    this.modal.info({
+      nzTitle: 'Alarme do cronômetro',
+      nzContent: 'O tempo configurado foi atingido.',
+      nzOkText: 'Entendi',
+      nzCentered: true,
+    });
+  }
+
+  private prepararAudioAlarme(): void {
+    if (!isPlatformBrowser(this.platformId) || this.audioContext) return;
+    const AudioContextCtor = window.AudioContext
+      ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextCtor) return;
+
+    this.audioContext = new AudioContextCtor();
+    if (this.audioContext.state === 'suspended') {
+      void this.audioContext.resume();
+    }
+  }
+
+  private soarAlarme(): void {
+    this.prepararAudioAlarme();
+    const contexto = this.audioContext;
+    if (!contexto) return;
+
+    const tocar = () => {
+      const inicio = contexto.currentTime;
+      [0, 0.35, 0.7].forEach(atraso => {
+        const oscilador = contexto.createOscillator();
+        const volume = contexto.createGain();
+        const instante = inicio + atraso;
+        oscilador.type = 'sine';
+        oscilador.frequency.setValueAtTime(880, instante);
+        volume.gain.setValueAtTime(0.0001, instante);
+        volume.gain.exponentialRampToValueAtTime(0.22, instante + 0.02);
+        volume.gain.exponentialRampToValueAtTime(0.0001, instante + 0.25);
+        oscilador.connect(volume);
+        volume.connect(contexto.destination);
+        oscilador.start(instante);
+        oscilador.stop(instante + 0.26);
+      });
+    };
+
+    if (contexto.state === 'suspended') {
+      void contexto.resume().then(tocar).catch(() => undefined);
+    } else {
+      tocar();
+    }
+  }
+
+  private formatarDuracaoAlarme(totalSegundos: number): string {
+    const totalMinutos = Math.floor(totalSegundos / 60);
+    const horas = Math.floor(totalMinutos / 60);
+    const minutos = totalMinutos % 60;
+    if (!horas) return `${minutos} min`;
+    if (!minutos) return `${horas} h`;
+    return `${horas} h ${minutos} min`;
   }
 
   private restaurarTituloNavegador(): void {

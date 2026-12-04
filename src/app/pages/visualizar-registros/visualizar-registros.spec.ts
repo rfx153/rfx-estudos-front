@@ -61,7 +61,7 @@ describe('VisualizarRegistrosComponent', () => {
     expect(listarRecentesPaginado).not.toHaveBeenCalled();
     expect(fixture.componentInstance.pesquisaRealizada).toBe(false);
     expect(fixture.nativeElement.textContent).toContain(
-      'Selecione pelo menos um filtro para consultar o histórico.',
+      'Use os filtros se desejar ou consulte todo o histórico.',
     );
   });
 
@@ -77,13 +77,14 @@ describe('VisualizarRegistrosComponent', () => {
     expect(component.pesquisaRealizada).toBe(true);
   });
 
-  it('não deve consultar todo o histórico sem filtro', () => {
+  it('deve consultar todo o histórico sem filtro', () => {
     const fixture = TestBed.createComponent(VisualizarRegistrosComponent);
     fixture.detectChanges();
 
     fixture.componentInstance.aplicarFiltros();
 
-    expect(listarRecentesPaginado).not.toHaveBeenCalled();
-    expect(aviso).toHaveBeenCalledOnce();
+    expect(listarRecentesPaginado).toHaveBeenCalledWith(0, 10, null, null, null, null);
+    expect(fixture.componentInstance.pesquisaRealizada).toBe(true);
+    expect(aviso).not.toHaveBeenCalled();
   });
 });

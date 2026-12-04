@@ -5,7 +5,7 @@
       <h1>Sua evolução nos estudos</h1>
       <p>Visualize desempenho, constância e distribuição do tempo em um só lugar.</p>
     </div>
-    <span class="period-badge">{{ rotuloPeriodo }}</span>
+    <span class="period-badge">{{ abaAtiva === 'calendario' ? rotuloMesCalendario : rotuloPeriodo }}</span>
   </header>
 
   <nav class="tracking-tabs" aria-label="Seções do acompanhamento">
@@ -25,9 +25,13 @@
       <span class="tab-symbol" aria-hidden="true">▱</span>
       <span>Tipo de estudo</span>
     </button>
+    <button type="button" [class.active]="abaAtiva === 'calendario'" (click)="selecionarAba('calendario')">
+      <span class="tab-symbol" aria-hidden="true">▦</span>
+      <span>Calendário</span>
+    </button>
   </nav>
 
-  <section class="period-selector" aria-labelledby="period-title">
+  <section class="period-selector" *ngIf="abaAtiva !== 'calendario'" aria-labelledby="period-title">
     <div class="period-navigation">
       <button
         type="button"
@@ -82,7 +86,49 @@
   </div>
 
   <ng-container *ngIf="!carregando && !mensagemErro">
-    <section class="period-empty content-card" *ngIf="!registros.length">
+    <section class="calendar-panel tab-panel" *ngIf="abaAtiva === 'calendario'" aria-labelledby="calendar-title">
+      <header class="calendar-heading">
+        <button type="button" class="calendar-arrow" (click)="navegarMesCalendario(-1)" aria-label="Mês anterior">
+          ‹
+        </button>
+        <div>
+          <span class="eyebrow">Constância mensal</span>
+          <h2 id="calendar-title">{{ rotuloMesCalendario }}</h2>
+        </div>
+        <button type="button" class="calendar-arrow" (click)="navegarMesCalendario(1)" aria-label="Próximo mês">
+          ›
+        </button>
+      </header>
+
+      <div class="calendar-scroll">
+        <div class="study-calendar" role="grid" [attr.aria-label]="'Calendário de estudos de ' + rotuloMesCalendario">
+          <div class="calendar-weekday" role="columnheader" *ngFor="let diaSemana of diasSemanaCalendario">
+            {{ diaSemana }}
+          </div>
+          <article
+            class="calendar-day"
+            role="gridcell"
+            *ngFor="let dia of diasCalendario; trackBy: trackByDiaCalendario"
+            [class.outside-month]="!dia.mesAtual"
+            [class.has-study]="dia.quantidade > 0"
+            [class.today]="dia.hoje"
+            [attr.aria-label]="dia.data + (dia.quantidade ? ': ' + dia.quantidade + ' atividades, ' + formatarTempo(dia.minutos) : ': sem atividades')">
+            <span class="calendar-day-number">{{ dia.dia }}</span>
+            <div class="calendar-day-summary" *ngIf="dia.quantidade">
+              <span><i aria-hidden="true">▱</i> {{ dia.quantidade }} {{ dia.quantidade === 1 ? 'ativ.' : 'ativ.' }}</span>
+              <span><i aria-hidden="true">◷</i> {{ formatarTempo(dia.minutos) }}</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <footer class="calendar-legend">
+        <span><i class="legend-swatch studied" aria-hidden="true"></i> Dia com estudo</span>
+        <span><i class="legend-swatch today" aria-hidden="true"></i> Hoje</span>
+      </footer>
+    </section>
+
+    <section class="period-empty content-card" *ngIf="abaAtiva !== 'calendario' && !registros.length">
       <span class="empty-chart" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <strong>Você não possui atividades cadastradas nesse período</strong>
       <p>Altere o intervalo ou registre uma nova sessão de estudo.</p>

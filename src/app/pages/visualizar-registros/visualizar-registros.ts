@@ -88,8 +88,6 @@ export class VisualizarRegistrosComponent implements OnInit {
   }
 
   carregarRegistrosRecentes(): void {
-    if (!this.temFiltrosSelecionados) return;
-
     this.carregando = true;
     this.pesquisaRealizada = true;
     this.registroService.listarRecentesPaginado(
@@ -116,12 +114,6 @@ export class VisualizarRegistrosComponent implements OnInit {
   }
 
   aplicarFiltros(): void {
-    if (!this.temFiltrosSelecionados) {
-      this.limparPesquisa();
-      this.message.warning('Selecione pelo menos um filtro para consultar o histórico.');
-      return;
-    }
-
     this.paginaAtual = 1;
     this.carregarRegistrosRecentes();
   }
@@ -140,13 +132,6 @@ export class VisualizarRegistrosComponent implements OnInit {
     }
 
     this.limparPesquisa();
-  }
-
-  get temFiltrosSelecionados(): boolean {
-    return this.materiaSelecionadaId !== null
-      || this.assuntoSelecionadoId !== null
-      || this.materialSelecionadoId !== null
-      || this.tipoRegistroSelecionadoId !== null;
   }
 
   limparFiltros(): void {

@@ -1,6 +1,15 @@
 <div class="registro-container">
   <nz-card class="page-card registro-card" [nzTitle]="tituloFormulario">
     <form nz-form [formGroup]="validateForm" (ngSubmit)="submitForm()" nzLayout="vertical">
+      <section class="study-timer study-timer-collapsed" *ngIf="!cronometroVisivel; else cronometroCompleto" aria-label="Cronômetro de estudo oculto">
+        <div class="study-timer-hidden-status">
+          <strong>Cronômetro oculto</strong>
+          <small>{{ cronometroRodando ? 'Continua rodando em segundo plano.' : 'A contagem está pausada.' }}</small>
+        </div>
+        <button nz-button type="button" (click)="alternarVisibilidadeCronometro()">Exibir relógio</button>
+      </section>
+
+      <ng-template #cronometroCompleto>
       <section class="study-timer" aria-label="Cronômetro de estudo">
         <div class="study-timer-display">
           <span>Cronômetro</span>
@@ -14,8 +23,48 @@
           </button>
           <button nz-button type="button" *ngIf="cronometroRodando" (click)="pausarCronometro()">Pausar</button>
           <button nz-button type="button" [disabled]="!cronometroSegundos" (click)="zerarCronometro()">Zerar</button>
+          <button nz-button type="button" (click)="abrirModalAlarme()">
+            {{ alarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + alarmeRestanteFormatado }}
+          </button>
+          <button nz-button type="button" (click)="alternarVisibilidadeCronometro()">Ocultar relógio</button>
         </div>
       </section>
+      </ng-template>
+
+      <nz-modal
+        [(nzVisible)]="modalAlarmeAberto"
+        nzTitle="Configurar alarme"
+        [nzCentered]="true"
+        [nzFooter]="rodapeModalAlarme"
+        (nzOnCancel)="modalAlarmeAberto = false">
+        <ng-container *nzModalContent>
+          <div class="timer-alarm-modal">
+            <p>Escolha depois de quanto tempo de cronômetro o alarme deve soar.</p>
+            <div class="timer-alarm-fields">
+              <label>
+                <span>Horas</span>
+                <nz-input-number [(ngModel)]="alarmeHoras" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="99" [nzStep]="1"></nz-input-number>
+              </label>
+              <label>
+                <span>Minutos</span>
+                <nz-input-number [(ngModel)]="alarmeMinutos" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="59" [nzStep]="1"></nz-input-number>
+              </label>
+            </div>
+            <div class="timer-alarm-current" *ngIf="alarmeMetaSegundos !== null" role="status">
+              Alarme atual em <strong>{{ alarmeRestanteFormatado }}</strong>
+            </div>
+            <small>O alarme acompanha o cronômetro: ao pausar a contagem, o tempo do alarme também pausa.</small>
+          </div>
+        </ng-container>
+      </nz-modal>
+
+      <ng-template #rodapeModalAlarme>
+        <button nz-button type="button" (click)="modalAlarmeAberto = false">Fechar</button>
+        <button nz-button nzDanger type="button" *ngIf="alarmeMetaSegundos !== null" (click)="cancelarAlarme()">Cancelar alarme</button>
+        <button nz-button nzType="primary" type="button" [disabled]="!alarmeDuracaoValida" (click)="definirAlarme()">
+          {{ alarmeMetaSegundos === null ? 'Ativar alarme' : 'Atualizar alarme' }}
+        </button>
+      </ng-template>
 
       <div nz-row [nzGutter]="24">
         <div nz-col [nzSpan]="6">

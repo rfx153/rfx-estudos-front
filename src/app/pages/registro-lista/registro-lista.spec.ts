@@ -34,6 +34,7 @@ describe('RegistroListaComponent', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('rfx-estudos:cronometro');
+    document.title = 'RFX Estudos';
     destinos$ = new Subject<PlanejamentoDestinoRegistro[]>();
     criarMateria$ = new Subject<Materia>();
     criarAssunto$ = new Subject<Assunto>();
@@ -164,6 +165,47 @@ describe('RegistroListaComponent', () => {
     aoConfirmar();
     expect(component.cronometroSegundos).toBe(0);
     expect(localStorage.getItem('rfx-estudos:cronometro')).toBeNull();
+  });
+
+  it('deve ocultar o relógio sem pausar e removê-lo do título da guia', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.iniciarCronometro();
+    component.alarmeMetaSegundos = 600;
+    expect(document.title).toContain('00:00:00');
+
+    component.alternarVisibilidadeCronometro();
+    fixture.detectChanges();
+
+    expect(component.cronometroRodando).toBe(true);
+    expect(component.cronometroVisivel).toBe(false);
+    expect(document.title).toBe('RFX Estudos');
+    expect(fixture.nativeElement.textContent).not.toContain('Alarme');
+    expect(JSON.parse(localStorage.getItem('rfx-estudos:cronometro')!)).toMatchObject({ visivel: false });
+    fixture.destroy();
+  });
+
+  it('deve disparar e limpar o alarme ao atingir o tempo configurado', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const abrirAviso = vi.spyOn((component as any).modal, 'info').mockReturnValue({} as any);
+    component.alarmeHoras = 0;
+    component.alarmeMinutos = 1;
+
+    component.definirAlarme();
+
+    expect(component.alarmeMetaSegundos).toBe(60);
+    component.cronometroSegundos = 60;
+    (component as any).verificarAlarme();
+    expect(component.alarmeMetaSegundos).toBeNull();
+    expect(abrirAviso).toHaveBeenCalledWith(expect.objectContaining({
+      nzTitle: 'Alarme do cronômetro',
+      nzContent: 'O tempo configurado foi atingido.',
+    }));
+    fixture.destroy();
   });
 
   it('deve salvar um registro sem planejamento', () => {
