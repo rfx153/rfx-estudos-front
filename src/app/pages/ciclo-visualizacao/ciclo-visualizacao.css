@@ -13,6 +13,7 @@
 .cycle-column-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; padding: 15px 17px; border-bottom: 1px solid var(--border, #dfe3e8); background: var(--surface-soft, #f8fafc); }
 .cycle-column-heading h2 { margin: 0; color: var(--text, #0f172a); font-size: 18px; }
 .cycle-column-heading small { color: var(--text-muted, #64748b); }
+.cycle-column-actions { display: flex; align-items: flex-end; flex-direction: column; gap: 8px; }
 .cycle-status { padding: 4px 8px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 800; }
 .cycle-status.paused { background: #e2e8f0; color: #64748b; }
 .cycle-notes { margin: 0; padding: 11px 17px; border-bottom: 1px solid var(--border, #e5e7eb); color: var(--text-muted, #64748b); font-size: 12px; }
@@ -31,4 +32,6 @@
   .heading-actions { flex-wrap: wrap; }
   .subjects-grid li { grid-template-columns: 28px minmax(0, 1fr); }
   .subjects-grid small { grid-column: 2; }
+  .cycle-column-heading { align-items: flex-start; }
+  .cycle-column-actions { flex: 0 0 auto; }
 }

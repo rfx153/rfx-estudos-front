@@ -6,6 +6,7 @@ import { forkJoin, map } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { Ciclo, CicloItem, CicloService } from '../../services/ciclo.service';
 import { Materia, MateriaService } from '../../services/materia.service';
 import {
@@ -24,7 +25,7 @@ interface GrupoPlanejamentoOpcao {
 @Component({
   selector: 'app-ciclos',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NzButtonModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NzButtonModule, NzModalModule],
   templateUrl: './ciclos.html',
   styleUrl: './ciclos.css',
 })
@@ -34,6 +35,7 @@ export class CiclosComponent implements OnInit {
   private readonly planejamentoService = inject(PlanejamentoService);
   private readonly fb = inject(FormBuilder);
   private readonly message = inject(NzMessageService);
+  private readonly modal = inject(NzModalService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   ciclos: Ciclo[] = [];
@@ -293,10 +295,21 @@ export class CiclosComponent implements OnInit {
 
   reiniciarCiclo(): void {
     const cicloId = this.cicloSelecionado?.id;
-    if (!cicloId || this.reiniciando || !window.confirm('Iniciar uma nova rodada e desmarcar todos os itens?')) {
-      return;
-    }
+    const cicloNome = this.cicloSelecionado?.nome;
+    if (!cicloId || !cicloNome || this.reiniciando || !this.itensDoCiclo.length) return;
 
+    this.modal.confirm({
+      nzTitle: `Reiniciar o ciclo "${cicloNome}"?`,
+      nzContent: 'Todos os itens serão desmarcados para iniciar uma nova rodada. O histórico de estudos será preservado.',
+      nzOkText: 'Reiniciar ciclo',
+      nzOkDanger: true,
+      nzCancelText: 'Cancelar',
+      nzCentered: true,
+      nzOnOk: () => this.executarReinicioCiclo(cicloId),
+    });
+  }
+
+  private executarReinicioCiclo(cicloId: number): void {
     this.reiniciando = true;
     this.cicloService.reiniciar(cicloId).pipe(
       finalize(() => {

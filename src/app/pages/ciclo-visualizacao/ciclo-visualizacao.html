@@ -42,9 +42,22 @@
           <h2>{{ quadro.ciclo.nome }}</h2>
           <small>{{ quadro.itens.length }} item(ns)</small>
         </div>
-        <span class="cycle-status" [class.paused]="!quadro.ciclo.ativo">
-          {{ quadro.ciclo.ativo ? 'Ativo' : 'Pausado' }}
-        </span>
+        <div class="cycle-column-actions">
+          <span class="cycle-status" [class.paused]="!quadro.ciclo.ativo">
+            {{ quadro.ciclo.ativo ? 'Ativo' : 'Pausado' }}
+          </span>
+          <button
+            nz-button
+            nzDanger
+            nzSize="small"
+            type="button"
+            class="restart-cycle-button"
+            [disabled]="!quadro.itens.length || (reiniciandoCicloId !== null && !estaReiniciando(quadro.ciclo.id))"
+            [nzLoading]="estaReiniciando(quadro.ciclo.id)"
+            (click)="confirmarReinicio(quadro)">
+            Reiniciar ciclo
+          </button>
+        </div>
       </header>
 
       <p class="cycle-notes" *ngIf="quadro.ciclo.observacoes">{{ quadro.ciclo.observacoes }}</p>
