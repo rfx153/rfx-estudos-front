@@ -43,10 +43,8 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { finalize, map, of, switchMap } from 'rxjs';
 
-interface RegistroQuestoesTemporario {
-  descricao: string;
-  feitas: number;
-  acertadas: number;
+interface QuestaoTemporaria {
+  correta: boolean;
 }
 
 @Component({
@@ -112,9 +110,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   modoEdicao = false;
   registroEditandoId: number | null = null;
   validateForm!: FormGroup;
-  registroQuestoesForm!: FormGroup;
   novoMaterialForm!: FormGroup;
-  registrosQuestoes: RegistroQuestoesTemporario[] = [];
+  questoes: QuestaoTemporaria[] = [];
   buscandoAtividadesRecentes = false;
   modalDestinoAberto = false;
   destinosRegistro: PlanejamentoDestinoRegistro[] = [];
@@ -135,7 +132,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   constructor() {
     this.iconService.addIcon(
-      ...[PlusOutline, DeleteOutline],
+      PlusOutline,
+      DeleteOutline,
     );
   }
 
@@ -215,20 +213,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       observacoes: [null],
     });
 
-    this.registroQuestoesForm = this.criarFormularioRegistroQuestoes();
     this.novoMaterialForm = this.fb.group({
       tipoMaterialId: [null as number | null, Validators.required],
       nome: ['', [Validators.required, Validators.maxLength(255)]],
       link: ['', Validators.pattern(/^https?:\/\/.+/i)],
       descricao: [''],
-    });
-  }
-
-  private criarFormularioRegistroQuestoes(): FormGroup {
-    return this.fb.group({
-      descricao: [null],
-      feitas: [0],
-      acertadas: [0],
     });
   }
 
@@ -555,8 +544,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           questoesAcertadas: 0,
           concluido: false,
         });
-        this.registrosQuestoes = [];
-        this.registroQuestoesForm.reset({ feitas: 0, acertadas: 0 });
+        this.questoes = [];
         this.questoesAbaAberta = false;
         this.carregarDadosIniciais();
       },
@@ -571,29 +559,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       },
     });
-  }
-
-  adicionarRegistroQuestoes(): void {
-    const form = this.registroQuestoesForm;
-    const lista = this.registrosQuestoes;
-    const descricao = (form.value.descricao || '').trim();
-    const feitas = Number(form.value.feitas || 0);
-    const acertadas = Number(form.value.acertadas || 0);
-
-    if (feitas <= 0 && acertadas <= 0 && !descricao) {
-      this.message.warning('Informe ao menos uma anotação ou quantidade de questões.');
-      return;
-    }
-
-    if (acertadas > feitas) {
-      this.message.warning('Os acertos não podem ser maiores que as questões feitas.');
-      return;
-    }
-
-    lista.push({ descricao, feitas, acertadas });
-    form.reset({ feitas: 0, acertadas: 0 });
-    this.atualizarTotaisQuestoes();
-    this.cdr.detectChanges();
   }
 
   buscarAtividadesRecentes(filtrarPorAssunto = false): void {
@@ -635,21 +600,25 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.router.navigate(['/novo-registro'], { state: { registroParaEditar: registro } });
   }
 
-  removerRegistroQuestoes(index: number): void {
-    this.registrosQuestoes.splice(index, 1);
+  adicionarQuestao(correta: boolean): void {
+    this.questoes.push({ correta });
     this.atualizarTotaisQuestoes();
-    this.cdr.detectChanges();
   }
 
-  totalQuestoes(campo: 'feitas' | 'acertadas'): number {
-    return this.registrosQuestoes.reduce((total, registro) => total + (registro[campo] || 0), 0);
+  removerQuestao(index: number): void {
+    this.questoes.splice(index, 1);
+    this.atualizarTotaisQuestoes();
+  }
+
+  totalQuestoesCorretas(): number {
+    return this.questoes.filter(questao => questao.correta).length;
   }
 
   private atualizarTotaisQuestoes(): void {
     this.validateForm.patchValue({
-      questoesFeitas: this.totalQuestoes('feitas'),
-      questoesAcertadas: this.totalQuestoes('acertadas'),
-    });
+      questoesFeitas: this.questoes.length,
+      questoesAcertadas: this.totalQuestoesCorretas(),
+    }, { emitEvent: false });
   }
 
   calcularAproveitamento(feitas: number, acertadas: number): string {

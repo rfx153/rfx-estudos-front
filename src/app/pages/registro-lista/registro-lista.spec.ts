@@ -137,6 +137,52 @@ describe('RegistroListaComponent', () => {
     });
   });
 
+  it('deve adicionar uma questão por vez e salvar os totais calculados', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const agora = new Date();
+    component.validateForm.patchValue(
+      {
+        planejamento: null,
+        materia: 1,
+        assunto: 2,
+        tipoRegistro: 3,
+        dataEstudo: agora,
+        horarioInicio: agora,
+        tempoEstudado: agora,
+      },
+      { emitEvent: false },
+    );
+
+    [true, false, true, true, false].forEach(correta => component.adicionarQuestao(correta));
+
+    expect(component.validateForm.get('questoesFeitas')?.value).toBe(5);
+    expect(component.validateForm.get('questoesAcertadas')?.value).toBe(3);
+    expect(component.questoes).toHaveLength(5);
+
+    component.submitForm();
+
+    expect(criarRegistro.mock.calls[0][0]).toMatchObject({
+      questoesFeitas: 5,
+      questoesAcertadas: 3,
+    });
+    expect(criarRegistro.mock.calls[0][0]).not.toHaveProperty('resultadosQuestoes');
+  });
+
+  it('deve remover uma questão e recalcular os totais', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.adicionarQuestao(true);
+    component.adicionarQuestao(false);
+    component.removerQuestao(0);
+
+    expect(component.questoes).toEqual([{ correta: false }]);
+    expect(component.validateForm.get('questoesFeitas')?.value).toBe(1);
+    expect(component.validateForm.get('questoesAcertadas')?.value).toBe(0);
+  });
+
   it('deve cadastrar e selecionar material em registro sem planejamento', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();

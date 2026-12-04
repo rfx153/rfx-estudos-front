@@ -101,19 +101,37 @@ nz-form-label {
   gap: 14px;
 }
 
-.question-log-entry {
+.question-quick-entry {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) 100px 100px auto;
-  gap: 10px;
-  align-items: center;
+  gap: 8px;
 }
 
-.question-log-entry nz-input-number {
-  width: 100%;
+.question-quick-entry > strong {
+  color: var(--text, #0f172a);
+  font-weight: 750;
 }
 
-.question-log-entry button {
-  white-space: nowrap;
+.question-answer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.question-answer-actions button {
+  flex: 1;
+  min-height: 42px;
+  font-weight: 800;
+}
+
+.correct-answer-button {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.wrong-answer-button {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .question-log-summary {
@@ -134,35 +152,55 @@ nz-form-label {
   background: #f1f5f9;
 }
 
-.question-log-list {
-  display: grid;
-  gap: 8px;
-  max-height: 260px;
+.question-results-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-height: 190px;
   overflow: auto;
+  padding: 2px;
 }
 
-.question-log-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 34px;
-  gap: 10px;
+.question-results-preview span {
+  display: inline-flex;
   align-items: center;
-  min-height: 38px;
-  padding: 6px 8px 6px 12px;
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 6px;
-  background: var(--surface, #fff);
+  justify-content: center;
+  gap: 4px;
+  min-width: 42px;
+  min-height: 30px;
+  padding: 0 4px 0 9px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-weight: 800;
 }
 
-.question-log-item span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--text, #0f172a);
-  font-weight: 650;
+.question-result button {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 
-.question-log-item strong {
-  color: #1677ff;
-  white-space: nowrap;
+.question-result button:hover {
+  background: rgba(15, 23, 42, .1);
+}
+
+.question-results-preview .correct {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.question-results-preview .wrong {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .dropdown-wrapper {
@@ -290,14 +328,6 @@ nz-form-label {
 
   .study-timer-actions button {
     flex: 1;
-  }
-
-  .question-log-entry {
-    grid-template-columns: 1fr;
-  }
-
-  .question-log-entry button {
-    width: 100%;
   }
 
   .dropdown-wrapper {

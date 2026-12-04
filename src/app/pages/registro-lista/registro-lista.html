@@ -204,8 +204,8 @@
             <nz-form-label>Detalhes</nz-form-label>
             <nz-form-control>
               <button nz-button nzSize="small" type="button" class="question-log-button" (click)="questoesAbaAberta = true">
-                <i nz-icon nzType="plus"></i> Registros
-                <span *ngIf="registrosQuestoes.length">({{ registrosQuestoes.length }})</span>
+                <i nz-icon nzType="plus"></i> Correção rápida
+                <span *ngIf="questoes.length">({{ questoes.length }})</span>
               </button>
             </nz-form-control>
           </nz-form-item>
@@ -232,42 +232,45 @@
 
 <nz-modal
   [(nzVisible)]="questoesAbaAberta"
-  nzTitle="Registros das questões feitas"
+  nzTitle="Questões"
   [nzFooter]="null"
-  [nzWidth]="620"
+  [nzWidth]="460"
   (nzOnCancel)="questoesAbaAberta = false">
   <ng-container *nzModalContent>
     <div class="question-log-modal">
-      <div class="question-log-entry" [formGroup]="registroQuestoesForm">
-        <input nz-input formControlName="descricao" placeholder="Ex: Caderno de erros, bloco 01, questões 1 a 15" />
-        <nz-input-number formControlName="feitas" [nzMin]="0" [nzStep]="1" nzPlaceHolder="Feitas"></nz-input-number>
-        <nz-input-number formControlName="acertadas" [nzMin]="0" [nzStep]="1" nzPlaceHolder="Acertos"></nz-input-number>
-        <button nz-button nzType="default" type="button" (click)="adicionarRegistroQuestoes()">
-          <i nz-icon nzType="plus"></i> Adicionar
-        </button>
-      </div>
+      <section class="question-quick-entry">
+        <strong>Adicionar questão</strong>
+        <div class="question-answer-actions">
+          <button class="correct-answer-button" nz-button type="button" (click)="adicionarQuestao(true)">
+            Certo
+          </button>
+          <button class="wrong-answer-button" nz-button type="button" (click)="adicionarQuestao(false)">
+            Errado
+          </button>
+        </div>
+      </section>
 
-      <div class="question-log-summary" *ngIf="registrosQuestoes.length">
-        <span>Total: <strong>{{ totalQuestoes('acertadas') }}/{{ totalQuestoes('feitas') }}</strong></span>
+      <div class="question-log-summary" *ngIf="questoes.length">
+        <span><strong>{{ questoes.length }}</strong> questões</span>
+        <span><strong>{{ totalQuestoesCorretas() }}</strong> acertos</span>
+        <span><strong>{{ questoes.length - totalQuestoesCorretas() }}</strong> erros</span>
         <span
           class="performance-score performance-badge"
-          [ngClass]="classeDesempenho(percentualAproveitamento(totalQuestoes('feitas'), totalQuestoes('acertadas')), !!totalQuestoes('feitas'))">
-          {{ calcularAproveitamento(totalQuestoes('feitas'), totalQuestoes('acertadas')) }} de aproveitamento
+          [ngClass]="classeDesempenho(percentualAproveitamento(questoes.length, totalQuestoesCorretas()), true)">
+          {{ calcularAproveitamento(questoes.length, totalQuestoesCorretas()) }} de aproveitamento
         </span>
       </div>
 
-      <div class="question-log-list" *ngIf="registrosQuestoes.length">
-        <div class="question-log-item" *ngFor="let registro of registrosQuestoes; let i = index">
-          <span>{{ registro.descricao || 'Registro sem descrição' }}</span>
-          <strong
-            class="performance-score performance-badge"
-            [ngClass]="classeDesempenho(percentualAproveitamento(registro.feitas, registro.acertadas), !!registro.feitas)">
-            {{ registro.acertadas }}/{{ registro.feitas }}
-          </strong>
-          <button nz-button nzType="text" nzDanger type="button" (click)="removerRegistroQuestoes(i)" aria-label="Remover registro de questões">
+      <div class="question-results-preview" *ngIf="questoes.length">
+        <span class="question-result"
+          *ngFor="let questao of questoes; let i = index"
+          [class.correct]="questao.correta"
+          [class.wrong]="!questao.correta">
+          {{ i + 1 }}{{ questao.correta ? 'C' : 'E' }}
+          <button type="button" (click)="removerQuestao(i)" [attr.aria-label]="'Remover questão ' + (i + 1)">
             <i nz-icon nzType="delete"></i>
           </button>
-        </div>
+        </span>
       </div>
     </div>
   </ng-container>
