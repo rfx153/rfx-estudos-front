@@ -47,8 +47,9 @@ export class MaterialListaComponent implements OnInit {
   materiais: Material[] = [];
   tipos: TipoMaterial[] = [];
   pesquisa = '';
-  tipoFiltro?: number;
+  tipoFiltro: number | null = null;
   incluirInativos = false;
+  pesquisaRealizada = false;
   materialEditando?: Material;
   carregando = false;
   salvando = false;
@@ -58,11 +59,17 @@ export class MaterialListaComponent implements OnInit {
       next: tipos => (this.tipos = tipos),
       error: () => this.message.error('Não foi possível carregar os tipos de material.'),
     });
-    this.carregar();
   }
 
   carregar(): void {
+    if (!this.temFiltrosSelecionados) {
+      this.limparPesquisa();
+      this.message.warning('Informe um nome ou selecione um tipo para consultar a biblioteca.');
+      return;
+    }
+
     this.carregando = true;
+    this.pesquisaRealizada = true;
     this.service
       .listar(this.pesquisa, this.tipoFiltro, this.incluirInativos)
       .pipe(finalize(() => (this.carregando = false)))
@@ -70,6 +77,23 @@ export class MaterialListaComponent implements OnInit {
         next: materiais => (this.materiais = materiais),
         error: () => this.message.error('Não foi possível carregar a biblioteca.'),
       });
+  }
+
+  get temFiltrosSelecionados(): boolean {
+    return !!this.pesquisa.trim() || this.tipoFiltro !== null;
+  }
+
+  limparFiltros(): void {
+    this.pesquisa = '';
+    this.tipoFiltro = null;
+    this.incluirInativos = false;
+    this.limparPesquisa();
+  }
+
+  limparPesquisa(): void {
+    this.materiais = [];
+    this.pesquisaRealizada = false;
+    this.carregando = false;
   }
 
   salvar(): void {
@@ -94,7 +118,9 @@ export class MaterialListaComponent implements OnInit {
       next: () => {
         this.message.success(this.materialEditando ? 'Material atualizado.' : 'Material cadastrado.');
         this.cancelarEdicao();
-        this.carregar();
+        if (this.pesquisaRealizada && this.temFiltrosSelecionados) {
+          this.carregar();
+        }
       },
       error: () => this.message.error('Não foi possível salvar o material.'),
     });
@@ -121,7 +147,9 @@ export class MaterialListaComponent implements OnInit {
     this.service.inativar(material.id).subscribe({
       next: () => {
         this.message.success('Material inativado. O histórico foi preservado.');
-        this.carregar();
+        if (this.pesquisaRealizada && this.temFiltrosSelecionados) {
+          this.carregar();
+        }
       },
       error: () => this.message.error('Não foi possível inativar o material.'),
     });

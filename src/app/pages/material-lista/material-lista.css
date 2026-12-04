@@ -8,6 +8,7 @@
 .library-card { margin-bottom: 32px; }
 .filters { display: grid; grid-template-columns: minmax(220px, 1fr) 220px auto auto; gap: 12px; align-items: center; margin-bottom: 20px; }
 .filters label { white-space: nowrap; }
+.filter-actions { display: flex; gap: 8px; }
 .material-list { display: grid; gap: 10px; }
 .material-item { display: flex; justify-content: space-between; gap: 18px; padding: 16px; border: 1px solid var(--border-color, #e4e7ec); border-radius: 10px; }
 .material-item.inactive { opacity: .65; }

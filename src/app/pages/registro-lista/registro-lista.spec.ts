@@ -110,7 +110,7 @@ describe('RegistroListaComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Novo registro de estudo');
   });
 
-  it('deve pedir confirmação antes de iniciar o cronômetro', () => {
+  it('deve iniciar o cronômetro sem pedir confirmação', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
@@ -118,10 +118,9 @@ describe('RegistroListaComponent', () => {
 
     component.iniciarCronometro();
 
-    expect(confirmar).toHaveBeenCalledOnce();
-    const opcoes = confirmar.mock.calls[0]![0] as any;
-    expect(opcoes.nzTitle).toBe('Iniciar cronômetro?');
-    expect(component.cronometroRodando).toBe(false);
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(component.cronometroRodando).toBe(true);
+    component.pausarCronometro();
   });
 
   it('deve restaurar o cronômetro em andamento ao voltar para a tela', () => {

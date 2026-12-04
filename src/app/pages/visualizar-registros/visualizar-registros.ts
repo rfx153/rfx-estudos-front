@@ -34,7 +34,8 @@ export class VisualizarRegistrosComponent implements OnInit {
   assuntoSelecionadoId: number | null = null;
   materialSelecionadoId: number | null = null;
   tipoRegistroSelecionadoId: number | null = null;
-  carregando = true;
+  carregando = false;
+  pesquisaRealizada = false;
   detalhesVisiveis = false;
   registrosSelecionados: Registro[] = [];
   detalhesTitulo = 'Detalhes do estudo';
@@ -56,7 +57,6 @@ export class VisualizarRegistrosComponent implements OnInit {
     this.carregarAssuntos();
     this.carregarMateriaisGuia();
     this.carregarTiposRegistro();
-    this.carregarRegistrosRecentes();
   }
 
   carregarAssuntos(): void {
@@ -88,7 +88,10 @@ export class VisualizarRegistrosComponent implements OnInit {
   }
 
   carregarRegistrosRecentes(): void {
+    if (!this.temFiltrosSelecionados) return;
+
     this.carregando = true;
+    this.pesquisaRealizada = true;
     this.registroService.listarRecentesPaginado(
       this.paginaAtual - 1,
       this.itensPorPagina,
@@ -113,6 +116,12 @@ export class VisualizarRegistrosComponent implements OnInit {
   }
 
   aplicarFiltros(): void {
+    if (!this.temFiltrosSelecionados) {
+      this.limparPesquisa();
+      this.message.warning('Selecione pelo menos um filtro para consultar o histórico.');
+      return;
+    }
+
     this.paginaAtual = 1;
     this.carregarRegistrosRecentes();
   }
@@ -130,7 +139,31 @@ export class VisualizarRegistrosComponent implements OnInit {
       }
     }
 
-    this.aplicarFiltros();
+    this.limparPesquisa();
+  }
+
+  get temFiltrosSelecionados(): boolean {
+    return this.materiaSelecionadaId !== null
+      || this.assuntoSelecionadoId !== null
+      || this.materialSelecionadoId !== null
+      || this.tipoRegistroSelecionadoId !== null;
+  }
+
+  limparFiltros(): void {
+    this.materiaSelecionadaId = null;
+    this.assuntoSelecionadoId = null;
+    this.materialSelecionadoId = null;
+    this.tipoRegistroSelecionadoId = null;
+    this.limparPesquisa();
+  }
+
+  limparPesquisa(): void {
+    this.listaRegistros = [];
+    this.registrosFiltrados = [];
+    this.totalRegistrosHistorico = 0;
+    this.paginaAtual = 1;
+    this.carregando = false;
+    this.pesquisaRealizada = false;
   }
 
   get assuntosDisponiveis(): Assunto[] {

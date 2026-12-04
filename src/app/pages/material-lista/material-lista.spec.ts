@@ -1,0 +1,70 @@
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { provideNzI18n, pt_BR } from 'ng-zorro-antd/i18n';
+import { NzMessageService } from 'ng-zorro-antd/message';
+
+import { MaterialService } from '../../services/material.service';
+import { MaterialListaComponent } from './material-lista';
+
+describe('MaterialListaComponent', () => {
+  let listar: ReturnType<typeof vi.fn>;
+  let aviso: ReturnType<typeof vi.fn>;
+
+  beforeEach(async () => {
+    listar = vi.fn(() => of([]));
+    aviso = vi.fn();
+
+    await TestBed.configureTestingModule({
+      imports: [MaterialListaComponent],
+      providers: [
+        provideNoopAnimations(),
+        provideNzI18n(pt_BR),
+        {
+          provide: MaterialService,
+          useValue: {
+            listarTipos: () => of([]),
+            listar,
+          },
+        },
+        {
+          provide: NzMessageService,
+          useValue: { warning: aviso, success: vi.fn(), error: vi.fn() },
+        },
+      ],
+    }).compileComponents();
+  });
+
+  it('não deve carregar materiais ao abrir a biblioteca', () => {
+    const fixture = TestBed.createComponent(MaterialListaComponent);
+    fixture.detectChanges();
+
+    expect(listar).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.pesquisaRealizada).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Informe um nome ou selecione um tipo para consultar a biblioteca.',
+    );
+  });
+
+  it('deve carregar materiais somente depois de aplicar um filtro', () => {
+    const fixture = TestBed.createComponent(MaterialListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.pesquisa = 'Angular';
+
+    component.carregar();
+
+    expect(listar).toHaveBeenCalledWith('Angular', null, false);
+    expect(component.pesquisaRealizada).toBe(true);
+  });
+
+  it('não deve consultar toda a biblioteca sem filtro', () => {
+    const fixture = TestBed.createComponent(MaterialListaComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.carregar();
+
+    expect(listar).not.toHaveBeenCalled();
+    expect(aviso).toHaveBeenCalledOnce();
+  });
+});

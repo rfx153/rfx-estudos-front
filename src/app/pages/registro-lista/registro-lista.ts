@@ -174,20 +174,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   iniciarCronometro(): void {
     if (this.cronometroRodando || !isPlatformBrowser(this.platformId)) return;
-
-    const retomando = this.cronometroSegundos > 0;
-    this.modal.confirm({
-      nzTitle: retomando ? 'Continuar cronômetro?' : 'Iniciar cronômetro?',
-      nzContent: retomando
-        ? `O cronômetro continuará a partir de ${this.cronometroFormatado}.`
-        : 'O tempo começará a ser contado agora e continuará ativo ao trocar de tela.',
-      nzOkText: retomando ? 'Continuar' : 'Iniciar',
-      nzCancelText: 'Cancelar',
-      nzOnOk: () => this.confirmarInicioCronometro(),
-    });
+    this.iniciarContagemCronometro();
   }
 
-  private confirmarInicioCronometro(): void {
+  private iniciarContagemCronometro(): void {
     if (this.cronometroSegundos === 0) {
       this.validateForm.patchValue({ horarioInicio: new Date() });
     }

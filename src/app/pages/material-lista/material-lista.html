@@ -43,15 +43,29 @@
 
   <nz-card nzTitle="Acervo" class="library-card">
     <div class="filters">
-      <input nz-input [(ngModel)]="pesquisa" (keyup.enter)="carregar()" placeholder="Pesquisar por nome" />
-      <nz-select [(ngModel)]="tipoFiltro" nzAllowClear nzPlaceHolder="Todos os tipos">
+      <input nz-input [(ngModel)]="pesquisa" (ngModelChange)="limparPesquisa()" (keyup.enter)="carregar()" placeholder="Pesquisar por nome" />
+      <nz-select [(ngModel)]="tipoFiltro" (ngModelChange)="limparPesquisa()" nzAllowClear nzPlaceHolder="Todos os tipos">
         <nz-option *ngFor="let tipo of tipos" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
       </nz-select>
-      <label><input type="checkbox" [(ngModel)]="incluirInativos" /> Mostrar inativos</label>
-      <button nz-button type="button" [nzLoading]="carregando" (click)="carregar()">Filtrar</button>
+      <label><input type="checkbox" [(ngModel)]="incluirInativos" (ngModelChange)="limparPesquisa()" /> Mostrar inativos</label>
+      <div class="filter-actions">
+        <button nz-button type="button" (click)="limparFiltros()">Limpar</button>
+        <button
+          nz-button
+          nzType="primary"
+          type="button"
+          [disabled]="!temFiltrosSelecionados"
+          [nzLoading]="carregando"
+          (click)="carregar()">
+          Filtrar
+        </button>
+      </div>
     </div>
 
-    <p class="empty" *ngIf="!carregando && !materiais.length">Nenhum material encontrado.</p>
+    <p class="empty" *ngIf="!carregando && !pesquisaRealizada">
+      Informe um nome ou selecione um tipo para consultar a biblioteca.
+    </p>
+    <p class="empty" *ngIf="!carregando && pesquisaRealizada && !materiais.length">Nenhum material encontrado.</p>
     <div class="material-list">
       <article class="material-item" *ngFor="let material of materiais" [class.inactive]="material.ativo === false">
         <div>

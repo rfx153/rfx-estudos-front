@@ -17,7 +17,7 @@
       <label class="filter-label">Filtrar por assunto</label>
       <nz-select
         [(ngModel)]="assuntoSelecionadoId"
-        (ngModelChange)="aplicarFiltros()"
+        (ngModelChange)="limparPesquisa()"
         nzAllowClear
         nzShowSearch
         nzPlaceHolder="Todos os assuntos"
@@ -30,7 +30,7 @@
       <label class="filter-label">Filtrar por material</label>
       <nz-select
         [(ngModel)]="materialSelecionadoId"
-        (ngModelChange)="aplicarFiltros()"
+        (ngModelChange)="limparPesquisa()"
         nzAllowClear
         nzShowSearch
         nzPlaceHolder="Todos os materiais"
@@ -43,7 +43,7 @@
       <label class="filter-label">Filtrar por tipo de registro</label>
       <nz-select
         [(ngModel)]="tipoRegistroSelecionadoId"
-        (ngModelChange)="aplicarFiltros()"
+        (ngModelChange)="limparPesquisa()"
         nzAllowClear
         nzShowSearch
         nzPlaceHolder="Todos os tipos"
@@ -51,11 +51,28 @@
         <nz-option *ngFor="let tipo of listaTiposRegistro" [nzLabel]="tipo.nome + (tipo.ativo === false ? ' (inativo)' : '')" [nzValue]="tipo.id"></nz-option>
       </nz-select>
     </div>
+
+    <div nz-col [nzSpan]="24" class="filter-actions">
+      <button nz-button type="button" (click)="limparFiltros()">Limpar</button>
+      <button
+        nz-button
+        nzType="primary"
+        type="button"
+        [disabled]="!temFiltrosSelecionados"
+        [nzLoading]="carregando"
+        (click)="aplicarFiltros()">
+        Filtrar histórico
+      </button>
+    </div>
   </div>
 
   <div class="history-loading" *ngIf="carregando">Carregando histórico...</div>
 
-  <div class="history-empty" *ngIf="!carregando && !registrosFiltrados.length">
+  <div class="history-empty" *ngIf="!carregando && !pesquisaRealizada">
+    Selecione pelo menos um filtro para consultar o histórico.
+  </div>
+
+  <div class="history-empty" *ngIf="!carregando && pesquisaRealizada && !registrosFiltrados.length">
     Nenhum registro encontrado.
   </div>
 
