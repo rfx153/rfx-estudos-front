@@ -8,14 +8,17 @@ import { MetaDiariaResumo, MetaDiariaService } from '../../services/meta-diaria.
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { classeDesempenho } from '../../shared/desempenho';
 
-interface MateriaEstudadaHoje {
+interface AtividadeEstudadaHoje {
   id: number | string;
   nome: string;
-  assuntos: string[];
+  assunto: string;
+  horario: string;
+  duracao: string;
+  tipo: string;
   questoesFeitas: number;
   questoesAcertadas: number;
   percentualAcertos: string;
-  registros: Registro[];
+  registro: Registro;
 }
 
 interface AtalhoEstudo {
@@ -53,7 +56,7 @@ export class InicioComponent implements OnInit {
   questoesFeitasHoje = 0;
   percentualAcertosHoje = '0%';
   materiasEstudadasHoje = 0;
-  materiasComAssuntosHoje: MateriaEstudadaHoje[] = [];
+  atividadesHoje: AtividadeEstudadaHoje[] = [];
   detalhesVisiveis = false;
   detalhesTitulo = 'Detalhes do estudo';
   registrosSelecionados: Registro[] = [];
@@ -100,9 +103,9 @@ export class InicioComponent implements OnInit {
     this.resumoSemanalVisivel = !this.resumoSemanalVisivel;
   }
 
-  abrirDetalhesMateria(materia: MateriaEstudadaHoje): void {
-    this.detalhesTitulo = `Registros de ${materia.nome}`;
-    this.registrosSelecionados = materia.registros;
+  abrirDetalhesAtividade(atividade: AtividadeEstudadaHoje): void {
+    this.detalhesTitulo = `${atividade.nome} — ${atividade.assunto}`;
+    this.registrosSelecionados = [atividade.registro];
     this.detalhesVisiveis = true;
   }
 
@@ -140,7 +143,7 @@ export class InicioComponent implements OnInit {
             .map(registro => registro.materia?.id ?? registro.materia?.nome)
             .filter(Boolean)
         ).size;
-        this.materiasComAssuntosHoje = this.agruparMateriasEAssuntos(registrosDeHoje);
+        this.atividadesHoje = this.criarAtividadesHoje(registrosDeHoje);
 
         this.carregando = false;
         this.cdr.detectChanges();
@@ -288,38 +291,23 @@ export class InicioComponent implements OnInit {
     return `${ano}-${mes}-${dia}`;
   }
 
-  private agruparMateriasEAssuntos(registros: Registro[]): MateriaEstudadaHoje[] {
-    const materias = new Map<number | string, MateriaEstudadaHoje>();
-
-    registros.forEach(registro => {
-      const materiaNome = registro.materia?.nome;
-      const assuntoNome = registro.assunto?.nome;
-
-      if (!materiaNome) return;
-
-      const materiaId = registro.materia?.id ?? materiaNome;
-      const materia = materias.get(materiaId) ?? {
-        id: materiaId,
-        nome: materiaNome,
-        assuntos: [],
-        questoesFeitas: 0,
-        questoesAcertadas: 0,
-        percentualAcertos: '0%',
-        registros: []
-      };
-
-      if (assuntoNome && !materia.assuntos.includes(assuntoNome)) {
-        materia.assuntos.push(assuntoNome);
-      }
-
-      materia.questoesFeitas += registro.questoesFeitas || 0;
-      materia.questoesAcertadas += registro.questoesAcertadas || 0;
-      materia.percentualAcertos = this.calcularPercentualAcertos(materia.questoesAcertadas, materia.questoesFeitas);
-      materia.registros.push(registro);
-
-      materias.set(materiaId, materia);
-    });
-
-    return Array.from(materias.values()).sort((a, b) => a.nome.localeCompare(b.nome));
+  private criarAtividadesHoje(registros: Registro[]): AtividadeEstudadaHoje[] {
+    return registros.map((registro, indice) => ({
+      id: registro.id ?? `${registro.horarioInicio || 'sem-horario'}-${indice}`,
+      nome: registro.materia?.nome || 'Matéria não informada',
+      assunto: registro.assunto?.nome || 'Assunto não informado',
+      horario: registro.horarioInicio?.substring(0, 5) || '--:--',
+      duracao: registro.tempoEstudado
+        ? this.tempoResumido(this.tempoParaMinutos(registro.tempoEstudado))
+        : '0 min',
+      tipo: registro.tipoRegistro?.nome || 'Estudo',
+      questoesFeitas: registro.questoesFeitas || 0,
+      questoesAcertadas: registro.questoesAcertadas || 0,
+      percentualAcertos: this.calcularPercentualAcertos(
+        registro.questoesAcertadas || 0,
+        registro.questoesFeitas || 0
+      ),
+      registro
+    }));
   }
 }

@@ -434,14 +434,15 @@ export class AcompanhamentoComponent implements OnInit {
     const inicioGrade = this.adicionarDias(primeiroDia, -primeiroDia.getDay());
     const fimGrade = this.adicionarDias(ultimoDia, 6 - ultimoDia.getDay());
     const hoje = this.dataLocal(new Date());
-    const resumos = new Map<string, { quantidade: number; minutos: number }>();
+    const resumos = new Map<string, { quantidade: number; minutos: number; registros: Registro[] }>();
 
     this.todosRegistros.forEach(registro => {
       const data = registro.dataEstudo?.substring(0, 10);
       if (!data) return;
-      const resumo = resumos.get(data) ?? { quantidade: 0, minutos: 0 };
+      const resumo = resumos.get(data) ?? { quantidade: 0, minutos: 0, registros: [] };
       resumo.quantidade += 1;
       resumo.minutos += this.tempoParaMinutos(registro.tempoEstudado);
+      resumo.registros.push(registro);
       resumos.set(data, resumo);
     });
 
@@ -455,7 +456,10 @@ export class AcompanhamentoComponent implements OnInit {
         mesAtual,
         hoje: dataChave === hoje,
         quantidade: resumo?.quantidade ?? 0,
-        minutos: resumo?.minutos ?? 0
+        minutos: resumo?.minutos ?? 0,
+        registros: [...(resumo?.registros ?? [])].sort(
+          (a, b) => (a.horarioInicio ?? '').localeCompare(b.horarioInicio ?? '')
+        )
       };
     });
   }

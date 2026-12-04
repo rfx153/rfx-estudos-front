@@ -17,7 +17,12 @@
         *ngFor="let dia of dias; trackBy: trackByDia"
         [class.outside-month]="!dia.mesAtual"
         [class.has-study]="dia.quantidade > 0"
+        [class.clickable]="dia.quantidade > 0"
         [class.today]="dia.hoje"
+        [attr.tabindex]="dia.quantidade ? 0 : null"
+        (click)="abrirDia(dia)"
+        (keydown.enter)="abrirDia(dia)"
+        (keydown.space)="$event.preventDefault(); abrirDia(dia)"
         [attr.aria-label]="dia.data + (dia.quantidade ? ': ' + dia.quantidade + ' atividades, ' + formatarTempo(dia.minutos) : ': sem atividades')">
         <span class="calendar-day-number">{{ dia.dia }}</span>
         <div class="calendar-day-summary" *ngIf="dia.quantidade">
@@ -33,3 +38,39 @@
     <span><i class="legend-swatch today" aria-hidden="true"></i> Hoje</span>
   </footer>
 </section>
+
+<nz-modal
+  [(nzVisible)]="modalAtividadesVisivel"
+  [nzTitle]="tituloDiaSelecionado"
+  [nzFooter]="null"
+  [nzWidth]="760"
+  [nzCentered]="true"
+  (nzOnCancel)="fecharAtividades()">
+  <ng-container *nzModalContent>
+    <div class="day-activity-list" *ngIf="diaSelecionado">
+      <article class="day-activity" *ngFor="let registro of diaSelecionado.registros; trackBy: trackByRegistro">
+        <span class="activity-dot" [style.background]="corMateria(registro.materia?.nome)" aria-hidden="true"></span>
+        <div class="activity-content">
+          <header>
+            <div class="activity-name">
+              <strong>{{ registro.materia?.nome || 'Matéria não informada' }}</strong>
+              <span>{{ registro.assunto?.nome || 'Assunto não informado' }}</span>
+            </div>
+            <div class="activity-meta">
+              <span title="Horário de início">◷ {{ registro.horarioInicio?.substring(0, 5) || '--:--' }}</span>
+              <strong title="Duração">⏱ {{ formatarDuracao(registro.tempoEstudado) }}</strong>
+              <span class="activity-type">{{ registro.tipoRegistro?.nome || 'Estudo' }}</span>
+            </div>
+          </header>
+
+          <p class="activity-notes" *ngIf="registro.observacoes">{{ registro.observacoes }}</p>
+
+          <footer *ngIf="registro.questoesFeitas">
+            <span>Exercícios:</span>
+            <strong>{{ registro.questoesAcertadas || 0 }}/{{ registro.questoesFeitas }} ({{ percentualQuestoes(registro) }}%)</strong>
+          </footer>
+        </div>
+      </article>
+    </div>
+  </ng-container>
+</nz-modal>

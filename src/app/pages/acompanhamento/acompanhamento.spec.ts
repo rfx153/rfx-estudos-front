@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { RegistroService } from '../../services/registro.service';
 import { AcompanhamentoComponent } from './acompanhamento';
+import { StudyCalendarComponent } from '../../shared/study-calendar/study-calendar';
 
 describe('AcompanhamentoComponent', () => {
   beforeEach(async () => {
@@ -97,6 +99,14 @@ describe('AcompanhamentoComponent', () => {
     });
     expect(fixture.nativeElement.querySelectorAll('.calendar-day')).toHaveLength(35);
     expect(fixture.nativeElement.textContent).toContain('1 ativ.');
+
+    const diaComEstudo = fixture.nativeElement.querySelector('.calendar-day.has-study') as HTMLElement;
+    diaComEstudo.click();
+    fixture.detectChanges();
+    const calendario = fixture.debugElement.query(By.directive(StudyCalendarComponent)).componentInstance as StudyCalendarComponent;
+    expect(calendario.modalAtividadesVisivel).toBe(true);
+    expect(calendario.tituloDiaSelecionado).toBe('17/11/2026');
+    expect(calendario.diaSelecionado?.registros[0].assunto.nome).toBe('Interpretação');
 
     component.navegarMesCalendario(-1);
 

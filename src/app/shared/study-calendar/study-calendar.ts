@@ -1,5 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { Registro } from '../../services/registro.service';
+import { calcularPercentualDesempenho } from '../desempenho';
 
 export interface DiaCalendario {
   data: string;
@@ -8,12 +11,13 @@ export interface DiaCalendario {
   hoje: boolean;
   quantidade: number;
   minutos: number;
+  registros: Registro[];
 }
 
 @Component({
   selector: 'app-study-calendar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NzModalModule],
   templateUrl: './study-calendar.html',
   styleUrl: './study-calendar.css'
 })
@@ -23,6 +27,27 @@ export class StudyCalendarComponent {
   @Output() navegar = new EventEmitter<-1 | 1>();
 
   readonly diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  modalAtividadesVisivel = false;
+  diaSelecionado: DiaCalendario | null = null;
+  private readonly coresMaterias = [
+    '#22c55e', '#ff7043', '#8b6dde', '#1677ff', '#14b8a6', '#eab308', '#e11d48'
+  ];
+
+  abrirDia(dia: DiaCalendario): void {
+    if (!dia.quantidade) return;
+    this.diaSelecionado = dia;
+    this.modalAtividadesVisivel = true;
+  }
+
+  fecharAtividades(): void {
+    this.modalAtividadesVisivel = false;
+  }
+
+  get tituloDiaSelecionado(): string {
+    if (!this.diaSelecionado) return 'Atividades do dia';
+    const [ano, mes, dia] = this.diaSelecionado.data.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
 
   formatarTempo(minutos: number): string {
     const horas = Math.floor(minutos / 60);
@@ -34,5 +59,25 @@ export class StudyCalendarComponent {
 
   trackByDia(_index: number, dia: DiaCalendario): string {
     return dia.data;
+  }
+
+  trackByRegistro(index: number, registro: Registro): number {
+    return registro.id ?? index;
+  }
+
+  formatarDuracao(tempo?: string): string {
+    if (!tempo) return '0min';
+    const [horas = '0', minutos = '0', segundos = '0'] = tempo.split(':');
+    return this.formatarTempo(Number(horas) * 60 + Number(minutos) + (Number(segundos) >= 30 ? 1 : 0));
+  }
+
+  percentualQuestoes(registro: Registro): number {
+    return calcularPercentualDesempenho(registro.questoesFeitas, registro.questoesAcertadas);
+  }
+
+  corMateria(nome?: string): string {
+    let hash = 0;
+    for (const caractere of nome || 'Sem matéria') hash = (hash * 31 + caractere.charCodeAt(0)) | 0;
+    return this.coresMaterias[Math.abs(hash) % this.coresMaterias.length];
   }
 }

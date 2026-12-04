@@ -149,34 +149,33 @@
       </div>
     </section>
 
-    <nz-card class="studied-list-card" nzTitle="Matérias e assuntos estudados hoje">
-      <div class="empty-state" *ngIf="!materiasComAssuntosHoje.length">
+    <nz-card class="studied-list-card" nzTitle="Atividades de estudo de hoje">
+      <div class="empty-state" *ngIf="!atividadesHoje.length">
         Nenhum estudo registrado hoje.
       </div>
 
-      <div class="studied-list" *ngIf="materiasComAssuntosHoje.length">
-        <article class="studied-item" *ngFor="let materia of materiasComAssuntosHoje">
+      <div class="studied-list" *ngIf="atividadesHoje.length">
+        <article class="studied-item" *ngFor="let atividade of atividadesHoje">
           <header>
             <div>
-              <strong>{{ materia.nome }}</strong>
-              <small>{{ materia.assuntos.length }} assunto(s)</small>
+              <strong>{{ atividade.nome }}</strong>
+              <small>{{ atividade.assunto }}</small>
             </div>
-            <button type="button" class="detail-button" (click)="abrirDetalhesMateria(materia)">Ver detalhes</button>
+            <button type="button" class="detail-button" (click)="abrirDetalhesAtividade(atividade)">Ver detalhes</button>
           </header>
 
           <div class="studied-metrics">
-            <span>{{ materia.questoesFeitas }} questões</span>
-            <span>{{ materia.questoesAcertadas }} acertos</span>
+            <span>{{ atividade.tipo }}</span>
+            <span>Início {{ atividade.horario }}</span>
+            <span>{{ atividade.duracao }}</span>
+            <span>{{ atividade.questoesFeitas }} questões</span>
+            <span>{{ atividade.questoesAcertadas }} acertos</span>
             <span
               class="performance-score performance-badge"
-              [ngClass]="classeDesempenho(percentualComoNumero(materia.percentualAcertos), !!materia.questoesFeitas)">
-              {{ materia.percentualAcertos }} de acerto
+              [ngClass]="classeDesempenho(percentualComoNumero(atividade.percentualAcertos), !!atividade.questoesFeitas)">
+              {{ atividade.percentualAcertos }} de acerto
             </span>
           </div>
-
-          <ul>
-            <li *ngFor="let assunto of materia.assuntos">{{ assunto }}</li>
-          </ul>
         </article>
       </div>
     </nz-card>
