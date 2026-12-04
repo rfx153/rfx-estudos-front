@@ -77,12 +77,15 @@ describe('AcompanhamentoComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('1h 30min');
   });
 
-  it('deve exibir e navegar pelo calendário com o resumo diário', () => {
+  it('deve exibir e navegar pelo calendário com o resumo diário', async () => {
     const fixture = TestBed.createComponent(AcompanhamentoComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
+    const botoes = fixture.nativeElement.querySelectorAll('.tracking-tabs button') as NodeListOf<HTMLButtonElement>;
 
-    component.selecionarAba('calendario');
+    botoes[4].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.rotuloMesCalendario).toBe('Novembro de 2026');
@@ -92,7 +95,8 @@ describe('AcompanhamentoComponent', () => {
       minutos: 90,
       mesAtual: true
     });
-    expect(fixture.nativeElement.querySelector('.calendar-day.has-study')).toBeTruthy();
+    expect(fixture.nativeElement.querySelectorAll('.calendar-day')).toHaveLength(35);
+    expect(fixture.nativeElement.textContent).toContain('1 ativ.');
 
     component.navegarMesCalendario(-1);
 
