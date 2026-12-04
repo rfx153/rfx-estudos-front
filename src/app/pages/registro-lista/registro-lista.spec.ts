@@ -191,7 +191,7 @@ describe('RegistroListaComponent', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
-    const abrirAviso = vi.spyOn((component as any).modal, 'info').mockReturnValue({} as any);
+    const abrirAviso = vi.spyOn((component as any).modal, 'warning').mockReturnValue({} as any);
     component.alarmeHoras = 0;
     component.alarmeMinutos = 1;
 
@@ -202,8 +202,10 @@ describe('RegistroListaComponent', () => {
     (component as any).verificarAlarme();
     expect(component.alarmeMetaSegundos).toBeNull();
     expect(abrirAviso).toHaveBeenCalledWith(expect.objectContaining({
-      nzTitle: 'Alarme do cronômetro',
-      nzContent: 'O tempo configurado foi atingido.',
+      nzTitle: 'Tempo esgotado!',
+      nzOkText: 'Parar alarme',
+      nzClosable: false,
+      nzMaskClosable: false,
     }));
     fixture.destroy();
   });

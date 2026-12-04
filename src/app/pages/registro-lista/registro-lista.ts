@@ -139,6 +139,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private cronometroInicioMs: number | null = null;
   private cronometroAcumuladoMs = 0;
   private audioContext: AudioContext | null = null;
+  private alarmeSomIntervalo: ReturnType<typeof setInterval> | null = null;
+  private alarmeSomTimeout: ReturnType<typeof setTimeout> | null = null;
   private readonly cronometroStorageKey = 'rfx-estudos:cronometro';
   private tituloOriginal = 'RFX Estudos';
   private payloadDestinoPendente?: Partial<Registro>;
@@ -170,6 +172,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.salvarEstadoCronometro();
     this.pararIntervaloCronometro();
+    this.pararSomAlarme();
     this.restaurarTituloNavegador();
     if (this.audioContext && this.audioContext.state !== 'closed') {
       void this.audioContext.close();
@@ -1089,16 +1092,26 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
     this.alarmeMetaSegundos = null;
     this.soarAlarme();
-    this.modal.info({
-      nzTitle: 'Alarme do cronômetro',
-      nzContent: 'O tempo configurado foi atingido.',
-      nzOkText: 'Entendi',
+    this.modal.warning({
+      nzTitle: 'Tempo esgotado!',
+      nzContent: 'O tempo configurado no cronômetro foi atingido. Clique abaixo para interromper o alarme.',
+      nzOkText: 'Parar alarme',
       nzCentered: true,
+      nzClosable: false,
+      nzMaskClosable: false,
+      nzKeyboard: false,
+      nzOnOk: () => this.pararSomAlarme(),
     });
   }
 
   private prepararAudioAlarme(): void {
-    if (!isPlatformBrowser(this.platformId) || this.audioContext) return;
+    if (!isPlatformBrowser(this.platformId)) return;
+    if (this.audioContext) {
+      if (this.audioContext.state === 'suspended') {
+        void this.audioContext.resume();
+      }
+      return;
+    }
     const AudioContextCtor = window.AudioContext
       ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextCtor) return;
@@ -1110,25 +1123,34 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   private soarAlarme(): void {
+    this.pararSomAlarme(false);
     this.prepararAudioAlarme();
+    if (!this.audioContext) return;
+
+    this.tocarPadraoAlarme();
+    this.alarmeSomIntervalo = setInterval(() => this.tocarPadraoAlarme(), 1400);
+    this.alarmeSomTimeout = setTimeout(() => this.pararSomAlarme(), 60_000);
+  }
+
+  private tocarPadraoAlarme(): void {
     const contexto = this.audioContext;
     if (!contexto) return;
 
     const tocar = () => {
       const inicio = contexto.currentTime;
-      [0, 0.35, 0.7].forEach(atraso => {
+      [880, 1175, 880, 1175].forEach((frequencia, indice) => {
         const oscilador = contexto.createOscillator();
         const volume = contexto.createGain();
-        const instante = inicio + atraso;
-        oscilador.type = 'sine';
-        oscilador.frequency.setValueAtTime(880, instante);
+        const instante = inicio + indice * 0.22;
+        oscilador.type = 'square';
+        oscilador.frequency.setValueAtTime(frequencia, instante);
         volume.gain.setValueAtTime(0.0001, instante);
-        volume.gain.exponentialRampToValueAtTime(0.22, instante + 0.02);
-        volume.gain.exponentialRampToValueAtTime(0.0001, instante + 0.25);
+        volume.gain.exponentialRampToValueAtTime(0.16, instante + 0.015);
+        volume.gain.exponentialRampToValueAtTime(0.0001, instante + 0.17);
         oscilador.connect(volume);
         volume.connect(contexto.destination);
         oscilador.start(instante);
-        oscilador.stop(instante + 0.26);
+        oscilador.stop(instante + 0.18);
       });
     };
 
@@ -1136,6 +1158,20 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       void contexto.resume().then(tocar).catch(() => undefined);
     } else {
       tocar();
+    }
+  }
+
+  private pararSomAlarme(suspenderAudio = true): void {
+    if (this.alarmeSomIntervalo !== null) {
+      clearInterval(this.alarmeSomIntervalo);
+      this.alarmeSomIntervalo = null;
+    }
+    if (this.alarmeSomTimeout !== null) {
+      clearTimeout(this.alarmeSomTimeout);
+      this.alarmeSomTimeout = null;
+    }
+    if (suspenderAudio && this.audioContext?.state === 'running') {
+      void this.audioContext.suspend();
     }
   }
 

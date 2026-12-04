@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Registro, RegistroService } from '../../services/registro.service';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
+import { DiaCalendario, StudyCalendarComponent } from '../../shared/study-calendar/study-calendar';
 
 type AbaAcompanhamento = 'desempenho' | 'linha-tempo' | 'tempo-estudo' | 'tipo-estudo' | 'calendario';
 type TipoPeriodo = 'semana' | 'mes' | 'ano' | 'total' | 'personalizado';
@@ -41,19 +42,10 @@ interface ResumoTipo {
   percentual: number;
 }
 
-interface DiaCalendario {
-  data: string;
-  dia: number;
-  mesAtual: boolean;
-  hoje: boolean;
-  quantidade: number;
-  minutos: number;
-}
-
 @Component({
   selector: 'app-acompanhamento',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, StudyCalendarComponent],
   templateUrl: './acompanhamento.html',
   styleUrl: './acompanhamento.css'
 })
@@ -75,7 +67,6 @@ export class AcompanhamentoComponent implements OnInit {
   fimPersonalizado = '';
   mesCalendarioReferencia = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   diasCalendario: DiaCalendario[] = [];
-  readonly diasSemanaCalendario = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
   totalMinutos = 0;
   totalQuestoes = 0;
@@ -120,10 +111,6 @@ export class AcompanhamentoComponent implements OnInit {
       year: 'numeric'
     });
     return texto.charAt(0).toUpperCase() + texto.slice(1);
-  }
-
-  trackByDiaCalendario(_index: number, dia: DiaCalendario): string {
-    return dia.data;
   }
 
   selecionarPeriodo(periodo: TipoPeriodo): void {
