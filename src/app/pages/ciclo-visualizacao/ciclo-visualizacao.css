@@ -26,7 +26,7 @@
 .subjects-grid small { font-size: 10px; font-weight: 750; text-transform: uppercase; }
 .subject-info { display: grid; min-width: 0; gap: 2px; }
 .subject-info strong, .subject-info small { display: block; }
-.complete-item-button { white-space: nowrap; }
+.complete-item-button, .uncomplete-item-button { white-space: nowrap; }
 .empty-column, .state-card { padding: 30px 18px; color: var(--text-muted, #64748b); text-align: center; }
 .state-card strong { color: var(--text, #0f172a); }
 
@@ -34,7 +34,7 @@
   .cycle-page-heading { align-items: stretch; flex-direction: column; }
   .heading-actions { flex-wrap: wrap; }
   .subjects-grid li { grid-template-columns: 28px minmax(0, 1fr); }
-  .complete-item-button { grid-column: 2; justify-self: start; }
+  .complete-item-button, .uncomplete-item-button { grid-column: 2; justify-self: start; }
   .cycle-column-heading { align-items: flex-start; }
   .cycle-column-actions { flex: 0 0 auto; }
 }

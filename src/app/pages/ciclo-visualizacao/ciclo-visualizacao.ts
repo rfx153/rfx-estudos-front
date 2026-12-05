@@ -33,6 +33,7 @@ export class CicloVisualizacaoComponent implements OnInit {
   visualizacaoIndividual = false;
   reiniciandoCicloId: number | null = null;
   concluindoItemId: number | null = null;
+  desmarcandoItemId: number | null = null;
 
   ngOnInit(): void {
     const parametroId = this.route.snapshot.paramMap.get('id');
@@ -124,6 +125,24 @@ export class CicloVisualizacaoComponent implements OnInit {
     return !!itemId && this.concluindoItemId === itemId;
   }
 
+  confirmarDesmarcacao(quadro: CicloQuadro, item: CicloItem): void {
+    if (!quadro.ciclo.id || !item.id || !this.itemConcluido(item) || this.desmarcandoItemId !== null) return;
+
+    this.modal.confirm({
+      nzTitle: `Desmarcar ${this.tipoItem(item).toLowerCase()} "${this.nomeItem(item)}"?`,
+      nzContent: 'A conclusão será retirada apenas do ciclo. O histórico da atividade de estudo, se existir, será preservado.',
+      nzOkText: 'Desmarcar feito',
+      nzOkDanger: true,
+      nzCancelText: 'Cancelar',
+      nzCentered: true,
+      nzOnOk: () => this.desmarcarItem(quadro, item),
+    });
+  }
+
+  estaDesmarcando(itemId?: number): boolean {
+    return !!itemId && this.desmarcandoItemId === itemId;
+  }
+
   confirmarReinicio(quadro: CicloQuadro): void {
     if (!quadro.ciclo.id || !quadro.itens.length || this.reiniciandoCicloId !== null) return;
 
@@ -187,6 +206,33 @@ export class CicloVisualizacaoComponent implements OnInit {
       error: erro => {
         console.error('Erro ao concluir item do ciclo manualmente:', erro);
         this.message.error('Não foi possível marcar o item como feito.');
+      },
+    });
+  }
+
+  private desmarcarItem(quadro: CicloQuadro, item: CicloItem): void {
+    const cicloId = quadro.ciclo.id;
+    const itemId = item.id;
+    if (!cicloId || !itemId) return;
+
+    this.desmarcandoItemId = itemId;
+    this.cicloService.desmarcarItem(cicloId, itemId).pipe(
+      finalize(() => {
+        this.desmarcandoItemId = null;
+        this.cdr.detectChanges();
+      }),
+    ).subscribe({
+      next: itemDesmarcado => {
+        quadro.itens = quadro.itens.map(itemAtual =>
+          itemAtual.id === itemDesmarcado.id ? itemDesmarcado : itemAtual,
+        );
+        const tipo = this.tipoItem(itemDesmarcado);
+        const desmarcado = tipo === 'Matéria' ? 'desmarcada' : 'desmarcado';
+        this.message.success(`${tipo} "${this.nomeItem(itemDesmarcado)}" ${desmarcado} no ciclo.`);
+      },
+      error: erro => {
+        console.error('Erro ao desmarcar item do ciclo:', erro);
+        this.message.error('Não foi possível desmarcar o item.');
       },
     });
   }

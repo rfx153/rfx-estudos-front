@@ -84,6 +84,18 @@
             (click)="confirmarConclusaoManual(quadro, item)">
             Marcar feito
           </button>
+          <button
+            *ngIf="itemConcluido(item)"
+            nz-button
+            nzDanger
+            nzSize="small"
+            type="button"
+            class="uncomplete-item-button"
+            [disabled]="desmarcandoItemId !== null && !estaDesmarcando(item.id)"
+            [nzLoading]="estaDesmarcando(item.id)"
+            (click)="confirmarDesmarcacao(quadro, item)">
+            Desmarcar feito
+          </button>
         </li>
       </ol>
 

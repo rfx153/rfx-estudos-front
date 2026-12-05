@@ -96,4 +96,11 @@ export class CicloService {
       {},
     );
   }
+
+  desmarcarItem(cicloId: number, itemId: number): Observable<CicloItem> {
+    return this.http.put<CicloItem>(
+      `${this.apiUrl}/${cicloId}/itens/${itemId}/desmarcar`,
+      {},
+    );
+  }
 }

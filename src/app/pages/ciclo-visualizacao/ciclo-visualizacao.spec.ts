@@ -11,6 +11,7 @@ describe('CicloVisualizacaoComponent', () => {
   let reiniciar: ReturnType<typeof vi.fn>;
   let sucesso: ReturnType<typeof vi.fn>;
   let concluirItemManualmente: ReturnType<typeof vi.fn>;
+  let desmarcarItem: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     confirmar = vi.fn();
@@ -22,6 +23,14 @@ describe('CicloVisualizacaoComponent', () => {
       ativo: true,
       registroConclusao: null,
       concluidoEm: '2026-12-05T09:30:00'
+    }));
+    desmarcarItem = vi.fn((_cicloId: number, itemId: number) => of({
+      id: itemId,
+      materia: { id: 1, nome: 'Português' },
+      ordem: 1,
+      ativo: true,
+      registroConclusao: null,
+      concluidoEm: null
     }));
     reiniciar = vi.fn(() => of([
       {
@@ -59,7 +68,8 @@ describe('CicloVisualizacaoComponent', () => {
               }
             ]),
             reiniciar,
-            concluirItemManualmente
+            concluirItemManualmente,
+            desmarcarItem
           }
         }
       ]
@@ -116,5 +126,33 @@ describe('CicloVisualizacaoComponent', () => {
 
     expect(concluirItemManualmente).toHaveBeenCalledWith(1, 11);
     expect(component.quadros[0].itens[0].concluidoEm).toBe('2026-12-05T09:30:00');
+  });
+
+  it('deve pedir confirmação antes de desmarcar um item feito', () => {
+    const fixture = TestBed.createComponent(CicloVisualizacaoComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    confirmar = vi.spyOn((component as any).modal, 'confirm').mockReturnValue({} as any);
+    component.quadros[0].itens = component.quadros[0].itens.map(item => ({
+      ...item,
+      concluidoEm: '2026-12-05T09:30:00'
+    }));
+    fixture.changeDetectorRef.detectChanges();
+
+    component.confirmarDesmarcacao(component.quadros[0], component.quadros[0].itens[0]);
+
+    expect(desmarcarItem).not.toHaveBeenCalled();
+    expect(confirmar).toHaveBeenCalledOnce();
+    const opcoes = confirmar.mock.calls[0][0] as any;
+    expect(opcoes).toMatchObject({
+      nzTitle: 'Desmarcar matéria "Português"?',
+      nzOkText: 'Desmarcar feito',
+      nzOkDanger: true
+    });
+
+    opcoes.nzOnOk();
+
+    expect(desmarcarItem).toHaveBeenCalledWith(1, 11);
+    expect(component.quadros[0].itens[0].concluidoEm).toBeNull();
   });
 });
