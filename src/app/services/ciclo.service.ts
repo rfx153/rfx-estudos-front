@@ -23,6 +23,7 @@ export interface CicloItem {
     dataEstudo: string;
     tempoEstudado: string;
   } | null;
+  concluidoEm?: string | null;
   ordem: number;
   ativo: boolean;
 }
@@ -87,5 +88,12 @@ export class CicloService {
 
   reiniciar(cicloId: number): Observable<CicloItem[]> {
     return this.http.put<CicloItem[]>(`${this.apiUrl}/${cicloId}/reiniciar`, {});
+  }
+
+  concluirItemManualmente(cicloId: number, itemId: number): Observable<CicloItem> {
+    return this.http.put<CicloItem>(
+      `${this.apiUrl}/${cicloId}/itens/${itemId}/concluir`,
+      {},
+    );
   }
 }

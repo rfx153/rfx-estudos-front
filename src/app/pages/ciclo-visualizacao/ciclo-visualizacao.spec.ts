@@ -10,10 +10,19 @@ describe('CicloVisualizacaoComponent', () => {
   let confirmar: ReturnType<typeof vi.fn>;
   let reiniciar: ReturnType<typeof vi.fn>;
   let sucesso: ReturnType<typeof vi.fn>;
+  let concluirItemManualmente: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     confirmar = vi.fn();
     sucesso = vi.fn();
+    concluirItemManualmente = vi.fn((_cicloId: number, itemId: number) => of({
+      id: itemId,
+      materia: { id: 1, nome: 'Português' },
+      ordem: 1,
+      ativo: true,
+      registroConclusao: null,
+      concluidoEm: '2026-12-05T09:30:00'
+    }));
     reiniciar = vi.fn(() => of([
       {
         id: 11,
@@ -46,14 +55,11 @@ describe('CicloVisualizacaoComponent', () => {
                 materia: { id: cicloId, nome: cicloId === 1 ? 'Português' : 'Direito' },
                 ordem: 1,
                 ativo: true,
-                registroConclusao: {
-                  id: 99,
-                  dataEstudo: '2026-12-03',
-                  tempoEstudado: '01:00:00'
-                }
+                registroConclusao: null
               }
             ]),
-            reiniciar
+            reiniciar,
+            concluirItemManualmente
           }
         }
       ]
@@ -86,5 +92,29 @@ describe('CicloVisualizacaoComponent', () => {
     expect(reiniciar).toHaveBeenCalledWith(1);
     expect(component.quadros[0].itens[0].registroConclusao).toBeNull();
     expect(sucesso).toHaveBeenCalledWith('Ciclo "Ciclo principal" reiniciado.');
+  });
+
+  it('deve pedir confirmação antes de marcar um item manualmente como feito', () => {
+    const fixture = TestBed.createComponent(CicloVisualizacaoComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    confirmar = vi.spyOn((component as any).modal, 'confirm').mockReturnValue({} as any);
+
+    const botao = fixture.nativeElement.querySelector('.complete-item-button') as HTMLButtonElement;
+
+    botao.click();
+
+    expect(concluirItemManualmente).not.toHaveBeenCalled();
+    expect(confirmar).toHaveBeenCalledOnce();
+    const opcoes = confirmar.mock.calls[0][0] as any;
+    expect(opcoes).toMatchObject({
+      nzTitle: 'Marcar matéria "Português" como feito?',
+      nzOkText: 'Marcar como feito'
+    });
+
+    opcoes.nzOnOk();
+
+    expect(concluirItemManualmente).toHaveBeenCalledWith(1, 11);
+    expect(component.quadros[0].itens[0].concluidoEm).toBe('2026-12-05T09:30:00');
   });
 });

@@ -66,11 +66,24 @@
         <li
           *ngFor="let item of quadro.itens; let indice = index"
           [class.inactive]="!item.ativo"
-          [class.completed]="!!item.registroConclusao">
+          [class.completed]="itemConcluido(item)">
           <span class="subject-order">{{ indice + 1 }}</span>
-          <strong>{{ nomeItem(item) }}</strong>
-          <small *ngIf="!item.registroConclusao">{{ tipoItem(item) }} · {{ item.ativo ? 'Na rotação' : 'Pausado' }}</small>
-          <small class="completion-time" *ngIf="item.registroConclusao">{{ tipoItem(item) }} · {{ conclusaoItem(item) }}</small>
+          <span class="subject-info">
+            <strong>{{ nomeItem(item) }}</strong>
+            <small *ngIf="!itemConcluido(item)">{{ tipoItem(item) }} · {{ item.ativo ? 'Na rotação' : 'Pausado' }}</small>
+            <small class="completion-time" *ngIf="itemConcluido(item)">{{ tipoItem(item) }} · {{ conclusaoItem(item) }}</small>
+          </span>
+          <button
+            *ngIf="!itemConcluido(item)"
+            nz-button
+            nzSize="small"
+            type="button"
+            class="complete-item-button"
+            [disabled]="concluindoItemId !== null && !estaConcluindo(item.id)"
+            [nzLoading]="estaConcluindo(item.id)"
+            (click)="confirmarConclusaoManual(quadro, item)">
+            Marcar feito
+          </button>
         </li>
       </ol>
 

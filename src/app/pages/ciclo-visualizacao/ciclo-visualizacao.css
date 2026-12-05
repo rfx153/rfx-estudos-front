@@ -24,6 +24,9 @@
 .subject-order { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 6px; background: rgba(255, 255, 255, .68); font-size: 11px; font-weight: 850; }
 .subjects-grid strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .subjects-grid small { font-size: 10px; font-weight: 750; text-transform: uppercase; }
+.subject-info { display: grid; min-width: 0; gap: 2px; }
+.subject-info strong, .subject-info small { display: block; }
+.complete-item-button { white-space: nowrap; }
 .empty-column, .state-card { padding: 30px 18px; color: var(--text-muted, #64748b); text-align: center; }
 .state-card strong { color: var(--text, #0f172a); }
 
@@ -31,7 +34,7 @@
   .cycle-page-heading { align-items: stretch; flex-direction: column; }
   .heading-actions { flex-wrap: wrap; }
   .subjects-grid li { grid-template-columns: 28px minmax(0, 1fr); }
-  .subjects-grid small { grid-column: 2; }
+  .complete-item-button { grid-column: 2; justify-self: start; }
   .cycle-column-heading { align-items: flex-start; }
   .cycle-column-actions { flex: 0 0 auto; }
 }

@@ -32,6 +32,7 @@ export class CicloVisualizacaoComponent implements OnInit {
   erro = false;
   visualizacaoIndividual = false;
   reiniciandoCicloId: number | null = null;
+  concluindoItemId: number | null = null;
 
   ngOnInit(): void {
     const parametroId = this.route.snapshot.paramMap.get('id');
@@ -91,10 +92,36 @@ export class CicloVisualizacaoComponent implements OnInit {
   }
 
   conclusaoItem(item: CicloItem): string {
+    if (!item.registroConclusao && item.concluidoEm) {
+      return item.concluidoEm
+        ? `Feito manualmente em ${this.formatarDataHora(item.concluidoEm)}`
+        : 'Feito manualmente';
+    }
     const registro = item.registroConclusao;
     if (!registro?.dataEstudo || !registro.tempoEstudado) return '';
     const [ano, mes, dia] = registro.dataEstudo.substring(0, 10).split('-');
     return `Feito em ${dia}/${mes}/${ano} · ${registro.tempoEstudado.substring(0, 5)} de estudo`;
+  }
+
+  itemConcluido(item: CicloItem): boolean {
+    return !!item.registroConclusao || !!item.concluidoEm;
+  }
+
+  confirmarConclusaoManual(quadro: CicloQuadro, item: CicloItem): void {
+    if (!quadro.ciclo.id || !item.id || this.itemConcluido(item) || this.concluindoItemId !== null) return;
+
+    this.modal.confirm({
+      nzTitle: `Marcar ${this.tipoItem(item).toLowerCase()} "${this.nomeItem(item)}" como feito?`,
+      nzContent: 'Esta ação avançará manualmente este item no ciclo. O item ficará marcado até o ciclo ser reiniciado.',
+      nzOkText: 'Marcar como feito',
+      nzCancelText: 'Cancelar',
+      nzCentered: true,
+      nzOnOk: () => this.concluirItemManualmente(quadro, item),
+    });
+  }
+
+  estaConcluindo(itemId?: number): boolean {
+    return !!itemId && this.concluindoItemId === itemId;
   }
 
   confirmarReinicio(quadro: CicloQuadro): void {
@@ -135,5 +162,38 @@ export class CicloVisualizacaoComponent implements OnInit {
         this.message.error('Não foi possível reiniciar o ciclo.');
       },
     });
+  }
+
+  private concluirItemManualmente(quadro: CicloQuadro, item: CicloItem): void {
+    const cicloId = quadro.ciclo.id;
+    const itemId = item.id;
+    if (!cicloId || !itemId) return;
+
+    this.concluindoItemId = itemId;
+    this.cicloService.concluirItemManualmente(cicloId, itemId).pipe(
+      finalize(() => {
+        this.concluindoItemId = null;
+        this.cdr.detectChanges();
+      }),
+    ).subscribe({
+      next: itemConcluido => {
+        quadro.itens = quadro.itens.map(itemAtual =>
+          itemAtual.id === itemConcluido.id ? itemConcluido : itemAtual,
+        );
+        const tipo = this.tipoItem(itemConcluido);
+        const conclusao = tipo === 'Matéria' ? 'marcada como feita' : 'marcado como feito';
+        this.message.success(`${tipo} "${this.nomeItem(itemConcluido)}" ${conclusao}.`);
+      },
+      error: erro => {
+        console.error('Erro ao concluir item do ciclo manualmente:', erro);
+        this.message.error('Não foi possível marcar o item como feito.');
+      },
+    });
+  }
+
+  private formatarDataHora(dataHora: string): string {
+    const [data, hora = ''] = dataHora.split('T');
+    const [ano, mes, dia] = data.split('-');
+    return `${dia}/${mes}/${ano}${hora ? ` às ${hora.substring(0, 5)}` : ''}`;
   }
 }
