@@ -64,7 +64,7 @@
   </section>
   <p
     class="empty-state"
-    *ngIf="!carregando && !erro && planejamento && !materias.length && !blocosMaterias.length"
+    *ngIf="!carregando && !erro && planejamento && !materias.length && !blocosMaterias.length && !discursivas.length"
   >
     Este planejamento ainda não possui matérias.
   </p>
@@ -81,6 +81,10 @@
       <article>
         <span>Assuntos</span>
         <strong>{{ totalAssuntos }}</strong>
+      </article>
+      <article>
+        <span>Discursivas</span>
+        <strong>{{ discursivas.length }}</strong>
       </article>
       <article>
         <span>Etapas concluídas</span>
@@ -174,6 +178,43 @@
         </form>
 
         <div class="assuntos" *ngIf="materia.aberta">
+          <section class="materia-discursivas" *ngIf="discursivasDaMateria(materia).length">
+            <header>
+              <div>
+                <h4>Discursivas</h4>
+                <p>Respostas abertas vinculadas a esta matéria.</p>
+              </div>
+            </header>
+            <div class="discursivas-grid">
+              <article class="discursiva-overview-card" *ngFor="let discursiva of discursivasDaMateria(materia)">
+                <div class="discursiva-overview-tags">
+                  <span>{{ rotuloTipoDiscursiva(discursiva.tipo) }}</span>
+                  <span *ngIf="discursiva.notaMaxima != null">{{ discursiva.notaMaxima }} pontos</span>
+                  <span *ngIf="mediaDaDiscursiva(discursiva) != null">
+                    Média {{ mediaDaDiscursiva(discursiva) | number: '1.0-2' }}
+                  </span>
+                </div>
+                <h4>{{ discursiva.tema }}</h4>
+                <p *ngIf="discursiva.enunciado">{{ discursiva.enunciado }}</p>
+                <p *ngIf="discursiva.observacoes">{{ discursiva.observacoes }}</p>
+                <div class="discursiva-overview-actions">
+                  <button type="button" (click)="registrarDiscursiva(discursiva)">Registrar tentativa</button>
+                  <button class="secondary" type="button" (click)="abrirNovaCorrecao(discursiva)">
+                    Registrar correção
+                  </button>
+                  <button
+                    class="secondary"
+                    type="button"
+                    *ngIf="correcoesDaDiscursiva(discursiva).length"
+                    (click)="abrirCorrecoesDiscursiva(discursiva)"
+                  >
+                    Ver correções ({{ correcoesDaDiscursiva(discursiva).length }})
+                  </button>
+                </div>
+              </article>
+            </div>
+          </section>
+
           <ng-container *ngIf="materia.grupos.length; else semAssuntos">
             <div class="assuntos-tabela">
               <div class="assunto-cabecalho" aria-hidden="true">
@@ -372,4 +413,74 @@
       </ng-template>
     </ng-container>
   </section>
+  <div
+    class="corrections-modal-backdrop"
+    *ngIf="discursivaCorrecoesSelecionada as discursiva"
+    (click)="fecharCorrecoesDiscursiva()"
+  >
+    <section class="corrections-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h3>Correções de {{ discursiva.tema }}</h3>
+          <p>Média: {{ mediaDaDiscursiva(discursiva) | number: '1.0-2' }}</p>
+        </div>
+        <button type="button" aria-label="Fechar" (click)="fecharCorrecoesDiscursiva()">×</button>
+      </header>
+      <div class="corrections-history">
+        <article *ngFor="let correcao of correcoesDaDiscursiva(discursiva); let indice = index">
+          <div>
+            <strong>{{ correcao.nomeCorretor }}</strong>
+            <small>{{ correcao.dataRegistro | date: 'dd/MM/yyyy' }}</small>
+          </div>
+          <strong>{{ correcao.notaObtida }} / {{ correcao.notaMaxima }}</strong>
+          <p>{{ correcao.feedback || 'Sem feedback.' }}</p>
+        </article>
+      </div>
+    </section>
+  </div>
+  <div
+    class="corrections-modal-backdrop"
+    *ngIf="discursivaNovaCorrecao as discursiva"
+    (click)="fecharNovaCorrecao()"
+  >
+    <section class="corrections-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h3>Registrar correção</h3>
+          <p>{{ discursiva.tema }}</p>
+        </div>
+        <button type="button" aria-label="Fechar" (click)="fecharNovaCorrecao()">×</button>
+      </header>
+      <form class="materia-edit-panel new-correction-form" (ngSubmit)="salvarNovaCorrecao()">
+        <label class="full-field">
+          Nome de quem corrigiu
+          <input
+            type="text"
+            maxlength="150"
+            name="nomeCorretorCorrecao"
+            [(ngModel)]="nomeCorretorCorrecao"
+            required
+          />
+        </label>
+        <label>
+          Nota obtida
+          <input type="number" min="0" step="0.1" name="notaObtidaCorrecao" [(ngModel)]="notaObtidaCorrecao" required />
+        </label>
+        <label>
+          Nota máxima
+          <input type="number" min="0.01" step="0.1" name="notaMaximaCorrecao" [(ngModel)]="notaMaximaCorrecao" required />
+        </label>
+        <label class="full-field">
+          Feedback
+          <textarea name="feedbackCorrecao" [(ngModel)]="feedbackCorrecao" rows="4"></textarea>
+        </label>
+        <div class="new-correction-actions">
+          <button type="button" class="secondary" (click)="fecharNovaCorrecao()">Cancelar</button>
+          <button type="submit" [disabled]="salvandoCorrecao">
+            {{ salvandoCorrecao ? 'Salvando...' : 'Salvar correção' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
 </div>

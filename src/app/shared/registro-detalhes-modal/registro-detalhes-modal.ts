@@ -5,6 +5,7 @@ import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { Registro } from '../../services/registro.service';
 import { calcularPercentualDesempenho, classeDesempenho } from '../desempenho';
+import { TipoDiscursiva } from '../../services/planejamento.service';
 
 @Component({
   selector: 'app-registro-detalhes-modal',
@@ -37,5 +38,16 @@ export class RegistroDetalhesModalComponent {
 
   editarRegistro(registro: Registro): void {
     this.editar.emit(registro);
+  }
+
+  rotuloTipoDiscursiva(tipo?: TipoDiscursiva | null): string {
+    if (!tipo) return 'Discursiva';
+    return {
+      REDACAO: 'Redação',
+      ESTUDO_DE_CASO: 'Estudo de caso',
+      QUESTAO_ABERTA: 'Questão aberta',
+      PECA_PRATICA: 'Peça prática',
+      OUTRO: 'Outro',
+    }[tipo];
   }
 }

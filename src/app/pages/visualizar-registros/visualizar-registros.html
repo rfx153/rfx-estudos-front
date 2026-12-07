@@ -85,8 +85,11 @@
       <div class="history-main">
         <div class="history-title-row">
           <div>
-            <h3>{{ registro.materia?.nome || 'Matéria não informada' }}</h3>
-            <p>{{ registro.assunto?.nome || 'Assunto não informado' }}</p>
+            <h3>{{ registro.discursiva?.tema || registro.materia?.nome || 'Matéria não informada' }}</h3>
+            <p>
+              {{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.assunto?.nome || 'Assunto não informado') }}
+              <ng-container *ngIf="registro.discursiva && registro.materia"> · {{ registro.materia.nome }}</ng-container>
+            </p>
           </div>
 
           <div class="history-actions">
@@ -111,17 +114,27 @@
             <small>Tempo</small>
             <strong>{{ registro.tempoEstudado || '00:00' }}</strong>
           </div>
-          <div>
+          <div *ngIf="!registro.discursiva">
             <small>Questões</small>
             <strong>{{ registro.questoesAcertadas || 0 }}/{{ registro.questoesFeitas || 0 }}</strong>
           </div>
-          <div>
+          <div *ngIf="!registro.discursiva">
             <small>Aproveitamento</small>
             <strong
               class="performance-score performance-badge"
               [ngClass]="classeDesempenho(percentualAproveitamento(registro.questoesFeitas, registro.questoesAcertadas), !!registro.questoesFeitas)">
               {{ calcularAproveitamento(registro.questoesFeitas, registro.questoesAcertadas) }}
             </strong>
+          </div>
+          <div *ngIf="registro.discursiva">
+            <small>Nota</small>
+            <strong>
+              {{ registro.discursiva.notaObtida != null ? registro.discursiva.notaObtida : 'Pendente' }}<ng-container *ngIf="registro.discursiva.notaMaxima != null"> / {{ registro.discursiva.notaMaxima }}</ng-container>
+            </strong>
+          </div>
+          <div *ngIf="registro.discursiva">
+            <small>Correção</small>
+            <strong>{{ registro.discursiva.feedbackCorrecao ? 'Recebida' : 'Pendente' }}</strong>
           </div>
         </div>
       </div>

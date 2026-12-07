@@ -106,7 +106,7 @@ describe('AcompanhamentoComponent', () => {
     const calendario = fixture.debugElement.query(By.directive(StudyCalendarComponent)).componentInstance as StudyCalendarComponent;
     expect(calendario.modalAtividadesVisivel).toBe(true);
     expect(calendario.tituloDiaSelecionado).toBe('17/11/2026');
-    expect(calendario.diaSelecionado?.registros[0].assunto.nome).toBe('Interpretação');
+    expect(calendario.diaSelecionado?.registros[0].assunto?.nome).toBe('Interpretação');
 
     component.navegarMesCalendario(-1);
 
@@ -133,7 +133,7 @@ describe('AcompanhamentoComponent', () => {
     component.aplicarPeriodoPersonalizado();
 
     expect(component.registros.length).toBe(1);
-    expect(component.registros[0].materia.nome).toBe('Direito');
+    expect(component.registros[0].materia?.nome).toBe('Direito');
     expect(component.rotuloPeriodo).toBe('01/10/2026 a 31/10/2026');
   });
 });

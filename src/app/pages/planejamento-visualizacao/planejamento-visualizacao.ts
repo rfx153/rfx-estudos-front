@@ -17,6 +17,9 @@ import {
   PlanejamentoItemEtapa,
   PlanejamentoMateria,
   PlanejamentoService,
+  CorrecaoDiscursivaResumo,
+  QuestaoDiscursiva,
+  TipoDiscursiva,
 } from '../../services/planejamento.service';
 
 interface GrupoVisualizacao {
@@ -108,6 +111,15 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   materias: MateriaVisualizacao[] = [];
   blocosMaterias: BlocoMateriaVisualizacao[] = [];
   itensPrincipais: ItemPrincipalVisualizacao[] = [];
+  discursivas: QuestaoDiscursiva[] = [];
+  correcoesDiscursivas: CorrecaoDiscursivaResumo[] = [];
+  discursivaCorrecoesSelecionada?: QuestaoDiscursiva;
+  discursivaNovaCorrecao?: QuestaoDiscursiva;
+  notaObtidaCorrecao: number | null = null;
+  notaMaximaCorrecao: number | null = null;
+  nomeCorretorCorrecao = '';
+  feedbackCorrecao = '';
+  salvandoCorrecao = false;
   carregando = true;
   excluindoPlanejamentoId: number | null = null;
   erro = false;
@@ -137,6 +149,107 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
 
   get totalEtapas(): number {
     return this.todosOsAssuntos().reduce((total, assunto) => total + assunto.etapas.length, 0);
+  }
+
+  rotuloTipoDiscursiva(tipo: TipoDiscursiva): string {
+    return {
+      REDACAO: 'Redação',
+      ESTUDO_DE_CASO: 'Estudo de caso',
+      QUESTAO_ABERTA: 'Questão aberta',
+      PECA_PRATICA: 'Peça prática',
+      OUTRO: 'Outro',
+    }[tipo];
+  }
+
+  registrarDiscursiva(discursiva: QuestaoDiscursiva): void {
+    void this.router.navigate(['/novo-registro'], {
+      state: { discursivaPlanejada: discursiva },
+    });
+  }
+
+  discursivasDaMateria(materia: MateriaVisualizacao): QuestaoDiscursiva[] {
+    return this.discursivas.filter(
+      discursiva => discursiva.planejamentoMateria?.id === materia.id,
+    );
+  }
+
+  correcoesDaDiscursiva(discursiva: QuestaoDiscursiva): CorrecaoDiscursivaResumo[] {
+    return this.correcoesDiscursivas.filter(
+      correcao => correcao.questaoDiscursivaId === discursiva.id,
+    );
+  }
+
+  mediaDaDiscursiva(discursiva: QuestaoDiscursiva): number | null {
+    const correcoes = this.correcoesDaDiscursiva(discursiva);
+    return correcoes.length
+      ? correcoes.reduce((total, correcao) => total + Number(correcao.notaObtida), 0)
+          / correcoes.length
+      : null;
+  }
+
+  abrirCorrecoesDiscursiva(discursiva: QuestaoDiscursiva): void {
+    this.discursivaCorrecoesSelecionada = discursiva;
+  }
+
+  fecharCorrecoesDiscursiva(): void {
+    this.discursivaCorrecoesSelecionada = undefined;
+  }
+
+  abrirNovaCorrecao(discursiva: QuestaoDiscursiva): void {
+    this.discursivaNovaCorrecao = discursiva;
+    this.notaObtidaCorrecao = null;
+    this.notaMaximaCorrecao = discursiva.notaMaxima ?? null;
+    this.nomeCorretorCorrecao = '';
+    this.feedbackCorrecao = '';
+  }
+
+  fecharNovaCorrecao(): void {
+    if (this.salvandoCorrecao) return;
+    this.discursivaNovaCorrecao = undefined;
+  }
+
+  salvarNovaCorrecao(): void {
+    const discursiva = this.discursivaNovaCorrecao;
+    if (!this.planejamento?.id || !discursiva?.id) return;
+    if (!this.nomeCorretorCorrecao.trim() || this.nomeCorretorCorrecao.trim().length > 150) {
+      this.message.warning('Informe o nome de quem realizou a correção.');
+      return;
+    }
+    if (
+      this.notaObtidaCorrecao == null
+      || this.notaMaximaCorrecao == null
+      || this.notaMaximaCorrecao <= 0
+      || this.notaObtidaCorrecao < 0
+      || this.notaObtidaCorrecao > this.notaMaximaCorrecao
+    ) {
+      this.message.warning('Informe uma nota válida para a correção.');
+      return;
+    }
+
+    this.salvandoCorrecao = true;
+    this.service.adicionarCorrecaoDiscursiva(
+      this.planejamento.id,
+      discursiva.id,
+      {
+        notaObtida: this.notaObtidaCorrecao,
+        notaMaxima: this.notaMaximaCorrecao,
+        nomeCorretor: this.nomeCorretorCorrecao.trim(),
+        feedback: this.feedbackCorrecao.trim() || null,
+      },
+    ).pipe(finalize(() => {
+      this.salvandoCorrecao = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: correcao => {
+        this.correcoesDiscursivas = [...this.correcoesDiscursivas, correcao];
+        this.discursivaNovaCorrecao = undefined;
+        this.message.success('Correção registrada.');
+      },
+      error: erro => {
+        console.error('Erro ao registrar correção:', erro);
+        this.message.error('Não foi possível registrar. Registre uma tentativa antes da correção.');
+      },
+    });
   }
 
   get etapasConcluidas(): number {
@@ -254,9 +367,11 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
             materias: this.service.listarMaterias(id).pipe(timeout(this.tempoLimiteConsulta)),
             aproveitamentos: this.service.listarAproveitamentos(id).pipe(timeout(this.tempoLimiteConsulta)),
             estrutura: this.service.buscarEstrutura(id).pipe(timeout(this.tempoLimiteConsulta)),
+            discursivas: this.service.listarDiscursivas(id).pipe(timeout(this.tempoLimiteConsulta)),
+            correcoesDiscursivas: this.service.listarCorrecoesDiscursivas(id).pipe(timeout(this.tempoLimiteConsulta)),
           });
         }),
-        map(({ gruposMaterias, materias, aproveitamentos, estrutura }) => {
+        map(({ gruposMaterias, materias, aproveitamentos, estrutura, discursivas, correcoesDiscursivas }) => {
           const aproveitamentosPorAssunto = new Map(
             aproveitamentos.map((aproveitamento) => [aproveitamento.assuntoId, aproveitamento]),
           );
@@ -269,6 +384,8 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
           return {
             materias: materiasVisualizacao.filter((materia) => !materia.grupoMateriaId),
             blocosMaterias: this.agruparMaterias(gruposMaterias, materiasVisualizacao),
+            discursivas,
+            correcoesDiscursivas,
           };
         }),
         finalize(() => {
@@ -277,9 +394,11 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: ({ materias, blocosMaterias }) => {
+        next: ({ materias, blocosMaterias, discursivas, correcoesDiscursivas }) => {
           this.materias = materias.filter((materia) => !materia.grupoMateriaId);
           this.blocosMaterias = blocosMaterias;
+          this.discursivas = discursivas;
+          this.correcoesDiscursivas = correcoesDiscursivas;
           this.atualizarItensPrincipais();
           this.cdr.detectChanges();
           this.carregarUltimosDesempenhos();

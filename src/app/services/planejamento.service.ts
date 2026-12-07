@@ -17,6 +17,7 @@ export interface Planejamento {
 
 export interface PlanejamentoMateria {
   id?: number;
+  planejamento?: Planejamento;
   materia: Materia;
   planejamentoGrupoMateria?: PlanejamentoGrupoMateria | null;
   peso?: number | null;
@@ -172,6 +173,48 @@ export interface PlanejamentoMaterialVinculo {
   assuntoNome?: string | null;
 }
 
+export type TipoDiscursiva =
+  | 'REDACAO'
+  | 'ESTUDO_DE_CASO'
+  | 'QUESTAO_ABERTA'
+  | 'PECA_PRATICA'
+  | 'OUTRO';
+
+export interface QuestaoDiscursiva {
+  id?: number;
+  planejamento: Planejamento;
+  planejamentoMateria: PlanejamentoMateria;
+  tema: string;
+  enunciado?: string | null;
+  tipo: TipoDiscursiva;
+  notaMaxima?: number | null;
+  ordem?: number | null;
+  observacoes?: string | null;
+  ativa?: boolean;
+}
+
+export interface QuestaoDiscursivaDTO {
+  tema: string;
+  enunciado?: string | null;
+  tipo: TipoDiscursiva;
+  planejamentoMateriaId: number;
+  notaMaxima?: number | null;
+  ordem?: number | null;
+  observacoes?: string | null;
+}
+
+export interface CorrecaoDiscursivaResumo {
+  id: number;
+  questaoDiscursivaId: number;
+  registroId: number;
+  dataRegistro: string;
+  notaObtida: number;
+  notaMaxima: number;
+  nomeCorretor: string;
+  feedback?: string | null;
+  ordem: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlanejamentoService {
   private readonly http = inject(HttpClient);
@@ -261,6 +304,65 @@ export class PlanejamentoService {
 
   listarMaterias(planejamentoId: number): Observable<PlanejamentoMateria[]> {
     return this.http.get<PlanejamentoMateria[]>(`${this.apiUrl}/${planejamentoId}/materias`);
+  }
+
+  listarDiscursivas(
+    planejamentoId: number,
+    incluirInativas = false,
+  ): Observable<QuestaoDiscursiva[]> {
+    const url = `${this.apiUrl}/${planejamentoId}/discursivas`;
+    return this.http.get<QuestaoDiscursiva[]>(
+      incluirInativas ? `${url}?incluirInativas=true` : url,
+    );
+  }
+
+  listarCorrecoesDiscursivas(
+    planejamentoId: number,
+  ): Observable<CorrecaoDiscursivaResumo[]> {
+    return this.http.get<CorrecaoDiscursivaResumo[]>(
+      `${this.apiUrl}/${planejamentoId}/discursivas/correcoes`,
+    );
+  }
+
+  adicionarCorrecaoDiscursiva(
+    planejamentoId: number,
+    questaoId: number,
+    dados: {
+      notaObtida: number;
+      notaMaxima: number;
+      nomeCorretor: string;
+      feedback?: string | null;
+    },
+  ): Observable<CorrecaoDiscursivaResumo> {
+    return this.http.post<CorrecaoDiscursivaResumo>(
+      `${this.apiUrl}/${planejamentoId}/discursivas/${questaoId}/correcoes`,
+      dados,
+    );
+  }
+
+  criarDiscursiva(
+    planejamentoId: number,
+    dados: QuestaoDiscursivaDTO,
+  ): Observable<QuestaoDiscursiva> {
+    return this.http.post<QuestaoDiscursiva>(
+      `${this.apiUrl}/${planejamentoId}/discursivas`,
+      dados,
+    );
+  }
+
+  atualizarDiscursiva(
+    planejamentoId: number,
+    id: number,
+    dados: QuestaoDiscursivaDTO,
+  ): Observable<QuestaoDiscursiva> {
+    return this.http.put<QuestaoDiscursiva>(
+      `${this.apiUrl}/${planejamentoId}/discursivas/${id}`,
+      dados,
+    );
+  }
+
+  excluirDiscursiva(planejamentoId: number, id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${planejamentoId}/discursivas/${id}`);
   }
 
   listarMateriaisDoPlanejamento(planejamentoId: number): Observable<PlanejamentoMaterialVinculo[]> {

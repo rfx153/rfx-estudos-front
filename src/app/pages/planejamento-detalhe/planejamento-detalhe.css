@@ -38,6 +38,51 @@
 .editing-planning-form {
   margin-bottom: 18px;
 }
+.matter-discursivas {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+}
+.discursivas-list {
+  display: grid;
+  gap: 9px;
+}
+.discursiva-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+}
+.discursiva-main {
+  display: grid;
+  gap: 5px;
+}
+.discursiva-main strong {
+  color: var(--text, #0f172a);
+  font-size: 15px;
+}
+.discursiva-main small,
+.discursiva-main p {
+  margin: 0;
+  color: var(--text-muted, #64748b);
+}
+.discursiva-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.discursiva-tags span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(22, 119, 255, .1);
+  color: #1677ff;
+  font-size: 11px;
+  font-weight: 700;
+}
 .workspace-heading,
 .content-heading,
 .accordion-header,
@@ -263,6 +308,9 @@
 .stages-modal {
   width: min(620px, 100%);
 }
+.discursiva-modal {
+  width: min(680px, 100%);
+}
 .form-modal header {
   display: flex;
   align-items: flex-start;
@@ -399,5 +447,8 @@
   }
   .form-grid {
     grid-template-columns: 1fr;
+  }
+  .discursiva-card {
+    flex-direction: column;
   }
 }

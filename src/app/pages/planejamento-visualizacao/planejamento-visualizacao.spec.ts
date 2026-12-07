@@ -29,6 +29,8 @@ describe('PlanejamentoVisualizacaoComponent', () => {
                 },
               ]),
             listarAproveitamentos: () => of([]),
+            listarDiscursivas: () => of([]),
+            listarCorrecoesDiscursivas: () => of([]),
             buscarEstrutura: () =>
               of({
                 grupos: [

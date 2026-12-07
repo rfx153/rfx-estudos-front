@@ -13,8 +13,8 @@
       <article class="registro-detail" *ngFor="let registro of registros">
         <header>
           <div>
-            <strong>{{ registro.materia?.nome }}</strong>
-            <span>{{ registro.assunto?.nome }}</span>
+            <strong>{{ registro.discursiva?.tema || registro.materia?.nome || 'Registro de estudo' }}</strong>
+            <span>{{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.assunto?.nome || 'Assunto não informado') }}</span>
           </div>
           <div class="detail-actions">
             <nz-tag nzColor="blue">{{ registro.dataEstudo | date: 'dd/MM/yyyy' }}</nz-tag>
@@ -43,7 +43,7 @@
             <small>Tempo</small>
             <span>{{ registro.tempoEstudado || 'Não informado' }}</span>
           </div>
-          <div>
+          <div *ngIf="!registro.discursiva">
             <small>Questões</small>
             <span
               class="performance-score performance-badge"
@@ -51,9 +51,28 @@
               {{ registro.questoesAcertadas || 0 }}/{{ registro.questoesFeitas || 0 }} ({{ aproveitamento(registro.questoesFeitas, registro.questoesAcertadas) }})
             </span>
           </div>
+          <div *ngIf="registro.discursiva">
+            <small>Modalidade</small>
+            <span>{{ rotuloTipoDiscursiva(registro.discursiva.tipo) }}</span>
+          </div>
+          <div *ngIf="registro.discursiva">
+            <small>Nota</small>
+            <span>
+              {{ registro.discursiva.notaObtida != null ? registro.discursiva.notaObtida : 'Pendente' }}<ng-container *ngIf="registro.discursiva.notaMaxima != null"> / {{ registro.discursiva.notaMaxima }}</ng-container>
+            </span>
+          </div>
         </div>
 
         <div class="detail-notes">
+          <ng-container *ngIf="registro.discursiva?.correcoes?.length; else feedbackDiscursivaLegado">
+            <p *ngFor="let correcao of registro.discursiva?.correcoes; let indice = index">
+              <strong>{{ correcao.nomeCorretor }}:</strong>
+              {{ correcao.notaObtida }} / {{ correcao.notaMaxima }} · {{ correcao.feedback || 'Sem feedback.' }}
+            </p>
+          </ng-container>
+          <ng-template #feedbackDiscursivaLegado>
+            <p *ngIf="registro.discursiva"><strong>Feedback:</strong> {{ registro.discursiva.feedbackCorrecao || 'Correção pendente.' }}</p>
+          </ng-template>
           <p><strong>Observações:</strong> {{ registro.observacoes || 'Sem observações.' }}</p>
         </div>
 

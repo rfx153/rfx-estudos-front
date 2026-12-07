@@ -31,6 +31,7 @@ describe('RegistroListaComponent', () => {
   let adicionarGrupoPlanejamento: ReturnType<typeof vi.fn>;
   let adicionarItemPlanejamento: ReturnType<typeof vi.fn>;
   let vincularMaterialNoAssunto: ReturnType<typeof vi.fn>;
+  let criarDiscursiva: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     localStorage.removeItem('rfx-estudos:cronometro');
@@ -56,6 +57,17 @@ describe('RegistroListaComponent', () => {
       assunto: { id: 2, nome: 'Interpretação' },
     }));
     vincularMaterialNoAssunto = vi.fn(() => of({}));
+    criarDiscursiva = vi.fn((_planejamentoId, dados) => of({
+      id: 77,
+      planejamento: { id: 3, nome: 'Plano' },
+      planejamentoMateria: {
+        id: 10,
+        materia: { id: 1, nome: 'Discursiva' },
+      },
+      tema: dados.tema,
+      tipo: dados.tipo,
+      notaMaxima: dados.notaMaxima,
+    }));
     await TestBed.configureTestingModule({
       imports: [RegistroListaComponent],
       providers: [
@@ -80,6 +92,8 @@ describe('RegistroListaComponent', () => {
             adicionarGrupo: adicionarGrupoPlanejamento,
             adicionarItem: adicionarItemPlanejamento,
             vincularMaterialNoAssunto,
+            listarDiscursivas: () => of([]),
+            criarDiscursiva,
           },
         },
         {
@@ -236,6 +250,58 @@ describe('RegistroListaComponent', () => {
       materia: { id: 1 },
       assunto: { id: 2 },
     });
+  });
+
+  it('deve configurar uma discursiva avulsa pelo modal sem exibir os detalhes na tela', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.modoDiscursiva = true;
+    component.novaDiscursivaForm.setValue({
+      tipo: 'REDACAO',
+      tema: 'Mobilidade urbana',
+      enunciado: '',
+      notaMaxima: 10,
+    });
+
+    component.salvarNovaDiscursiva();
+    fixture.detectChanges();
+
+    expect(component.validateForm.get('questaoDiscursiva')?.value).toBe(component.discursivaAvulsaId);
+    expect(component.validateForm.get('temaDiscursiva')?.value).toBe('Mobilidade urbana');
+    expect(fixture.nativeElement.textContent).not.toContain('Material utilizado');
+    expect(fixture.nativeElement.textContent).not.toContain('Feedback da correção');
+  });
+
+  it('deve cadastrar a nova discursiva na matéria do planejamento e selecioná-la', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.modoDiscursiva = true;
+    component.listaMateriasPlanejadas = [{
+      id: 10,
+      materia: { id: 1, nome: 'Discursiva' },
+    }];
+    component.validateForm.patchValue(
+      { planejamento: 3, planejamentoMateria: 10 },
+      { emitEvent: false },
+    );
+    component.novaDiscursivaForm.setValue({
+      tipo: 'ESTUDO_DE_CASO',
+      tema: 'Responsabilidade civil do Estado',
+      enunciado: 'Analise o caso apresentado.',
+      notaMaxima: 10,
+    });
+
+    component.salvarNovaDiscursiva();
+
+    expect(criarDiscursiva).toHaveBeenCalledWith(3, expect.objectContaining({
+      planejamentoMateriaId: 10,
+      tema: 'Responsabilidade civil do Estado',
+      tipo: 'ESTUDO_DE_CASO',
+    }));
+    expect(component.validateForm.get('questaoDiscursiva')?.value).toBe(77);
+    expect(component.validateForm.get('materia')?.value).toBe(1);
   });
 
   it('deve adicionar uma questão por vez e salvar os totais calculados', () => {

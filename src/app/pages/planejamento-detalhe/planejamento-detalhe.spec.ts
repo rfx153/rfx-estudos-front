@@ -42,6 +42,7 @@ describe('PlanejamentoDetalheComponent', () => {
       listarGruposMaterias: () => of([]),
       listarMaterias: () => of(materiasPlanejadas),
       listarMateriaisDoPlanejamento: () => of([]),
+      listarDiscursivas: () => of([]),
       buscarEstrutura: () => of(estrutura),
       adicionarMateria: vi.fn(() => of(materiasPlanejadas[1])),
       adicionarItem: vi.fn(() => of({ id: 31, assunto })),
@@ -112,5 +113,20 @@ describe('PlanejamentoDetalheComponent', () => {
     confirmar.mockReturnValue(true);
     component.salvarItem();
     expect(planejamentoService.adicionarItem).toHaveBeenCalledOnce();
+  });
+
+  it('abre o cadastro de discursiva pelo botão de bloco ou assunto', () => {
+    const fixture = TestBed.createComponent(PlanejamentoDetalheComponent);
+    fixture.componentInstance.ngOnInit();
+    const component = fixture.componentInstance;
+    component.materiaSelecionada = materiasPlanejadas[0];
+    component.abrirGrupo();
+    component.grupoForm.patchValue({ tipo: 'DISCURSIVA' });
+
+    component.salvarGrupo();
+
+    expect(component.modalGrupoAberto).toBe(false);
+    expect(component.modalDiscursivaAberto).toBe(true);
+    expect(component.discursivaMateriaSelecionada).toBe(materiasPlanejadas[0]);
   });
 });

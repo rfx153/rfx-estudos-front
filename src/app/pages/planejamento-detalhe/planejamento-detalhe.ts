@@ -26,7 +26,10 @@ import {
   PlanejamentoItemEtapa,
   PlanejamentoItemEtapaDTO,
   PlanejamentoMaterialVinculo,
+  QuestaoDiscursiva,
+  QuestaoDiscursivaDTO,
   PlanejamentoService,
+  TipoDiscursiva,
 } from '../../services/planejamento.service';
 import { PlanejamentoMateriaisModalComponent } from '../../shared/planejamento-materiais-modal/planejamento-materiais-modal';
 
@@ -37,6 +40,8 @@ interface ItemPrincipalPlanejamento {
   grupo?: PlanejamentoGrupoMateria;
   materia?: PlanejamentoMateria;
 }
+
+type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
 
 @Component({
   selector: 'app-planejamento-detalhe',
@@ -84,7 +89,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
     ordem: [null as number | null, Validators.min(1)],
   });
   readonly grupoForm = this.fb.group({
-    tipo: ['BLOCO' as PlanejamentoGrupoAssuntoTipo, Validators.required],
+    tipo: ['BLOCO' as TipoNovoConteudoMateria, Validators.required],
     nome: [''],
     peso: [null as number | null, [Validators.min(1), Validators.max(5)]],
     ordem: [null as number | null, Validators.min(1)],
@@ -99,6 +104,14 @@ export class PlanejamentoDetalheComponent implements OnInit {
     tipoRegistroId: [null as number | null, Validators.required],
     ordem: [null as number | null, Validators.min(1)],
     concluida: [false],
+  });
+  readonly discursivaForm = this.fb.group({
+    tema: ['', [Validators.required, Validators.maxLength(200)]],
+    enunciado: [''],
+    tipo: ['REDACAO' as TipoDiscursiva, Validators.required],
+    notaMaxima: [null as number | null, Validators.min(0.01)],
+    ordem: [null as number | null, Validators.min(1)],
+    observacoes: [''],
   });
 
   id?: number;
@@ -136,6 +149,12 @@ export class PlanejamentoDetalheComponent implements OnInit {
   etapaEditandoId?: number;
   carregandoEtapas = false;
   salvandoEtapa = false;
+  discursivas: QuestaoDiscursiva[] = [];
+  discursivaMateriaSelecionada?: PlanejamentoMateria;
+  carregandoDiscursivas = false;
+  salvandoDiscursiva = false;
+  modalDiscursivaAberto = false;
+  discursivaEditandoId?: number;
   modalMateriaAberto = false;
   modalGrupoMateriaAberto = false;
   modalGrupoAberto = false;
@@ -181,6 +200,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
     this.carregarMaterias();
     this.carregarEstrutura();
     this.carregarMateriaisPlanejamento();
+    this.carregarDiscursivas();
     this.materiaService.listarTodas().subscribe({
       next: (materias) => {
         this.materias = materias;
@@ -280,6 +300,127 @@ export class PlanejamentoDetalheComponent implements OnInit {
       },
       error: erro => console.error('Erro ao carregar materiais do planejamento:', erro),
     });
+  }
+
+  carregarDiscursivas(): void {
+    if (!this.id) return;
+    this.carregandoDiscursivas = true;
+    this.service
+      .listarDiscursivas(this.id)
+      .pipe(finalize(() => {
+        this.carregandoDiscursivas = false;
+        this.cdr.detectChanges();
+      }))
+      .subscribe({
+        next: discursivas => {
+          this.discursivas = discursivas;
+          this.cdr.detectChanges();
+        },
+        error: erro => {
+          console.error('Erro ao carregar discursivas:', erro);
+          this.message.error('Não foi possível carregar as discursivas.');
+        },
+      });
+  }
+
+  abrirDiscursiva(
+    materia: PlanejamentoMateria,
+    discursiva?: QuestaoDiscursiva,
+  ): void {
+    this.discursivaMateriaSelecionada = materia;
+    this.discursivaEditandoId = discursiva?.id;
+    this.discursivaForm.reset({
+      tema: discursiva?.tema ?? '',
+      enunciado: discursiva?.enunciado ?? '',
+      tipo: discursiva?.tipo ?? 'REDACAO',
+      notaMaxima: discursiva?.notaMaxima ?? null,
+      ordem: discursiva?.ordem ?? null,
+      observacoes: discursiva?.observacoes ?? '',
+    });
+    this.modalDiscursivaAberto = true;
+  }
+
+  fecharDiscursiva(): void {
+    if (this.salvandoDiscursiva) return;
+    this.modalDiscursivaAberto = false;
+    this.discursivaEditandoId = undefined;
+    this.discursivaMateriaSelecionada = undefined;
+  }
+
+  salvarDiscursiva(): void {
+    if (!this.id || !this.discursivaMateriaSelecionada?.id || this.discursivaForm.invalid) {
+      this.discursivaForm.markAllAsTouched();
+      return;
+    }
+
+    const valor = this.discursivaForm.getRawValue();
+    const dados: QuestaoDiscursivaDTO = {
+      tema: valor.tema!.trim(),
+      enunciado: valor.enunciado?.trim() || null,
+      tipo: valor.tipo!,
+      planejamentoMateriaId: this.discursivaMateriaSelecionada.id,
+      notaMaxima: valor.notaMaxima,
+      ordem: valor.ordem,
+      observacoes: valor.observacoes?.trim() || null,
+    };
+    const requisicao$ = this.discursivaEditandoId
+      ? this.service.atualizarDiscursiva(this.id, this.discursivaEditandoId, dados)
+      : this.service.criarDiscursiva(this.id, dados);
+
+    this.salvandoDiscursiva = true;
+    requisicao$
+      .pipe(finalize(() => {
+        this.salvandoDiscursiva = false;
+        this.cdr.detectChanges();
+      }))
+      .subscribe({
+        next: () => {
+          this.message.success(
+            this.discursivaEditandoId ? 'Discursiva atualizada.' : 'Discursiva adicionada.',
+          );
+          this.modalDiscursivaAberto = false;
+          this.discursivaEditandoId = undefined;
+          this.discursivaMateriaSelecionada = undefined;
+          this.carregarDiscursivas();
+        },
+        error: erro => {
+          console.error('Erro ao salvar discursiva:', erro);
+          this.message.error('Não foi possível salvar a discursiva.');
+        },
+      });
+  }
+
+  excluirDiscursiva(discursiva: QuestaoDiscursiva): void {
+    if (!this.id || !discursiva.id) return;
+    if (!window.confirm(`Remover a discursiva “${discursiva.tema}”?`)) return;
+
+    this.service.excluirDiscursiva(this.id, discursiva.id).subscribe({
+      next: () => {
+        this.discursivas = this.discursivas.filter(item => item.id !== discursiva.id);
+        this.message.success('Discursiva removida do planejamento.');
+        this.cdr.detectChanges();
+      },
+      error: erro => {
+        console.error('Erro ao remover discursiva:', erro);
+        this.message.error('Não foi possível remover a discursiva.');
+      },
+    });
+  }
+
+  rotuloTipoDiscursiva(tipo: TipoDiscursiva): string {
+    return {
+      REDACAO: 'Redação',
+      ESTUDO_DE_CASO: 'Estudo de caso',
+      QUESTAO_ABERTA: 'Questão aberta',
+      PECA_PRATICA: 'Peça prática',
+      OUTRO: 'Outro',
+    }[tipo];
+  }
+
+  discursivasDaMateria(materia: PlanejamentoMateria): QuestaoDiscursiva[] {
+    return this.discursivas.filter(
+      discursiva => discursiva.planejamentoMateria?.id === materia.id,
+    );
   }
 
   get ordemPendente(): boolean {
@@ -806,6 +947,13 @@ export class PlanejamentoDetalheComponent implements OnInit {
       return;
     }
     const tipo = this.grupoForm.controls.tipo.value!;
+    if (tipo === 'DISCURSIVA') {
+      const materia = this.materiaSelecionada;
+      this.modalGrupoAberto = false;
+      this.cancelarEdicaoGrupo();
+      this.abrirDiscursiva(materia);
+      return;
+    }
     const nome = this.grupoForm.controls.nome.value?.trim() || null;
     if (tipo === 'ASSUNTO' && this.quantidadeItensGrupoEditando > 1) {
       this.message.warning('Um grupo com mais de um item não pode ser convertido para ASSUNTO.');

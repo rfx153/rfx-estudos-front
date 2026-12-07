@@ -53,8 +53,8 @@
         <div class="activity-content">
           <header>
             <div class="activity-name">
-              <strong>{{ registro.materia?.nome || 'Matéria não informada' }}</strong>
-              <span>{{ registro.assunto?.nome || 'Assunto não informado' }}</span>
+              <strong>{{ registro.discursiva?.tema || registro.materia?.nome || 'Matéria não informada' }}</strong>
+              <span>{{ registro.discursiva?.tipo || registro.assunto?.nome || 'Assunto não informado' }}</span>
             </div>
             <div class="activity-meta">
               <span title="Horário de início">◷ {{ registro.horarioInicio?.substring(0, 5) || '--:--' }}</span>

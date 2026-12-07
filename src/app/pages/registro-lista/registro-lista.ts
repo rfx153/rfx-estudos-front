@@ -7,6 +7,7 @@ import {
   Registro,
   Assunto,
   TipoRegistro,
+  CorrecaoDiscursiva,
 } from '../../services/registro.service';
 import { MateriaService, Materia } from '../../services/materia.service';
 import {
@@ -15,6 +16,9 @@ import {
   PlanejamentoMateria,
   PlanejamentoService,
   Planejamento,
+  QuestaoDiscursiva,
+  QuestaoDiscursivaDTO,
+  TipoDiscursiva,
 } from '../../services/planejamento.service';
 import {
   Material,
@@ -103,6 +107,13 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   // Listas fictícias iniciais (ajuste conforme criar os services delas depois)
   listaAssuntos: Assunto[] = [];
   listaTiposRegistro: TipoRegistro[] = [];
+  listaDiscursivasPlanejamento: QuestaoDiscursiva[] = [];
+  carregandoDiscursivasPlanejamento = false;
+  carregandoMateriasPlanejadas = false;
+  modoDiscursiva = false;
+  readonly discursivaAvulsaId = -1;
+  modalNovaDiscursivaAberto = false;
+  salvandoNovaDiscursiva = false;
 
   salvando = false;
   criandoMateria = false;
@@ -120,6 +131,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   registroEditandoId: number | null = null;
   validateForm!: FormGroup;
   novoMaterialForm!: FormGroup;
+  novaDiscursivaForm!: FormGroup;
   questoes: QuestaoTemporaria[] = [];
   buscandoAtividadesRecentes = false;
   modalDestinoAberto = false;
@@ -127,6 +139,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   destinoSelecionadoId?: number;
   atividadesRecentesVisiveis = false;
   atividadesRecentes: Registro[] = [];
+  correcoesDiscursiva: CorrecaoDiscursiva[] = [];
   tituloAtividadesRecentes = 'Últimas atividades';
   cronometroSegundos = 0;
   cronometroRodando = false;
@@ -147,6 +160,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private assuntoDestinoPendente?: number;
   private tipoRegistroDestinoPendente?: number;
   private planejamentoDestinoPendente?: number;
+  private discursivaPlanejadaInicial?: QuestaoDiscursiva;
 
   constructor() {
     this.iconService.addIcon(
@@ -163,9 +177,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.restaurarEstadoCronometro();
     this.carregarDadosIniciais();
     this.escutarMudancaDeMateria();
+    this.escutarMudancaDeTipoRegistro();
     this.escutarMudancaDePlanejamento();
     this.escutarMudancaDePlanejamentoMateria();
     this.escutarMudancaDeAssuntoPlanejado();
+    this.escutarMudancaDeQuestaoDiscursiva();
     this.prepararEdicaoSeNecessario();
   }
 
@@ -311,6 +327,12 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       horarioInicio: [new Date(), [Validators.required]],
       tempoEstudado: [null, [Validators.required]],
       observacoes: [null],
+      questaoDiscursiva: [null as number | null],
+      tipoDiscursiva: [null as TipoDiscursiva | null],
+      temaDiscursiva: [null as string | null],
+      notaObtidaDiscursiva: [null as number | null, Validators.min(0)],
+      notaMaximaDiscursiva: [null as number | null, Validators.min(0.01)],
+      feedbackCorrecao: [null as string | null],
     });
 
     this.novoMaterialForm = this.fb.group({
@@ -318,6 +340,13 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       nome: ['', [Validators.required, Validators.maxLength(255)]],
       link: ['', Validators.pattern(/^https?:\/\/.+/i)],
       descricao: [''],
+    });
+
+    this.novaDiscursivaForm = this.fb.group({
+      tipo: ['REDACAO' as TipoDiscursiva, Validators.required],
+      tema: ['', [Validators.required, Validators.maxLength(200)]],
+      enunciado: [''],
+      notaMaxima: [null as number | null, Validators.min(0.01)],
     });
   }
 
@@ -354,6 +383,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.registroService.listarTiposRegistro().subscribe({
       next: (tipos) => {
         this.listaTiposRegistro = tipos;
+        if (this.discursivaPlanejadaInicial) {
+          this.selecionarTipoRegistroDiscursiva();
+        }
+        this.atualizarModoRegistro();
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -364,11 +397,15 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   get tituloFormulario(): string {
-    return this.modoEdicao ? 'Editar registro de estudo' : 'Novo registro de estudo';
+    if (this.modoEdicao) {
+      return this.ehRegistroDiscursivo ? 'Editar registro de discursiva' : 'Editar registro de estudo';
+    }
+    return this.ehRegistroDiscursivo ? 'Nova discursiva' : 'Novo registro de estudo';
   }
 
   get textoBotaoSalvar(): string {
-    return this.modoEdicao ? 'Salvar alterações' : 'Salvar Sessão de Estudo';
+    if (this.modoEdicao) return 'Salvar alterações';
+    return this.ehRegistroDiscursivo ? 'Salvar discursiva' : 'Salvar Sessão de Estudo';
   }
 
   get materiasGlobaisDisponiveis(): Materia[] {
@@ -392,13 +429,164 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       : undefined;
   }
 
+  get ehRegistroDiscursivo(): boolean {
+    return this.modoDiscursiva;
+  }
+
+  get discursivaPlanejadaSelecionada(): QuestaoDiscursiva | undefined {
+    const id = Number(this.validateForm.get('questaoDiscursiva')?.value);
+    return id ? this.listaDiscursivasPlanejamento.find(item => item.id === id) : undefined;
+  }
+
+  get discursivasDaMateriaSelecionada(): QuestaoDiscursiva[] {
+    const planejamentoMateriaId = Number(
+      this.validateForm.get('planejamentoMateria')?.value,
+    );
+    return planejamentoMateriaId
+      ? this.listaDiscursivasPlanejamento.filter(
+          item => item.planejamentoMateria?.id === planejamentoMateriaId,
+        )
+      : this.listaDiscursivasPlanejamento;
+  }
+
+  adicionarCorrecaoDiscursiva(): void {
+    const notaMaxima = this.discursivaPlanejadaSelecionada?.notaMaxima
+      ?? this.validateForm.get('notaMaximaDiscursiva')?.value
+      ?? null;
+    this.correcoesDiscursiva = [
+      ...this.correcoesDiscursiva,
+      {
+        nomeCorretor: '',
+        notaObtida: null,
+        notaMaxima,
+        feedback: null,
+        ordem: this.correcoesDiscursiva.length + 1,
+      },
+    ];
+  }
+
+  removerCorrecaoDiscursiva(indice: number): void {
+    this.correcoesDiscursiva = this.correcoesDiscursiva
+      .filter((_, posicao) => posicao !== indice)
+      .map((correcao, posicao) => ({ ...correcao, ordem: posicao + 1 }));
+  }
+
+  mediaCorrecoesDiscursiva(): number | null {
+    const notas = this.correcoesDiscursiva
+      .filter(correcao => correcao.notaObtida != null)
+      .map(correcao => Number(correcao.notaObtida))
+      .filter(nota => Number.isFinite(nota));
+    return notas.length ? notas.reduce((total, nota) => total + nota, 0) / notas.length : null;
+  }
+
+  abrirModalNovaDiscursiva(): void {
+    if (
+      this.validateForm.get('planejamento')?.value
+      && !this.validateForm.get('planejamentoMateria')?.value
+    ) {
+      this.message.warning('Selecione a matéria antes de cadastrar a discursiva.');
+      return;
+    }
+    const editandoAvulsa = Number(this.validateForm.get('questaoDiscursiva')?.value)
+      === this.discursivaAvulsaId;
+    this.novaDiscursivaForm.reset({
+      tipo: editandoAvulsa
+        ? this.validateForm.get('tipoDiscursiva')?.value ?? 'REDACAO'
+        : 'REDACAO',
+      tema: editandoAvulsa ? this.validateForm.get('temaDiscursiva')?.value ?? '' : '',
+      enunciado: '',
+      notaMaxima: editandoAvulsa
+        ? this.validateForm.get('notaMaximaDiscursiva')?.value ?? null
+        : null,
+    });
+    this.modalNovaDiscursivaAberto = true;
+  }
+
+  fecharModalNovaDiscursiva(): void {
+    if (this.salvandoNovaDiscursiva) return;
+    this.modalNovaDiscursivaAberto = false;
+  }
+
+  salvarNovaDiscursiva(): void {
+    if (this.novaDiscursivaForm.invalid) {
+      this.novaDiscursivaForm.markAllAsTouched();
+      return;
+    }
+
+    const valor = this.novaDiscursivaForm.getRawValue();
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const planejamentoMateriaId = Number(
+      this.validateForm.get('planejamentoMateria')?.value,
+    );
+    const dados: Omit<QuestaoDiscursivaDTO, 'planejamentoMateriaId'> = {
+      tipo: valor.tipo!,
+      tema: valor.tema!.trim(),
+      enunciado: planejamentoId ? valor.enunciado?.trim() || null : null,
+      notaMaxima: valor.notaMaxima,
+      ordem: null,
+      observacoes: null,
+    };
+
+    if (planejamentoId) {
+      if (!planejamentoMateriaId) {
+        this.message.warning('Selecione a matéria antes de cadastrar a discursiva.');
+        return;
+      }
+      this.salvandoNovaDiscursiva = true;
+      this.planejamentoService
+        .criarDiscursiva(planejamentoId, { ...dados, planejamentoMateriaId })
+        .pipe(finalize(() => {
+          this.salvandoNovaDiscursiva = false;
+          this.cdr.detectChanges();
+        }))
+        .subscribe({
+          next: discursiva => {
+            this.listaDiscursivasPlanejamento = [
+              ...this.listaDiscursivasPlanejamento.filter(item => item.id !== discursiva.id),
+              discursiva,
+            ];
+            this.modalNovaDiscursivaAberto = false;
+            this.validateForm.patchValue({ questaoDiscursiva: discursiva.id });
+            this.message.success('Discursiva cadastrada e selecionada.');
+          },
+          error: erro => {
+            console.error('Erro ao cadastrar discursiva:', erro);
+            this.message.error('Não foi possível cadastrar a discursiva.');
+          },
+        });
+      return;
+    }
+
+    this.validateForm.patchValue(
+      {
+        questaoDiscursiva: this.discursivaAvulsaId,
+        tipoDiscursiva: dados.tipo,
+        temaDiscursiva: dados.tema,
+        notaMaximaDiscursiva: dados.notaMaxima,
+      },
+      { emitEvent: false },
+    );
+    this.modalNovaDiscursivaAberto = false;
+    this.atualizarModoRegistro();
+  }
+
+  voltarParaSelecaoTipoRegistro(): void {
+    this.modoDiscursiva = false;
+    this.validateForm.patchValue({ tipoRegistro: null });
+  }
+
   submitForm(): void {
     if (this.validateForm.valid) {
       this.salvando = true;
-      const formValue = this.validateForm.value;
+      const formValue = this.validateForm.getRawValue();
+
+      if (this.ehRegistroDiscursivo && !this.notaDiscursivaValida(formValue)) {
+        this.salvando = false;
+        return;
+      }
 
       // Converte os IDs numéricos em objetos com a chave { id: X } para o Jackson/Spring aceitar
-      const payload: Partial<Registro> = {
+      const payloadBruto: any = {
         ...formValue,
         materia: formValue.materia ? ({ id: formValue.materia } as any) : null,
         assunto: formValue.assunto ? ({ id: formValue.assunto } as any) : null,
@@ -421,7 +609,40 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         tempoEstudado: formValue.tempoEstudado
           ? formValue.tempoEstudado.toTimeString().split(' ')[0]
           : null,
+        discursiva: this.ehRegistroDiscursivo
+          ? {
+              questaoDiscursiva: Number(formValue.questaoDiscursiva) > 0
+                ? { id: formValue.questaoDiscursiva }
+                : null,
+              tipo: formValue.tipoDiscursiva,
+              tema: formValue.temaDiscursiva?.trim() || null,
+              notaObtida: null,
+              notaMaxima: formValue.notaMaximaDiscursiva,
+              feedbackCorrecao: null,
+              correcoes: this.correcoesDiscursiva.map((correcao, indice) => ({
+                nomeCorretor: correcao.nomeCorretor.trim(),
+                notaObtida: correcao.notaObtida,
+                notaMaxima: correcao.notaMaxima,
+                feedback: correcao.feedback?.trim() || null,
+                ordem: indice + 1,
+              })),
+            }
+          : null,
       };
+      [
+        'questaoDiscursiva',
+        'tipoDiscursiva',
+        'temaDiscursiva',
+        'notaObtidaDiscursiva',
+        'notaMaximaDiscursiva',
+        'feedbackCorrecao',
+      ].forEach(campo => delete payloadBruto[campo]);
+      const payload = payloadBruto as Partial<Registro>;
+
+      if (this.ehRegistroDiscursivo) {
+        this.salvarRegistro(payload);
+        return;
+      }
 
       if (formValue.planejamento && formValue.planejamentoMateria && formValue.planejamentoGrupoAssuntoItem) {
         this.planejamentoService
@@ -643,7 +864,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           questoesFeitas: 0,
           questoesAcertadas: 0,
           concluido: false,
+          tipoDiscursiva: null,
         });
+        this.modoDiscursiva = false;
+        this.listaDiscursivasPlanejamento = [];
         this.questoes = [];
         this.questoesAbaAberta = false;
         this.carregarDadosIniciais();
@@ -754,19 +978,156 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     });
   }
 
+  private escutarMudancaDeTipoRegistro(): void {
+    this.validateForm.get('tipoRegistro')?.valueChanges.subscribe(() => {
+      this.atualizarModoRegistro();
+    });
+  }
+
+  private atualizarModoRegistro(): void {
+    const tipoId = Number(this.validateForm.get('tipoRegistro')?.value);
+    const tipo = this.listaTiposRegistro.find(item => item.id === tipoId);
+    if (tipo) {
+      this.modoDiscursiva = tipo.codigo === 'DISCURSIVA'
+        || tipo.nome.localeCompare('Discursiva', 'pt-BR', { sensitivity: 'base' }) === 0;
+    }
+
+    const materia = this.validateForm.get('materia');
+    const assunto = this.validateForm.get('assunto');
+    const planejamentoMateria = this.validateForm.get('planejamentoMateria');
+    const itemPlanejamento = this.validateForm.get('planejamentoGrupoAssuntoItem');
+    const tipoDiscursiva = this.validateForm.get('tipoDiscursiva');
+    const temaDiscursiva = this.validateForm.get('temaDiscursiva');
+    const questaoDiscursiva = this.validateForm.get('questaoDiscursiva');
+    const questaoDiscursivaId = Number(questaoDiscursiva?.value);
+    const temQuestaoPlanejada = questaoDiscursivaId > 0;
+    const possuiPlanejamento = !!this.validateForm.get('planejamento')?.value;
+
+    if (this.modoDiscursiva) {
+      materia?.clearValidators();
+      assunto?.clearValidators();
+      planejamentoMateria?.setValidators(possuiPlanejamento ? Validators.required : null);
+      itemPlanejamento?.clearValidators();
+      questaoDiscursiva?.setValidators(Validators.required);
+      if (temQuestaoPlanejada) {
+        tipoDiscursiva?.clearValidators();
+        temaDiscursiva?.clearValidators();
+      } else {
+        tipoDiscursiva?.setValidators(Validators.required);
+        temaDiscursiva?.setValidators([Validators.required, Validators.maxLength(200)]);
+      }
+      this.validateForm.patchValue(
+        {
+          planejamentoMateria: temQuestaoPlanejada
+            ? this.discursivaPlanejadaSelecionada?.planejamentoMateria.id ?? null
+            : planejamentoMateria?.value ?? null,
+          planejamentoGrupoAssuntoItem: null,
+        },
+        { emitEvent: false },
+      );
+      this.listaMateriais = this.bibliotecaMateriais;
+      const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+      if (planejamentoId) {
+        if (!this.listaMateriasPlanejadas.length) {
+          this.carregarMateriasDoPlanejamento(planejamentoId);
+        }
+        if (!this.listaDiscursivasPlanejamento.length && !this.carregandoDiscursivasPlanejamento) {
+          this.carregarDiscursivasPlanejamento(planejamentoId);
+        }
+      }
+    } else {
+      materia?.setValidators(Validators.required);
+      assunto?.setValidators(Validators.required);
+      questaoDiscursiva?.clearValidators();
+      tipoDiscursiva?.clearValidators();
+      temaDiscursiva?.clearValidators();
+      this.validateForm.patchValue(
+        {
+          questaoDiscursiva: null,
+          tipoDiscursiva: null,
+          temaDiscursiva: null,
+          notaObtidaDiscursiva: null,
+          notaMaximaDiscursiva: null,
+          feedbackCorrecao: null,
+        },
+        { emitEvent: false },
+      );
+      this.listaDiscursivasPlanejamento = [];
+      this.correcoesDiscursiva = [];
+      this.atualizarValidadoresPlanejamentoComum();
+      const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+      if (planejamentoId && !this.listaMateriasPlanejadas.length) {
+        this.listaMateriais = [];
+        this.carregarMateriasDoPlanejamento(planejamentoId);
+      }
+    }
+
+    [
+      materia,
+      assunto,
+      planejamentoMateria,
+      itemPlanejamento,
+      questaoDiscursiva,
+      tipoDiscursiva,
+      temaDiscursiva,
+    ]
+      .forEach(campo => campo?.updateValueAndValidity({ emitEvent: false }));
+    this.cdr.detectChanges();
+  }
+
+  private atualizarValidadoresPlanejamentoComum(): void {
+    const possuiPlanejamento = !!this.validateForm.get('planejamento')?.value;
+    const planejamentoMateria = this.validateForm.get('planejamentoMateria');
+    const item = this.validateForm.get('planejamentoGrupoAssuntoItem');
+    if (possuiPlanejamento && !this.modoDiscursiva) {
+      planejamentoMateria?.setValidators(Validators.required);
+      item?.setValidators(Validators.required);
+    } else {
+      planejamentoMateria?.clearValidators();
+      item?.clearValidators();
+    }
+    planejamentoMateria?.updateValueAndValidity({ emitEvent: false });
+    item?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private escutarMudancaDeQuestaoDiscursiva(): void {
+    this.validateForm.get('questaoDiscursiva')?.valueChanges.subscribe((questaoId: number | null) => {
+      if (Number(questaoId) === this.discursivaAvulsaId) {
+        this.atualizarModoRegistro();
+        return;
+      }
+      const questao = this.listaDiscursivasPlanejamento.find(item => item.id === questaoId);
+      if (questao) {
+        this.validateForm.patchValue(
+          {
+            tipoDiscursiva: questao.tipo,
+            temaDiscursiva: questao.tema,
+            planejamentoMateria: questao.planejamentoMateria.id,
+            materia: questao.planejamentoMateria.materia.id ?? null,
+            assunto: null,
+            notaMaximaDiscursiva: questao.notaMaxima ?? null,
+          },
+          { emitEvent: false },
+        );
+      } else {
+        this.validateForm.patchValue(
+          {
+            tipoDiscursiva: null,
+            temaDiscursiva: null,
+            notaMaximaDiscursiva: null,
+          },
+          { emitEvent: false },
+        );
+      }
+      this.atualizarModoRegistro();
+    });
+  }
+
   private escutarMudancaDePlanejamento(): void {
     this.validateForm.get('planejamento')?.valueChanges.subscribe((planejamentoId: number | null) => {
       const campoPlanejamentoMateria = this.validateForm.get('planejamentoMateria');
       const campoItem = this.validateForm.get('planejamentoGrupoAssuntoItem');
-      if (planejamentoId) {
-        campoPlanejamentoMateria?.setValidators(Validators.required);
-        campoItem?.setValidators(Validators.required);
-      } else {
-        campoPlanejamentoMateria?.clearValidators();
-        campoItem?.clearValidators();
-      }
-      campoPlanejamentoMateria?.updateValueAndValidity({ emitEvent: false });
-      campoItem?.updateValueAndValidity({ emitEvent: false });
+      this.atualizarValidadoresPlanejamentoComum();
       this.validateForm.patchValue(
         {
           planejamentoMateria: null,
@@ -774,33 +1135,117 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           materia: null,
           assunto: null,
           material: null,
+          questaoDiscursiva: null,
+          tipoDiscursiva: null,
+          temaDiscursiva: null,
+          notaMaximaDiscursiva: null,
         },
         { emitEvent: false },
       );
       this.listaMateriasPlanejadas = [];
       this.listaAssuntosPlanejamento = [];
       this.listaAssuntos = [];
-      this.listaMateriais = planejamentoId ? [] : this.bibliotecaMateriais;
+      this.listaDiscursivasPlanejamento = [];
+      this.listaMateriais = planejamentoId && !this.ehRegistroDiscursivo
+        ? []
+        : this.bibliotecaMateriais;
+      this.atualizarModoRegistro();
       if (!planejamentoId) {
         this.cdr.detectChanges();
         return;
       }
 
-      this.planejamentoService.listarMaterias(planejamentoId).subscribe({
-        next: (materiasDoPlanejamento) => {
-          this.listaMateriasPlanejadas = materiasDoPlanejamento;
+      if (this.ehRegistroDiscursivo) {
+        this.cdr.detectChanges();
+        return;
+      }
+    });
+  }
+
+  private carregarDiscursivasPlanejamento(planejamentoId: number): void {
+    this.carregandoDiscursivasPlanejamento = true;
+    this.planejamentoService
+      .listarDiscursivas(planejamentoId)
+      .pipe(finalize(() => {
+        this.carregandoDiscursivasPlanejamento = false;
+        this.cdr.detectChanges();
+      }))
+      .subscribe({
+        next: discursivas => {
+          this.listaDiscursivasPlanejamento = discursivas;
           this.cdr.detectChanges();
         },
-        error: (err) => {
-          console.error('Erro ao carregar matérias do planejamento:', err);
+        error: erro => {
+          console.error('Erro ao carregar discursivas do planejamento:', erro);
+          this.message.error('Não foi possível carregar as discursivas do planejamento.');
         },
       });
-    });
+  }
+
+  private carregarMateriasDoPlanejamento(planejamentoId: number): void {
+    if (this.carregandoMateriasPlanejadas) return;
+    this.carregandoMateriasPlanejadas = true;
+    this.planejamentoService
+      .listarMaterias(planejamentoId)
+      .pipe(finalize(() => {
+        this.carregandoMateriasPlanejadas = false;
+        this.cdr.detectChanges();
+      }))
+      .subscribe({
+        next: materias => {
+          this.listaMateriasPlanejadas = materias;
+          this.cdr.detectChanges();
+        },
+        error: erro => console.error('Erro ao carregar matérias do planejamento:', erro),
+      });
+  }
+
+  private notaDiscursivaValida(formValue: any): boolean {
+    const notasMaximas = new Set<number>();
+    for (const correcao of this.correcoesDiscursiva) {
+      const obtida = Number(correcao.notaObtida);
+      const maxima = Number(correcao.notaMaxima);
+      if (!correcao.nomeCorretor?.trim() || correcao.nomeCorretor.trim().length > 150) {
+        this.message.warning('Informe o nome de quem realizou cada correção.');
+        return false;
+      }
+      if (correcao.notaObtida == null || correcao.notaMaxima == null) {
+        this.message.warning('Informe a nota obtida e a nota máxima de cada correção.');
+        return false;
+      }
+      if (obtida < 0 || maxima <= 0 || obtida > maxima) {
+        this.message.warning('Confira as notas: a obtida deve estar entre zero e a nota máxima.');
+        return false;
+      }
+      notasMaximas.add(maxima);
+    }
+    if (notasMaximas.size > 1) {
+      this.message.warning('Todas as correções devem usar a mesma nota máxima para calcular a média.');
+      return false;
+    }
+    return true;
   }
 
   private escutarMudancaDePlanejamentoMateria(): void {
     this.validateForm.get('planejamentoMateria')?.valueChanges.subscribe((planejamentoMateriaId: number | null) => {
       const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+      if (this.ehRegistroDiscursivo) {
+        const materiaPlanejada = this.listaMateriasPlanejadas.find(
+          item => item.id === planejamentoMateriaId,
+        );
+        this.validateForm.patchValue(
+          {
+            materia: materiaPlanejada?.materia.id ?? null,
+            questaoDiscursiva: null,
+            tipoDiscursiva: null,
+            temaDiscursiva: null,
+            notaMaximaDiscursiva: null,
+          },
+          { emitEvent: false },
+        );
+        this.atualizarModoRegistro();
+        return;
+      }
       this.validateForm.patchValue(
         { planejamentoGrupoAssuntoItem: null, assunto: null, material: null },
         { emitEvent: false },
@@ -878,11 +1323,37 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const browserState = isPlatformBrowser(this.platformId) ? history.state : {};
     const registro = (navigationState?.['registroParaEditar'] ??
       browserState?.registroParaEditar) as Registro | undefined;
+    const discursivaPlanejada = (navigationState?.['discursivaPlanejada'] ??
+      browserState?.discursivaPlanejada) as QuestaoDiscursiva | undefined;
+
+    if (!registro?.id && discursivaPlanejada?.id && discursivaPlanejada.planejamento?.id) {
+      this.discursivaPlanejadaInicial = discursivaPlanejada;
+      this.modoDiscursiva = true;
+      this.listaDiscursivasPlanejamento = [discursivaPlanejada];
+      this.validateForm.patchValue(
+        {
+          planejamento: discursivaPlanejada.planejamento.id,
+          questaoDiscursiva: discursivaPlanejada.id,
+          tipoDiscursiva: discursivaPlanejada.tipo,
+          temaDiscursiva: discursivaPlanejada.tema,
+          planejamentoMateria: discursivaPlanejada.planejamentoMateria.id,
+          materia: discursivaPlanejada.planejamentoMateria.materia.id ?? null,
+          assunto: null,
+          notaMaximaDiscursiva: discursivaPlanejada.notaMaxima ?? null,
+        },
+        { emitEvent: false },
+      );
+      this.selecionarTipoRegistroDiscursiva();
+      this.atualizarModoRegistro();
+      this.carregarDiscursivasPlanejamento(discursivaPlanejada.planejamento.id);
+      return;
+    }
 
     if (!registro?.id) return;
 
     this.modoEdicao = true;
     this.registroEditandoId = registro.id;
+    this.modoDiscursiva = !!registro.discursiva;
 
     this.validateForm.patchValue(
       {
@@ -899,9 +1370,34 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         horarioInicio: this.horaParaFormulario(registro.horarioInicio),
         tempoEstudado: this.horaParaFormulario(registro.tempoEstudado),
         observacoes: registro.observacoes ?? null,
+        questaoDiscursiva: registro.discursiva?.questaoDiscursiva?.id
+          ?? (registro.discursiva ? this.discursivaAvulsaId : null),
+        tipoDiscursiva: registro.discursiva?.tipo ?? null,
+        temaDiscursiva: registro.discursiva?.tema ?? null,
+        notaObtidaDiscursiva: registro.discursiva?.notaObtida ?? null,
+        notaMaximaDiscursiva: registro.discursiva?.notaMaxima ?? null,
+        feedbackCorrecao: registro.discursiva?.feedbackCorrecao ?? null,
       },
       { emitEvent: false },
     );
+    this.correcoesDiscursiva = registro.discursiva?.correcoes?.length
+      ? registro.discursiva.correcoes.map((correcao, indice) => ({
+          ...correcao,
+          ordem: indice + 1,
+        }))
+      : registro.discursiva?.notaObtida != null
+        ? [{
+            notaObtida: registro.discursiva.notaObtida,
+            notaMaxima: registro.discursiva.notaMaxima ?? null,
+            nomeCorretor: 'Não informado',
+            feedback: registro.discursiva.feedbackCorrecao ?? null,
+            ordem: 1,
+          }]
+        : [];
+    this.atualizarModoRegistro();
+    if (registro.discursiva && registro.planejamento?.id) {
+      this.carregarDiscursivasPlanejamento(registro.planejamento.id);
+    }
 
     if (
       registro.planejamento?.id &&
@@ -943,6 +1439,16 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         );
         this.cdr.detectChanges();
       });
+    }
+  }
+
+  private selecionarTipoRegistroDiscursiva(): void {
+    const tipo = this.listaTiposRegistro.find(item =>
+      item.codigo === 'DISCURSIVA'
+      || item.nome.localeCompare('Discursiva', 'pt-BR', { sensitivity: 'base' }) === 0,
+    );
+    if (tipo) {
+      this.validateForm.patchValue({ tipoRegistro: tipo.id }, { emitEvent: false });
     }
   }
 

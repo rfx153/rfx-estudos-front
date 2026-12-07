@@ -14,6 +14,7 @@ import { MateriaService } from '../../services/materia.service';
 import { Material, MaterialService } from '../../services/material.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
+import { TipoDiscursiva } from '../../services/planejamento.service';
 
 @Component({
   selector: 'app-visualizar-registros',
@@ -177,9 +178,22 @@ export class VisualizarRegistrosComponent implements OnInit {
   }
 
   abrirDetalhes(registro: Registro): void {
-    this.detalhesTitulo = `${registro.materia?.nome || 'Estudo'} - ${registro.assunto?.nome || 'Detalhes'}`;
+    this.detalhesTitulo = registro.discursiva?.tema
+      ? `Discursiva - ${registro.discursiva.tema}`
+      : `${registro.materia?.nome || 'Estudo'} - ${registro.assunto?.nome || 'Detalhes'}`;
     this.registrosSelecionados = [registro];
     this.detalhesVisiveis = true;
+  }
+
+  rotuloTipoDiscursiva(tipo?: TipoDiscursiva | null): string {
+    if (!tipo) return 'Discursiva';
+    return {
+      REDACAO: 'Redação',
+      ESTUDO_DE_CASO: 'Estudo de caso',
+      QUESTAO_ABERTA: 'Questão aberta',
+      PECA_PRATICA: 'Peça prática',
+      OUTRO: 'Outro',
+    }[tipo];
   }
 
   editarRegistro(registro: Registro): void {

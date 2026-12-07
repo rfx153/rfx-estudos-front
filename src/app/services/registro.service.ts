@@ -7,7 +7,9 @@ import { Material } from './material.service';
 import type {
   Planejamento,
   PlanejamentoGrupoAssuntoItem,
-  PlanejamentoMateria
+  PlanejamentoMateria,
+  QuestaoDiscursiva,
+  TipoDiscursiva,
 } from './planejamento.service';
 import { environment } from '../../environments/environment.development';
 
@@ -22,13 +24,35 @@ export interface Assunto {
 export interface TipoRegistro {
   id: number;
   nome: string;
+  codigo?: string | null;
   ativo?: boolean;
+}
+
+export interface RegistroDiscursiva {
+  id?: number;
+  questaoDiscursiva?: Pick<QuestaoDiscursiva, 'id'> | QuestaoDiscursiva | null;
+  tipo?: TipoDiscursiva | null;
+  tema?: string | null;
+  notaObtida?: number | null;
+  notaMaxima?: number | null;
+  feedbackCorrecao?: string | null;
+  correcoes?: CorrecaoDiscursiva[];
+}
+
+export interface CorrecaoDiscursiva {
+  id?: number;
+  nomeCorretor: string;
+  notaObtida: number | null;
+  notaMaxima: number | null;
+  feedback?: string | null;
+  ordem?: number | null;
 }
 
 export interface Registro {
   id?: number;
-  materia: Materia;
-  assunto: Assunto;
+  materia?: Materia | null;
+  assunto?: Assunto | null;
+  discursiva?: RegistroDiscursiva | null;
   tipoRegistro?: TipoRegistro;
   concluido?: boolean;
   planejamentoEtapa?: { id?: number };

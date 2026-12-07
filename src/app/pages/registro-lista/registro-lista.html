@@ -66,7 +66,17 @@
         </button>
       </ng-template>
 
-      <div nz-row [nzGutter]="24">
+      <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo">
+        <div nz-col [nzSpan]="6">
+          <nz-form-item>
+            <nz-form-label nzRequired>Tipo do registro</nz-form-label>
+            <nz-form-control nzErrorTip="Selecione o tipo do registro">
+              <nz-select formControlName="tipoRegistro" nzPlaceHolder="Ex: Assunto, Questões, Discursiva...">
+                <nz-option *ngFor="let t of listaTiposRegistro" [nzLabel]="t.nome" [nzValue]="t.id"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
         <div nz-col [nzSpan]="6">
           <nz-form-item>
             <nz-form-label>Planejamento</nz-form-label>
@@ -169,7 +179,157 @@
         </div>
       </div>
 
-      <div class="recent-activities-action" *ngIf="validateForm.get('materia')?.value">
+      <section class="discursive-register-fields" *ngIf="ehRegistroDiscursivo">
+        <div class="discursive-mode-heading">
+          <div>
+            <strong>Registro de discursiva</strong>
+            <small>Selecione uma discursiva planejada ou cadastre outra.</small>
+          </div>
+          <button nz-button nzType="link" type="button" (click)="voltarParaSelecaoTipoRegistro()">
+            Trocar tipo de registro
+          </button>
+        </div>
+        <div nz-row [nzGutter]="24">
+          <div nz-col [nzSpan]="6">
+            <nz-form-item>
+              <nz-form-label>Planejamento</nz-form-label>
+              <nz-form-control>
+                <nz-select formControlName="planejamento" nzShowSearch nzAllowClear nzPlaceHolder="Sem planejamento">
+                  <nz-option *ngFor="let planejamento of listaPlanejamentos" [nzLabel]="planejamento.nome" [nzValue]="planejamento.id"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="6">
+            <nz-form-item>
+              <nz-form-label [nzRequired]="!!validateForm.get('planejamento')?.value">Matéria</nz-form-label>
+              <nz-form-control nzErrorTip="Selecione a matéria do planejamento">
+                <nz-select
+                  *ngIf="validateForm.get('planejamento')?.value; else materiaDiscursivaAvulsa"
+                  formControlName="planejamentoMateria"
+                  nzShowSearch
+                  nzPlaceHolder="Selecione a matéria">
+                  <nz-option
+                    *ngFor="let item of listaMateriasPlanejadas"
+                    [nzValue]="item.id"
+                    [nzLabel]="rotuloMateriaPlanejada(item)">
+                  </nz-option>
+                </nz-select>
+                <ng-template #materiaDiscursivaAvulsa>
+                  <nz-select formControlName="materia" nzShowSearch nzAllowClear nzPlaceHolder="Nenhuma">
+                    <nz-option *ngFor="let materia of listaMaterias" [nzLabel]="materia.nome" [nzValue]="materia.id"></nz-option>
+                  </nz-select>
+                </ng-template>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="12">
+            <nz-form-item>
+              <nz-form-label nzRequired>Discursiva</nz-form-label>
+              <nz-form-control nzErrorTip="Selecione ou cadastre uma discursiva">
+                <nz-select
+                  formControlName="questaoDiscursiva"
+                  nzShowSearch
+                  nzAllowClear
+                  [nzLoading]="carregandoDiscursivasPlanejamento"
+                  [nzDisabled]="!!validateForm.get('planejamento')?.value && !validateForm.get('planejamentoMateria')?.value"
+                  nzPlaceHolder="Selecione uma discursiva">
+                  <nz-option
+                    *ngIf="validateForm.get('questaoDiscursiva')?.value === discursivaAvulsaId"
+                    [nzValue]="discursivaAvulsaId"
+                    [nzLabel]="validateForm.get('temaDiscursiva')?.value || 'Discursiva avulsa'">
+                  </nz-option>
+                  <nz-option
+                    *ngFor="let discursiva of discursivasDaMateriaSelecionada"
+                    [nzValue]="discursiva.id"
+                    [nzLabel]="discursiva.tema">
+                  </nz-option>
+                </nz-select>
+                <button class="create-discursive-button" nz-button nzType="link" type="button" (click)="abrirModalNovaDiscursiva()">
+                  <i nz-icon nzType="plus"></i> Cadastrar outra discursiva
+                </button>
+                <small *ngIf="discursivaPlanejadaSelecionada as planejada">
+                  {{ planejada.notaMaxima != null ? 'Valor: ' + planejada.notaMaxima + ' pontos' : 'Sem nota máxima definida' }}
+                </small>
+                <small *ngIf="discursivaPlanejadaSelecionada?.enunciado as enunciado">
+                  {{ enunciado }}
+                </small>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+        </div>
+
+        <div class="discursive-corrections-heading">
+          <div>
+            <strong>Correções</strong>
+            <small>
+              Registre uma ou várias. A nota exibida no planejamento será a média.
+            </small>
+          </div>
+          <button nz-button type="button" (click)="adicionarCorrecaoDiscursiva()">
+            <i nz-icon nzType="plus"></i> Adicionar correção
+          </button>
+        </div>
+        <div class="discursive-corrections" *ngIf="correcoesDiscursiva.length">
+          <article
+            class="discursive-correction"
+            *ngFor="let correcao of correcoesDiscursiva; let indice = index"
+          >
+            <header>
+              <strong>Correção {{ indice + 1 }}</strong>
+              <button nz-button nzType="link" nzDanger type="button" (click)="removerCorrecaoDiscursiva(indice)">
+                Remover
+              </button>
+            </header>
+            <div class="discursive-correction-grid">
+              <label>
+                Nome do corretor
+                <input
+                  nz-input
+                  maxlength="150"
+                  [(ngModel)]="correcao.nomeCorretor"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+              </label>
+              <label>
+                Nota obtida
+                <nz-input-number
+                  [(ngModel)]="correcao.notaObtida"
+                  [ngModelOptions]="{ standalone: true }"
+                  [nzMin]="0"
+                  [nzStep]="0.1"
+                ></nz-input-number>
+              </label>
+              <label>
+                Nota máxima
+                <nz-input-number
+                  [(ngModel)]="correcao.notaMaxima"
+                  [ngModelOptions]="{ standalone: true }"
+                  [nzMin]="0.01"
+                  [nzStep]="0.1"
+                ></nz-input-number>
+              </label>
+              <label class="correction-feedback">
+                Feedback
+                <textarea
+                  nz-input
+                  [(ngModel)]="correcao.feedback"
+                  [ngModelOptions]="{ standalone: true }"
+                  rows="2"
+                ></textarea>
+              </label>
+            </div>
+          </article>
+        </div>
+        <p class="corrections-average" *ngIf="mediaCorrecoesDiscursiva() != null">
+          Média atual: <strong>{{ mediaCorrecoesDiscursiva() | number: '1.0-2' }}</strong>
+        </p>
+      </section>
+
+      <div class="recent-activities-action" *ngIf="!ehRegistroDiscursivo && validateForm.get('materia')?.value">
         <button
           nz-button
           nzType="default"
@@ -198,16 +358,6 @@
         </div>
         <div nz-col [nzSpan]="6">
           <nz-form-item>
-            <nz-form-label nzRequired>Tipo do Registro</nz-form-label>
-            <nz-form-control nzErrorTip="Selecione o tipo do registro">
-              <nz-select formControlName="tipoRegistro" nzPlaceHolder="Ex: Assunto, Questões...">
-                <nz-option *ngFor="let t of listaTiposRegistro" [nzLabel]="t.nome" [nzValue]="t.id"></nz-option>
-              </nz-select>
-            </nz-form-control>
-          </nz-form-item>
-        </div>
-        <div nz-col [nzSpan]="6">
-          <nz-form-item>
             <nz-form-label>Conclusão</nz-form-label>
             <nz-form-control>
               <label><input type="checkbox" formControlName="concluido" /> Sessão concluída</label>
@@ -232,7 +382,7 @@
         </div>
       </div>
 
-      <div nz-row [nzGutter]="24">
+      <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo">
         <div nz-col [nzSpan]="8">
           <nz-form-item>
             <nz-form-label>Questões Feitas</nz-form-label>
@@ -279,6 +429,60 @@
       </div>
     </form>
   </nz-card>
+
+<nz-modal
+  [(nzVisible)]="modalNovaDiscursivaAberto"
+  nzTitle="Cadastrar outra discursiva"
+  [nzFooter]="null"
+  [nzWidth]="560"
+  (nzOnCancel)="fecharModalNovaDiscursiva()">
+  <ng-container *nzModalContent>
+    <p *ngIf="validateForm.get('planejamento')?.value">
+      A discursiva será adicionada à matéria selecionada no planejamento.
+    </p>
+    <p *ngIf="!validateForm.get('planejamento')?.value">
+      A discursiva será usada somente neste registro.
+    </p>
+    <form nz-form nzLayout="vertical" [formGroup]="novaDiscursivaForm" (ngSubmit)="salvarNovaDiscursiva()">
+      <nz-form-item>
+        <nz-form-label nzRequired>Tipo</nz-form-label>
+        <nz-form-control nzErrorTip="Selecione o tipo da discursiva">
+          <nz-select formControlName="tipo">
+            <nz-option nzValue="REDACAO" nzLabel="Redação"></nz-option>
+            <nz-option nzValue="ESTUDO_DE_CASO" nzLabel="Estudo de caso"></nz-option>
+            <nz-option nzValue="QUESTAO_ABERTA" nzLabel="Questão aberta"></nz-option>
+            <nz-option nzValue="PECA_PRATICA" nzLabel="Peça prática"></nz-option>
+            <nz-option nzValue="OUTRO" nzLabel="Outro"></nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzRequired>Tema</nz-form-label>
+        <nz-form-control nzErrorTip="Informe um tema de até 200 caracteres">
+          <input nz-input formControlName="tema" maxlength="200" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item *ngIf="validateForm.get('planejamento')?.value">
+        <nz-form-label>Enunciado</nz-form-label>
+        <nz-form-control>
+          <textarea nz-input formControlName="enunciado" rows="4"></textarea>
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label>Nota máxima</nz-form-label>
+        <nz-form-control>
+          <nz-input-number formControlName="notaMaxima" [nzMin]="0.01" [nzStep]="0.1" style="width: 100%"></nz-input-number>
+        </nz-form-control>
+      </nz-form-item>
+      <div class="form-actions">
+        <button nz-button type="button" (click)="fecharModalNovaDiscursiva()">Cancelar</button>
+        <button nz-button nzType="primary" [nzLoading]="salvandoNovaDiscursiva">
+          Cadastrar e selecionar
+        </button>
+      </div>
+    </form>
+  </ng-container>
+</nz-modal>
 
 <nz-modal
   [(nzVisible)]="questoesAbaAberta"
