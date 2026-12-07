@@ -15,7 +15,6 @@ import {
   PlanejamentoEstrutura,
   PlanejamentoMateria,
   PlanejamentoMateriaDTO,
-  PlanejamentoReordenacaoDTO,
   PlanejamentoGrupoMateria,
   PlanejamentoGrupoMateriaDTO,
   PlanejamentoGrupoAssunto,
@@ -33,14 +32,10 @@ import {
   TipoDiscursiva,
 } from '../../services/planejamento.service';
 import { PlanejamentoMateriaisModalComponent } from '../../shared/planejamento-materiais-modal/planejamento-materiais-modal';
-
-interface ItemPrincipalPlanejamento {
-  tipo: 'grupoMateria' | 'materia';
-  id: number;
-  ordem?: number | null;
-  grupo?: PlanejamentoGrupoMateria;
-  materia?: PlanejamentoMateria;
-}
+import { PlanejamentoEtapasModaisComponent } from './planejamento-etapas-modais';
+import { PlanejamentoDadosFormComponent } from './planejamento-dados-form';
+import { PlanejamentoDetalheOrdenacao } from './planejamento-detalhe-ordenacao';
+import { PlanejamentoCadastroModaisComponent } from './planejamento-cadastro-modais';
 
 type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
 
@@ -55,9 +50,13 @@ type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
     NzInputModule,
     NzSelectModule,
     PlanejamentoMateriaisModalComponent,
+    PlanejamentoEtapasModaisComponent,
+    PlanejamentoDadosFormComponent,
+    PlanejamentoCadastroModaisComponent,
   ],
   templateUrl: './planejamento-detalhe.html',
   styleUrl: './planejamento-detalhe.css',
+  providers: [PlanejamentoDetalheOrdenacao],
 })
 export class PlanejamentoDetalheComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
@@ -68,6 +67,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
   private readonly registroService = inject(RegistroService);
   private readonly message = inject(NzMessageService);
   private readonly cdr = inject(ChangeDetectorRef);
+  readonly ordenacao = inject(PlanejamentoDetalheOrdenacao);
 
   readonly form = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(150)]],
@@ -170,23 +170,9 @@ export class PlanejamentoDetalheComponent implements OnInit {
   assuntoMateriaisNome?: string;
   materiaisPlanejamento: PlanejamentoMaterialVinculo[] = [];
   nomesAssuntosPorGrupo = new Map<number, string>();
-  salvandoOrdem = false;
   private estrutura?: PlanejamentoEstrutura;
-  private arraste?: {
-    tipo: 'principal' | 'grupoMateria' | 'materia' | 'grupo' | 'item';
-    id: number;
-    contexto: number;
-    chave?: string;
-  };
-  private grupoMateriasPendente?: PlanejamentoGrupoMateria[];
-  private readonly materiasPendentes = new Map<number, PlanejamentoMateria[]>();
-  private readonly gruposPendentes = new Map<number, PlanejamentoGrupoAssunto[]>();
-  private readonly itensPendentes = new Map<
-    number,
-    { planejamentoMateriaId: number; itens: PlanejamentoGrupoAssuntoItem[] }
-  >();
-
   ngOnInit(): void {
+    this.ordenacao.conectar(this);
     const parametroId = this.route.snapshot.paramMap.get('id');
     if (!parametroId) return;
 
@@ -435,232 +421,6 @@ export class PlanejamentoDetalheComponent implements OnInit {
     return this.discursivas.filter(
       discursiva => discursiva.planejamentoMateria?.id === materia.id,
     );
-  }
-
-  get ordemPendente(): boolean {
-    return !!(
-      this.grupoMateriasPendente ||
-      this.materiasPendentes.size ||
-      this.gruposPendentes.size ||
-      this.itensPendentes.size
-    );
-  }
-
-  itensPrincipais(): ItemPrincipalPlanejamento[] {
-    return [
-      ...this.gruposMaterias
-        .filter((grupo): grupo is PlanejamentoGrupoMateria & { id: number } => !!grupo.id)
-        .map((grupo) => ({
-          tipo: 'grupoMateria' as const,
-          id: grupo.id,
-          ordem: grupo.ordem,
-          grupo,
-        })),
-      ...this.materiasSemGrupo()
-        .filter((materia): materia is PlanejamentoMateria & { id: number } => !!materia.id)
-        .map((materia) => ({
-          tipo: 'materia' as const,
-          id: materia.id,
-          ordem: materia.ordem,
-          materia,
-        })),
-    ].sort((a, b) => (a.ordem ?? Number.MAX_SAFE_INTEGER) - (b.ordem ?? Number.MAX_SAFE_INTEGER));
-  }
-
-  trackByItemPrincipal(_indice: number, item: ItemPrincipalPlanejamento): string {
-    return `${item.tipo}:${item.id}`;
-  }
-
-  podeMoverPrincipal(
-    tipo: 'grupoMateria' | 'materia',
-    id: number,
-    direcao: -1 | 1,
-  ): boolean {
-    const itens = this.itensPrincipais();
-    const indice = itens.findIndex((item) => item.tipo === tipo && item.id === id);
-    return indice >= 0 && indice + direcao >= 0 && indice + direcao < itens.length;
-  }
-
-  moverPrincipal(
-    tipo: 'grupoMateria' | 'materia',
-    id: number,
-    direcao: -1 | 1,
-  ): void {
-    const itens = this.itensPrincipais();
-    const origem = itens.findIndex((item) => item.tipo === tipo && item.id === id);
-    const destino = origem + direcao;
-    if (origem < 0 || destino < 0 || destino >= itens.length) return;
-
-    this.reordenarItensPrincipais(itens, origem, destino);
-  }
-
-  iniciarArrastePrincipal(
-    evento: DragEvent,
-    tipo: 'grupoMateria' | 'materia',
-    id: number,
-  ): void {
-    if (this.salvandoOrdem) {
-      evento.preventDefault();
-      return;
-    }
-
-    const chave = `${tipo}:${id}`;
-    this.arraste = { tipo: 'principal', id, contexto: this.id ?? 0, chave };
-    if (evento.dataTransfer) {
-      evento.dataTransfer.effectAllowed = 'move';
-      evento.dataTransfer.setData('text/plain', chave);
-    }
-  }
-
-  permitirSoltarPrincipal(evento: DragEvent): void {
-    if (this.arraste?.tipo !== 'principal' || this.arraste.contexto !== (this.id ?? 0)) return;
-    evento.preventDefault();
-    if (evento.dataTransfer) evento.dataTransfer.dropEffect = 'move';
-  }
-
-  soltarPrincipal(
-    evento: DragEvent,
-    tipoDestino: 'grupoMateria' | 'materia',
-    destinoId: number,
-  ): void {
-    evento.preventDefault();
-    if (this.arraste?.tipo !== 'principal') return;
-
-    const origemChave = this.arraste.chave;
-    const destinoChave = `${tipoDestino}:${destinoId}`;
-    this.arraste = undefined;
-    if (!origemChave || origemChave === destinoChave) return;
-
-    const itens = this.itensPrincipais();
-    const origem = itens.findIndex((item) => `${item.tipo}:${item.id}` === origemChave);
-    const destino = itens.findIndex((item) => `${item.tipo}:${item.id}` === destinoChave);
-    if (origem < 0 || destino < 0) return;
-
-    this.reordenarItensPrincipais(itens, origem, destino);
-  }
-
-  private reordenarItensPrincipais(
-    itens: ItemPrincipalPlanejamento[],
-    origem: number,
-    destino: number,
-  ): void {
-    const [movido] = itens.splice(origem, 1);
-    itens.splice(destino, 0, movido);
-    itens.forEach((item, indice) => {
-      const ordem = indice + 1;
-      if (item.grupo) item.grupo.ordem = ordem;
-      if (item.materia) item.materia.ordem = ordem;
-    });
-
-    this.gruposMaterias = [...this.gruposMaterias].sort(
-      (a, b) => (a.ordem ?? Number.MAX_SAFE_INTEGER) - (b.ordem ?? Number.MAX_SAFE_INTEGER),
-    );
-    const materiasSemGrupo = this.materiasSemGrupo().sort(
-      (a, b) => (a.ordem ?? Number.MAX_SAFE_INTEGER) - (b.ordem ?? Number.MAX_SAFE_INTEGER),
-    );
-    this.grupoMateriasPendente = this.gruposMaterias;
-    this.materiasPendentes.set(0, materiasSemGrupo);
-    this.cdr.detectChanges();
-  }
-
-  iniciarArraste(
-    evento: DragEvent,
-    tipo: 'grupoMateria' | 'materia' | 'grupo' | 'item',
-    id: number,
-    contexto: number,
-  ): void {
-    if (this.salvandoOrdem) {
-      evento.preventDefault();
-      return;
-    }
-
-    this.arraste = { tipo, id, contexto };
-    if (evento.dataTransfer) {
-      evento.dataTransfer.effectAllowed = 'move';
-      evento.dataTransfer.setData('text/plain', `${tipo}:${id}`);
-    }
-  }
-
-  permitirSoltar(
-    evento: DragEvent,
-    tipo: 'grupoMateria' | 'materia' | 'grupo' | 'item',
-    contexto: number,
-  ): void {
-    if (this.arraste?.tipo !== tipo || this.arraste.contexto !== contexto) return;
-    evento.preventDefault();
-    if (evento.dataTransfer) evento.dataTransfer.dropEffect = 'move';
-  }
-
-  finalizarArraste(): void {
-    this.arraste = undefined;
-  }
-
-  soltarGrupoMateria(evento: DragEvent, destino: PlanejamentoGrupoMateria): void {
-    if (!this.podeSoltar(evento, 'grupoMateria', this.id ?? 0, destino.id)) return;
-
-    const ordenada = this.mover(this.gruposMaterias, this.arraste!.id, destino.id!);
-    this.arraste = undefined;
-    if (!ordenada) return;
-
-    this.gruposMaterias = this.definirOrdens(ordenada);
-    this.grupoMateriasPendente = this.gruposMaterias;
-  }
-
-  soltarMateria(evento: DragEvent, destino: PlanejamentoMateria): void {
-    const contexto = destino.planejamentoGrupoMateria?.id ?? 0;
-    if (!this.podeSoltar(evento, 'materia', contexto, destino.id)) return;
-
-    const lista = contexto
-      ? this.materiasPlanejadas.filter(
-          (item) => item.planejamentoGrupoMateria?.id === contexto,
-        )
-      : this.materiasSemGrupo();
-    const ordenada = this.mover(lista, this.arraste!.id, destino.id!);
-    this.arraste = undefined;
-    if (!ordenada) return;
-
-    const anterior = this.materiasPlanejadas;
-    const comOrdem = this.definirOrdens(ordenada);
-    let indice = 0;
-    this.materiasPlanejadas = anterior.map((item) =>
-      (item.planejamentoGrupoMateria?.id ?? 0) === contexto ? comOrdem[indice++] : item,
-    );
-    this.materiasPendentes.set(contexto, comOrdem);
-  }
-
-  soltarGrupo(evento: DragEvent, destino: PlanejamentoGrupoAssunto): void {
-    if (
-      !this.materiaSelecionada?.id ||
-      !this.podeSoltar(evento, 'grupo', this.materiaSelecionada.id, destino.id)
-    )
-      return;
-
-    const ordenada = this.mover(this.grupos, this.arraste!.id, destino.id!);
-    this.arraste = undefined;
-    if (!ordenada) return;
-
-    this.grupos = this.definirOrdens(ordenada);
-    this.gruposPendentes.set(this.materiaSelecionada.id, this.grupos);
-    this.atualizarOrdemDaEstrutura('grupo', this.grupos);
-  }
-
-  soltarItem(evento: DragEvent, destino: PlanejamentoGrupoAssuntoItem): void {
-    if (
-      !this.grupoSelecionado?.id ||
-      !this.podeSoltar(evento, 'item', this.grupoSelecionado.id, destino.id)
-    )
-      return;
-
-    const ordenada = this.mover(this.itens, this.arraste!.id, destino.id!);
-    this.arraste = undefined;
-    if (!ordenada) return;
-
-    this.itens = this.definirOrdens(ordenada);
-    this.itensPendentes.set(this.grupoSelecionado.id, {
-      planejamentoMateriaId: this.materiaSelecionada!.id!,
-      itens: this.itens,
-    });
-    this.atualizarOrdemDaEstrutura('item', this.itens);
   }
 
   salvarMateria(): void {
@@ -1469,107 +1229,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
       });
   }
 
-  private podeSoltar(
-    evento: DragEvent,
-    tipo: 'grupoMateria' | 'materia' | 'grupo' | 'item',
-    contexto: number,
-    destinoId?: number,
-  ): boolean {
-    evento.preventDefault();
-    return !!(
-      destinoId &&
-      this.arraste?.tipo === tipo &&
-      this.arraste.contexto === contexto &&
-      this.arraste.id !== destinoId
-    );
-  }
-
-  private mover<T extends { id?: number }>(
-    lista: T[],
-    origemId: number,
-    destinoId: number,
-  ): T[] | undefined {
-    const origem = lista.findIndex((item) => item.id === origemId);
-    const destino = lista.findIndex((item) => item.id === destinoId);
-    if (origem < 0 || destino < 0 || origem === destino) return undefined;
-
-    const ordenada = [...lista];
-    const [movida] = ordenada.splice(origem, 1);
-    ordenada.splice(destino, 0, movida);
-    return ordenada;
-  }
-
-  private definirOrdens<T extends { ordem?: number | null }>(lista: T[]): T[] {
-    return lista.map((item, indice) => ({ ...item, ordem: indice + 1 }));
-  }
-
-  private dadosDeReordenacao<T extends { id?: number; ordem?: number | null }>(
-    lista: T[],
-  ): PlanejamentoReordenacaoDTO {
-    return {
-      itens: lista.map((item) => ({ id: item.id!, ordem: item.ordem! })),
-    };
-  }
-
-  salvarOrdem(): void {
-    if (!this.id || !this.ordemPendente || this.salvandoOrdem) return;
-
-    const requisicoes: Observable<void>[] = [];
-    if (this.grupoMateriasPendente) {
-      requisicoes.push(
-        this.service.reordenarGruposMaterias(
-          this.id,
-          this.dadosDeReordenacao(this.grupoMateriasPendente),
-        ),
-      );
-    }
-    this.materiasPendentes.forEach((materias) =>
-      requisicoes.push(
-        this.service.reordenarMaterias(this.id!, this.dadosDeReordenacao(materias)),
-      ),
-    );
-    this.gruposPendentes.forEach((grupos, planejamentoMateriaId) =>
-      requisicoes.push(
-        this.service.reordenarGrupos(
-          this.id!,
-          planejamentoMateriaId,
-          this.dadosDeReordenacao(grupos),
-        ),
-      ),
-    );
-    this.itensPendentes.forEach(({ planejamentoMateriaId, itens }, grupoId) =>
-      requisicoes.push(
-        this.service.reordenarItens(
-          this.id!,
-          planejamentoMateriaId,
-          grupoId,
-          this.dadosDeReordenacao(itens),
-        ),
-      ),
-    );
-
-    this.salvandoOrdem = true;
-    forkJoin(requisicoes)
-      .pipe(finalize(() => {
-        this.salvandoOrdem = false;
-        this.cdr.detectChanges();
-      }))
-      .subscribe({
-        next: () => {
-          this.grupoMateriasPendente = undefined;
-          this.materiasPendentes.clear();
-          this.gruposPendentes.clear();
-          this.itensPendentes.clear();
-          this.message.success('Ordem salva com sucesso.');
-        },
-        error: (erro) => {
-          console.error('Erro ao salvar a ordem do planejamento:', erro);
-          this.message.error('Não foi possível salvar a ordem. Tente novamente.');
-        },
-      });
-  }
-
-  private atualizarOrdemDaEstrutura(
+  atualizarOrdemDaEstrutura(
     tipo: 'grupo' | 'item',
     lista: Array<{ id?: number; ordem?: number | null }>,
   ): void {
@@ -1588,6 +1248,10 @@ export class PlanejamentoDetalheComponent implements OnInit {
             ordens.has(item.id) ? { ...item, ordem: ordens.get(item.id) } : item,
           ),
         };
+  }
+
+  atualizarTela(): void {
+    this.cdr.detectChanges();
   }
 
   private carregar(): void {
@@ -1863,12 +1527,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
     this.service.buscarEstrutura(this.id).subscribe({
       next: (estrutura) => {
         this.estrutura = estrutura;
-        this.gruposPendentes.forEach((grupos) =>
-          this.atualizarOrdemDaEstrutura('grupo', grupos),
-        );
-        this.itensPendentes.forEach(({ itens }) =>
-          this.atualizarOrdemDaEstrutura('item', itens),
-        );
+        this.ordenacao.reaplicarPendencias();
         aposCarregar?.();
         this.cdr.detectChanges();
       },

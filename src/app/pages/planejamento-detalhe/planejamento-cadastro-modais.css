@@ -1,0 +1,129 @@
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.planning-loading,
+.empty-state,
+.subtle-empty,
+.inline-loading {
+  padding: 15px;
+  color: var(--text-muted, #64748b);
+  text-align: center;
+}
+.empty-state,
+.subtle-empty {
+  border: 1px dashed var(--border, #e5e7eb);
+  border-radius: 8px;
+}
+.inline-loading {
+  padding: 8px;
+}
+.new-planning-form {
+  display: grid;
+  gap: 4px;
+}
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.form-modal {
+  width: min(500px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+}
+
+.stages-modal {
+  width: min(620px, 100%);
+}
+.discursiva-modal {
+  width: min(680px, 100%);
+}
+.form-modal header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.form-modal header h3 {
+  margin: 0;
+  color: var(--text, #0f172a);
+}
+.form-modal header p {
+  margin: 4px 0 0;
+  color: var(--text-muted, #64748b);
+  font-size: 13px;
+}
+.modal-close {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  font-size: 24px;
+  line-height: 1;
+}
+.form-modal nz-form-item {
+  margin-bottom: 13px;
+}
+.quick-create {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--border, #e5e7eb);
+}
+.quick-create input {
+  min-width: 0;
+  flex: 1;
+}
+.quick-create button {
+  flex: 0 0 auto;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.form-modal details {
+  margin: 4px 0 12px;
+}
+.form-modal summary {
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  font-size: 13px;
+}
+.form-modal details .form-grid {
+  margin-top: 12px;
+}
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 9px 0;
+  color: var(--text, #0f172a);
+}
+
+
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

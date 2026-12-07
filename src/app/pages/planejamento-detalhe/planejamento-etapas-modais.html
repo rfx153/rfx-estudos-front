@@ -1,0 +1,89 @@
+<div class="modal-backdrop" *ngIf="modalEtapasAberto" (click)="fecharEtapas()">
+  <section
+    class="form-modal stages-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="etapas-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header>
+      <div>
+        <h3 id="etapas-title">Etapas de {{ itemSelecionado?.assunto?.nome }}</h3>
+        <p>Organize as atividades deste assunto sem sair do contexto atual.</p>
+      </div>
+      <button
+        type="button"
+        class="modal-close"
+        aria-label="Fechar etapas"
+        (click)="fecharEtapas()"
+      >
+        ×
+      </button>
+    </header>
+    <div class="content-heading small">
+      <h5>Etapas cadastradas</h5>
+      <button nz-button nzType="primary" nzSize="small" type="button" (click)="abrirEtapa()">
+        + Adicionar etapa
+      </button>
+    </div>
+    <div class="inline-loading" *ngIf="carregandoEtapas">Carregando...</div>
+    <div class="stages-modal-list" *ngIf="!carregandoEtapas && etapas.length">
+      <article class="stage-row" *ngFor="let etapa of etapas">
+        <div>
+          <strong>{{ etapa.tipoRegistro.nome }}</strong
+          ><small
+            >Ordem {{ etapa.ordem ?? 'não definida' }} ·
+            <span [class.done]="etapa.concluida">{{
+              etapa.concluida ? 'Concluída' : 'Pendente'
+            }}</span></small
+          >
+        </div>
+        <div class="row-actions compact">
+          <button type="button" (click)="editarEtapa(etapa)">Editar</button
+          ><button type="button" class="danger" (click)="excluirEtapa(etapa)">Remover</button>
+        </div>
+      </article>
+    </div>
+    <div class="subtle-empty" *ngIf="!carregandoEtapas && !etapas.length">
+      Nenhuma etapa adicionada.
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" *ngIf="modalEtapaAberto" (click)="fecharEtapa()">
+  <section class="form-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <header>
+      <div>
+        <h3>{{ etapaEditandoId ? 'Editar etapa' : 'Adicionar etapa' }}</h3>
+        <p>Escolha o tipo de atividade deste assunto.</p>
+      </div>
+      <button type="button" class="modal-close" (click)="fecharEtapa()">×</button>
+    </header>
+    <form nz-form [formGroup]="etapaForm" (ngSubmit)="salvarEtapa()">
+      <nz-form-item
+        ><nz-form-label nzRequired>Tipo</nz-form-label
+        ><nz-form-control
+          ><nz-select formControlName="tipoRegistroId" nzPlaceHolder="Selecione"
+            ><nz-option
+              *ngFor="let tipo of tiposRegistro"
+              [nzValue]="tipo.id"
+              [nzLabel]="tipo.nome"
+            ></nz-option></nz-select></nz-form-control></nz-form-item
+      ><nz-form-item
+        ><nz-form-label>Ordem</nz-form-label
+        ><nz-form-control
+          ><input
+            nz-input
+            type="number"
+            min="1"
+            formControlName="ordem" /></nz-form-control></nz-form-item
+      ><label class="checkbox-field"
+        ><input type="checkbox" formControlName="concluida" /> Concluída</label
+      >
+      <div class="form-actions">
+        <button nz-button type="button" (click)="fecharEtapa()">Cancelar</button
+        ><button nz-button nzType="primary" [nzLoading]="salvandoEtapa">Salvar</button>
+      </div>
+    </form>
+  </section>
+</div>

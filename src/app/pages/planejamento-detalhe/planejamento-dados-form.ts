@@ -1,0 +1,39 @@
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzFormModule } from 'ng-zorro-antd/form';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+
+@Component({
+  selector: 'app-planejamento-dados-form',
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    NzButtonModule,
+    NzFormModule,
+    NzInputModule,
+    NzSelectModule,
+  ],
+  templateUrl: './planejamento-dados-form.html',
+  styleUrl: './planejamento-dados-form.css',
+})
+export class PlanejamentoDadosFormComponent {
+  @Input() id?: number;
+  @Input({ required: true }) form!: FormGroup;
+  @Input() carregando = false;
+  @Input() salvando = false;
+
+  @Output() salvarSolicitado = new EventEmitter<void>();
+  @Output() voltarSolicitado = new EventEmitter<void>();
+
+  salvar(): void {
+    this.salvarSolicitado.emit();
+  }
+
+  voltar(): void {
+    this.voltarSolicitado.emit();
+  }
+}

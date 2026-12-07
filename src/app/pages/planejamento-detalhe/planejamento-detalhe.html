@@ -1,62 +1,12 @@
 <div class="planejamentos-page page-card">
-  <header class="page-heading">
-    <button type="button" class="back-button" (click)="voltar()">← Planejamentos</button>
-    <h2>{{ id ? form.controls.nome.value || 'Editar planejamento' : 'Novo planejamento' }}</h2>
-    <p>
-      {{
-        id
-          ? 'Organize as matérias, os assuntos e as etapas.'
-          : 'Informe os dados principais para começar.'
-      }}
-    </p>
-  </header>
-
-  <div class="planning-loading" *ngIf="carregando">Carregando planejamento...</div>
-
-  <form
-    class="new-planning-form"
-    [class.editing-planning-form]="id"
-    nz-form
-    [formGroup]="form"
-    (ngSubmit)="salvar()"
-    *ngIf="!carregando"
-  >
-    <nz-form-item
-      ><nz-form-label nzRequired>Nome</nz-form-label
-      ><nz-form-control nzErrorTip="Informe um nome de até 150 caracteres."
-        ><input nz-input formControlName="nome" maxlength="150" /></nz-form-control
-    ></nz-form-item>
-    <nz-form-item
-      ><nz-form-label>Descrição</nz-form-label
-      ><nz-form-control>
-        <textarea nz-input formControlName="descricao" rows="4"></textarea></nz-form-control
-    ></nz-form-item>
-    <nz-form-item
-      ><nz-form-label>Data fim prevista</nz-form-label
-      ><nz-form-control><input nz-input type="date" formControlName="dataFimPrevista" /></nz-form-control
-    ></nz-form-item>
-    <nz-form-item
-      ><nz-form-label nzRequired>Forma de acompanhamento</nz-form-label
-      ><nz-form-control>
-        <nz-select formControlName="modoAcompanhamento">
-          <nz-option nzValue="ASSUNTOS" nzLabel="Por assuntos"></nz-option>
-          <nz-option nzValue="MATERIAIS" nzLabel="Por materiais"></nz-option>
-          <nz-option nzValue="HIBRIDO" nzLabel="Híbrido"></nz-option>
-        </nz-select>
-        <small class="form-help" [ngSwitch]="form.controls.modoAcompanhamento.value">
-          <ng-container *ngSwitchCase="'MATERIAIS'">O progresso será calculado pelas etapas dos materiais.</ng-container>
-          <ng-container *ngSwitchCase="'HIBRIDO'">Assuntos e materiais direcionados participarão do progresso.</ng-container>
-          <ng-container *ngSwitchDefault>O progresso continuará sendo calculado pelas etapas dos assuntos.</ng-container>
-        </small>
-      </nz-form-control>
-    </nz-form-item>
-    <div class="form-actions">
-      <button nz-button type="button" (click)="voltar()">Cancelar</button
-      ><button nz-button nzType="primary" [nzLoading]="salvando">
-        {{ id ? 'Salvar dados' : 'Criar planejamento' }}
-      </button>
-    </div>
-  </form>
+  <app-planejamento-dados-form
+    [id]="id"
+    [form]="form"
+    [carregando]="carregando"
+    [salvando]="salvando"
+    (salvarSolicitado)="salvar()"
+    (voltarSolicitado)="voltar()"
+  />
 
   <section class="workspace" *ngIf="id && !carregando">
     <div class="workspace-heading">
@@ -72,9 +22,9 @@
           nz-button
           nzType="primary"
           type="button"
-          [disabled]="!ordemPendente"
-          [nzLoading]="salvandoOrdem"
-          (click)="salvarOrdem()"
+          [disabled]="!ordenacao.ordemPendente"
+          [nzLoading]="ordenacao.salvandoOrdem"
+          (click)="ordenacao.salvarOrdem()"
         >
           Salvar ordem
         </button>
@@ -92,18 +42,18 @@
       <article
         class="matter-card"
         [class.open]="materiaSelecionada?.id === item.id"
-        (dragover)="principal ? permitirSoltarPrincipal($event) : permitirSoltar($event, 'materia', item.planejamentoGrupoMateria?.id ?? 0)"
-        (drop)="principal ? soltarPrincipal($event, 'materia', item.id!) : soltarMateria($event, item)"
+        (dragover)="principal ? ordenacao.permitirSoltarPrincipal($event) : ordenacao.permitirSoltar($event, 'materia', item.planejamentoGrupoMateria?.id ?? 0)"
+        (drop)="principal ? ordenacao.soltarPrincipal($event, 'materia', item.id!) : ordenacao.soltarMateria($event, item)"
       >
         <div class="accordion-header">
           <button
             type="button"
             class="drag-handle"
-            [draggable]="!salvandoOrdem"
+            [draggable]="!ordenacao.salvandoOrdem"
             title="Arraste para alterar a ordem da matéria"
             aria-label="Alterar ordem da matéria"
-            (dragstart)="principal ? iniciarArrastePrincipal($event, 'materia', item.id!) : iniciarArraste($event, 'materia', item.id, item.planejamentoGrupoMateria?.id ?? 0)"
-            (dragend)="finalizarArraste()"
+            (dragstart)="principal ? ordenacao.iniciarArrastePrincipal($event, 'materia', item.id!) : ordenacao.iniciarArraste($event, 'materia', item.id, item.planejamentoGrupoMateria?.id ?? 0)"
+            (dragend)="ordenacao.finalizarArraste()"
           >
             ⠿
           </button>
@@ -136,14 +86,14 @@
                 type="button"
                 title="Mover matéria para cima"
                 aria-label="Mover matéria para cima"
-                [disabled]="!podeMoverPrincipal('materia', item.id!, -1)"
-                (click)="moverPrincipal('materia', item.id!, -1)">↑</button>
+                [disabled]="!ordenacao.podeMoverPrincipal('materia', item.id!, -1)"
+                (click)="ordenacao.moverPrincipal('materia', item.id!, -1)">↑</button>
               <button
                 type="button"
                 title="Mover matéria para baixo"
                 aria-label="Mover matéria para baixo"
-                [disabled]="!podeMoverPrincipal('materia', item.id!, 1)"
-                (click)="moverPrincipal('materia', item.id!, 1)">↓</button>
+                [disabled]="!ordenacao.podeMoverPrincipal('materia', item.id!, 1)"
+                (click)="ordenacao.moverPrincipal('materia', item.id!, 1)">↓</button>
             </ng-container>
             <button type="button" (click)="editarMateria(item)">Editar</button
             ><button type="button" class="danger" (click)="excluirMateria(item)">Remover</button>
@@ -206,18 +156,18 @@
               class="group-card"
               *ngFor="let grupo of grupos"
               [class.open]="grupoSelecionado?.id === grupo.id"
-              (dragover)="permitirSoltar($event, 'grupo', materiaSelecionada!.id!)"
-              (drop)="soltarGrupo($event, grupo)"
+              (dragover)="ordenacao.permitirSoltar($event, 'grupo', materiaSelecionada!.id!)"
+              (drop)="ordenacao.soltarGrupo($event, grupo)"
             >
               <div class="group-header">
                 <button
                   type="button"
                   class="drag-handle"
-                  [draggable]="!salvandoOrdem"
+                  [draggable]="!ordenacao.salvandoOrdem"
                   title="Arraste para alterar a ordem"
                   aria-label="Alterar ordem do bloco ou assunto"
-                  (dragstart)="iniciarArraste($event, 'grupo', grupo.id!, materiaSelecionada!.id!)"
-                  (dragend)="finalizarArraste()"
+                  (dragstart)="ordenacao.iniciarArraste($event, 'grupo', grupo.id!, materiaSelecionada!.id!)"
+                  (dragend)="ordenacao.finalizarArraste()"
                 >
                   ⠿
                 </button>
@@ -262,17 +212,17 @@
                   <article
                     class="topic-row"
                     *ngFor="let assunto of itens"
-                    (dragover)="permitirSoltar($event, 'item', grupoSelecionado!.id!)"
-                    (drop)="soltarItem($event, assunto)"
+                    (dragover)="ordenacao.permitirSoltar($event, 'item', grupoSelecionado!.id!)"
+                    (drop)="ordenacao.soltarItem($event, assunto)"
                   >
                     <button
                       type="button"
                       class="drag-handle"
-                      [draggable]="!salvandoOrdem"
+                      [draggable]="!ordenacao.salvandoOrdem"
                       title="Arraste para alterar a ordem do assunto"
                       aria-label="Alterar ordem do assunto"
-                      (dragstart)="iniciarArraste($event, 'item', assunto.id!, grupoSelecionado!.id!)"
-                      (dragend)="finalizarArraste()"
+                      (dragstart)="ordenacao.iniciarArraste($event, 'item', assunto.id!, grupoSelecionado!.id!)"
+                      (dragend)="ordenacao.finalizarArraste()"
                     >
                       ⠿
                     </button>
@@ -309,18 +259,18 @@
       <article
         class="matter-card"
         [class.open]="grupoMateriaSelecionado?.id === grupo.id"
-        (dragover)="permitirSoltarPrincipal($event)"
-        (drop)="soltarPrincipal($event, 'grupoMateria', grupo.id!)"
+        (dragover)="ordenacao.permitirSoltarPrincipal($event)"
+        (drop)="ordenacao.soltarPrincipal($event, 'grupoMateria', grupo.id!)"
       >
         <div class="accordion-header">
           <button
             type="button"
             class="drag-handle"
-            [draggable]="!salvandoOrdem"
+            [draggable]="!ordenacao.salvandoOrdem"
             title="Arraste para alterar a ordem do bloco de matérias"
             aria-label="Alterar ordem do bloco de matérias"
-            (dragstart)="iniciarArrastePrincipal($event, 'grupoMateria', grupo.id!)"
-            (dragend)="finalizarArraste()"
+            (dragstart)="ordenacao.iniciarArrastePrincipal($event, 'grupoMateria', grupo.id!)"
+            (dragend)="ordenacao.finalizarArraste()"
           >
             ⠿
           </button>
@@ -341,14 +291,14 @@
               type="button"
               title="Mover bloco para cima"
               aria-label="Mover bloco para cima"
-              [disabled]="!podeMoverPrincipal('grupoMateria', grupo.id!, -1)"
-              (click)="moverPrincipal('grupoMateria', grupo.id!, -1)">↑</button>
+              [disabled]="!ordenacao.podeMoverPrincipal('grupoMateria', grupo.id!, -1)"
+              (click)="ordenacao.moverPrincipal('grupoMateria', grupo.id!, -1)">↑</button>
             <button
               type="button"
               title="Mover bloco para baixo"
               aria-label="Mover bloco para baixo"
-              [disabled]="!podeMoverPrincipal('grupoMateria', grupo.id!, 1)"
-              (click)="moverPrincipal('grupoMateria', grupo.id!, 1)">↓</button>
+              [disabled]="!ordenacao.podeMoverPrincipal('grupoMateria', grupo.id!, 1)"
+              (click)="ordenacao.moverPrincipal('grupoMateria', grupo.id!, 1)">↓</button>
             <button type="button" (click)="abrirMateriaNoGrupo(grupo)">+ Matéria</button>
             <button type="button" (click)="editarGrupoMateria(grupo)">Editar</button>
             <button type="button" class="danger" (click)="excluirGrupoMateria(grupo)">
@@ -384,7 +334,7 @@
       class="accordion-list"
       *ngIf="!carregandoGruposMaterias && (gruposMaterias.length || materiasSemGrupo().length)"
     >
-      <ng-container *ngFor="let item of itensPrincipais(); trackBy: trackByItemPrincipal">
+      <ng-container *ngFor="let item of ordenacao.itensPrincipais(); trackBy: ordenacao.trackByItemPrincipal">
         <ng-container
           *ngIf="item.tipo === 'grupoMateria'; else materiaPrincipal"
           [ngTemplateOutlet]="grupoMateriaCard"
@@ -400,450 +350,66 @@
     </div>
   </section>
 
-  <div class="modal-backdrop" *ngIf="modalDiscursivaAberto" (click)="fecharDiscursiva()">
-    <section class="form-modal discursiva-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <header>
-        <div>
-          <h3>{{ discursivaEditandoId ? 'Editar discursiva' : 'Adicionar discursiva' }}</h3>
-          <p>Matéria: {{ discursivaMateriaSelecionada?.materia?.nome }}</p>
-        </div>
-        <button type="button" class="modal-close" (click)="fecharDiscursiva()">×</button>
-      </header>
-      <form nz-form [formGroup]="discursivaForm" (ngSubmit)="salvarDiscursiva()">
-        <nz-form-item>
-          <nz-form-label nzRequired>Tema</nz-form-label>
-          <nz-form-control nzErrorTip="Informe um tema de até 200 caracteres.">
-            <input nz-input formControlName="tema" maxlength="200" />
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <nz-form-label>Enunciado</nz-form-label>
-          <nz-form-control>
-            <textarea nz-input formControlName="enunciado" rows="4"></textarea>
-          </nz-form-control>
-        </nz-form-item>
-        <div class="form-grid">
-          <nz-form-item>
-            <nz-form-label nzRequired>Tipo</nz-form-label>
-            <nz-form-control>
-              <nz-select formControlName="tipo">
-                <nz-option nzValue="REDACAO" nzLabel="Redação"></nz-option>
-                <nz-option nzValue="ESTUDO_DE_CASO" nzLabel="Estudo de caso"></nz-option>
-                <nz-option nzValue="QUESTAO_ABERTA" nzLabel="Questão aberta"></nz-option>
-                <nz-option nzValue="PECA_PRATICA" nzLabel="Peça prática"></nz-option>
-                <nz-option nzValue="OUTRO" nzLabel="Outro"></nz-option>
-              </nz-select>
-            </nz-form-control>
-          </nz-form-item>
-          <nz-form-item>
-            <nz-form-label>Nota máxima</nz-form-label>
-            <nz-form-control>
-              <input nz-input type="number" min="0.01" step="0.01" formControlName="notaMaxima" />
-            </nz-form-control>
-          </nz-form-item>
-        </div>
-        <nz-form-item>
-          <nz-form-label>Ordem</nz-form-label>
-          <nz-form-control><input nz-input type="number" min="1" formControlName="ordem" /></nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <nz-form-label>Observações</nz-form-label>
-          <nz-form-control><textarea nz-input formControlName="observacoes" rows="2"></textarea></nz-form-control>
-        </nz-form-item>
-        <div class="form-actions">
-          <button nz-button type="button" (click)="fecharDiscursiva()">Cancelar</button>
-          <button nz-button nzType="primary" [nzLoading]="salvandoDiscursiva">Salvar discursiva</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="modalMateriaAberto" (click)="fecharMateria()">
-    <section class="form-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <header>
-        <div>
-          <h3>{{ materiaEditandoId ? 'Editar matéria' : 'Adicionar item' }}</h3>
-          <p>Selecione uma ou várias matérias, ou crie um bloco de matérias.</p>
-        </div>
-        <button type="button" class="modal-close" (click)="fecharMateria()">×</button>
-      </header>
-      <form nz-form [formGroup]="materiaForm" (ngSubmit)="salvarMateria()">
-        <nz-form-item
-          *ngIf="!materiaEditandoId && !materiaForm.controls.planejamentoGrupoMateriaId.value"
-        >
-          <nz-form-label nzRequired>Tipo</nz-form-label>
-          <nz-form-control>
-            <nz-select formControlName="tipo">
-              <nz-option nzValue="MATERIA" nzLabel="Matéria"></nz-option>
-              <nz-option nzValue="BLOCO" nzLabel="Bloco de matérias"></nz-option>
-            </nz-select>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item *ngIf="materiaForm.controls.tipo.value === 'MATERIA'"
-          ><nz-form-label nzRequired>Matérias</nz-form-label
-          ><nz-form-control nzErrorTip="Selecione ao menos uma matéria."
-            ><nz-select
-              formControlName="materiaIds"
-              nzMode="multiple"
-              nzPlaceHolder="Selecione uma ou mais matérias"
-              nzShowSearch
-              [nzDropdownRender]="criarMateriaTemplate"
-              ><nz-option
-                *ngFor="let materia of materiasDisponiveis()"
-                [nzValue]="materia.id"
-                [nzLabel]="materia.nome"
-              ></nz-option></nz-select></nz-form-control
-        ></nz-form-item>
-        <ng-template #criarMateriaTemplate>
-          <div class="quick-create" (click)="$event.stopPropagation()">
-            <input nz-input #novaMateria placeholder="Nome da nova matéria" (keydown.enter)="cadastrarMateriaRapida(novaMateria); $event.preventDefault()" />
-            <button nz-button nzType="link" type="button" [disabled]="criandoMateria" (click)="cadastrarMateriaRapida(novaMateria)">
-              {{ criandoMateria ? 'Criando...' : 'Criar' }}
-            </button>
-          </div>
-        </ng-template>
-        <nz-form-item *ngIf="materiaForm.controls.tipo.value === 'BLOCO'"
-          ><nz-form-label nzRequired>Nome do bloco</nz-form-label
-          ><nz-form-control nzErrorTip="Informe um nome de até 150 caracteres."
-            ><input nz-input formControlName="nomeBloco" maxlength="150" /></nz-form-control
-        ></nz-form-item>
-        <nz-form-item *ngIf="materiaForm.controls.tipo.value === 'MATERIA'"
-          ><nz-form-label>Bloco de matérias</nz-form-label
-          ><nz-form-control
-            ><nz-select
-              formControlName="planejamentoGrupoMateriaId"
-              nzAllowClear
-              nzPlaceHolder="Sem bloco"
-              ><nz-option
-                *ngFor="let grupo of gruposMaterias"
-                [nzValue]="grupo.id"
-                [nzLabel]="grupo.nome"
-              ></nz-option></nz-select></nz-form-control
-        ></nz-form-item>
-        <div class="form-grid">
-          <nz-form-item
-            ><nz-form-label>Peso na prova</nz-form-label
-            ><nz-form-control
-              ><input
-                nz-input
-                type="number"
-                min="1"
-                max="5"
-                placeholder="De 1 a 5"
-                formControlName="peso" /></nz-form-control></nz-form-item
-          ><nz-form-item
-            ><nz-form-label>Dificuldade da matéria</nz-form-label
-            ><nz-form-control
-              ><nz-select formControlName="dificuldade" nzAllowClear nzPlaceHolder="Selecione"
-                ><nz-option [nzValue]="1" nzLabel="1 — Muito fácil"></nz-option
-                ><nz-option [nzValue]="2" nzLabel="2 — Fácil"></nz-option
-                ><nz-option [nzValue]="3" nzLabel="3 — Média"></nz-option
-                ><nz-option [nzValue]="4" nzLabel="4 — Difícil"></nz-option
-                ><nz-option [nzValue]="5" nzLabel="5 — Muito difícil"></nz-option></nz-select></nz-form-control
-          ></nz-form-item
-          ><nz-form-item
-            ><nz-form-label>Ordem</nz-form-label
-            ><nz-form-control
-              ><input nz-input type="number" min="1" formControlName="ordem" /></nz-form-control
-          ></nz-form-item>
-        </div>
-        <div class="form-actions">
-          <button nz-button type="button" (click)="fecharMateria()">Cancelar</button
-          ><button nz-button nzType="primary" [nzLoading]="salvandoMateria">Salvar</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="modalGrupoMateriaAberto" (click)="fecharGrupoMateria()">
-    <section class="form-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <header>
-        <div>
-          <h3>
-            {{
-              grupoMateriaEditandoId ? 'Editar bloco de matérias' : 'Adicionar bloco de matérias'
-            }}
-          </h3>
-          <p>Use um bloco para reunir matérias relacionadas no planejamento.</p>
-        </div>
-        <button type="button" class="modal-close" (click)="fecharGrupoMateria()">×</button>
-      </header>
-      <form nz-form [formGroup]="grupoMateriaForm" (ngSubmit)="salvarGrupoMateria()">
-        <nz-form-item
-          ><nz-form-label nzRequired>Nome do bloco</nz-form-label
-          ><nz-form-control nzErrorTip="Informe um nome de até 150 caracteres."
-            ><input nz-input formControlName="nome" maxlength="150" /></nz-form-control
-        ></nz-form-item>
-        <details>
-          <summary>Opções avançadas</summary>
-          <div class="form-grid">
-            <nz-form-item
-              ><nz-form-label>Peso</nz-form-label
-              ><nz-form-control
-                ><input
-                  nz-input
-                  type="number"
-                  min="1"
-                  max="5"
-                  formControlName="peso" /></nz-form-control
-            ></nz-form-item>
-            <nz-form-item
-              ><nz-form-label>Dificuldade</nz-form-label
-              ><nz-form-control
-                ><nz-select formControlName="dificuldade" nzAllowClear nzPlaceHolder="Selecione"
-                  ><nz-option [nzValue]="1" nzLabel="1 — Muito fácil"></nz-option
-                  ><nz-option [nzValue]="2" nzLabel="2 — Fácil"></nz-option
-                  ><nz-option [nzValue]="3" nzLabel="3 — Média"></nz-option
-                  ><nz-option [nzValue]="4" nzLabel="4 — Difícil"></nz-option
-                  ><nz-option [nzValue]="5" nzLabel="5 — Muito difícil"></nz-option></nz-select></nz-form-control
-            ></nz-form-item>
-            <nz-form-item
-              ><nz-form-label>Ordem</nz-form-label
-              ><nz-form-control
-                ><input nz-input type="number" min="1" formControlName="ordem" /></nz-form-control
-            ></nz-form-item>
-          </div>
-        </details>
-        <div class="form-actions">
-          <button nz-button type="button" (click)="fecharGrupoMateria()">Cancelar</button>
-          <button nz-button nzType="primary" [nzLoading]="salvandoGrupoMateria">Salvar</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="modalGrupoAberto" (click)="fecharGrupo()">
-    <section class="form-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <header>
-        <div>
-          <h3>{{ grupoEditandoId ? 'Editar bloco' : 'Adicionar bloco, assunto ou discursiva' }}</h3>
-          <p>{{ grupoEditandoId ? 'Defina como os assuntos serão agrupados.' : 'Escolha o que deseja adicionar a esta matéria.' }}</p>
-        </div>
-        <button type="button" class="modal-close" (click)="fecharGrupo()">×</button>
-      </header>
-      <form nz-form [formGroup]="grupoForm" (ngSubmit)="salvarGrupo()">
-        <nz-form-item
-          ><nz-form-label nzRequired>Tipo</nz-form-label
-          ><nz-form-control
-            ><nz-select formControlName="tipo"
-              ><nz-option
-                nzValue="ASSUNTO"
-                nzLabel="Assunto individual"
-                [nzDisabled]="!!grupoEditandoId && quantidadeItensGrupoEditando > 1"
-              ></nz-option
-              ><nz-option
-                nzValue="BLOCO"
-                nzLabel="Bloco de assuntos"
-              ></nz-option
-              ><nz-option
-                *ngIf="!grupoEditandoId"
-                nzValue="DISCURSIVA"
-                nzLabel="Discursiva"
-              ></nz-option></nz-select></nz-form-control></nz-form-item
-        ><nz-form-item *ngIf="grupoForm.controls.tipo.value === 'BLOCO'"
-          ><nz-form-label nzRequired>Nome do bloco</nz-form-label
-          ><nz-form-control
-            ><input nz-input formControlName="nome" maxlength="150" /></nz-form-control
-        ></nz-form-item>
-        <p class="subtle-empty" *ngIf="grupoForm.controls.tipo.value === 'DISCURSIVA'">
-          Continue para informar o tema, o enunciado e os demais dados da discursiva.
-        </p>
-        <details *ngIf="grupoForm.controls.tipo.value !== 'DISCURSIVA'">
-          <summary>Opções avançadas</summary>
-          <div class="form-grid">
-            <nz-form-item
-              ><nz-form-label>Peso</nz-form-label
-              ><nz-form-control
-                ><input
-                  nz-input
-                  type="number"
-                  min="1"
-                  max="5"
-                  formControlName="peso" /></nz-form-control></nz-form-item
-            ><nz-form-item
-              ><nz-form-label>Ordem</nz-form-label
-              ><nz-form-control
-                ><input nz-input type="number" min="1" formControlName="ordem" /></nz-form-control
-            ></nz-form-item>
-          </div>
-        </details>
-        <div class="form-actions">
-          <button nz-button type="button" (click)="fecharGrupo()">Cancelar</button
-          ><button nz-button nzType="primary" [nzLoading]="salvandoGrupo">
-            {{ grupoForm.controls.tipo.value === 'DISCURSIVA' ? 'Continuar' : 'Salvar' }}
-          </button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="modalItemAberto" (click)="fecharItem()">
-    <section class="form-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <header>
-        <div>
-          <h3>{{ itemEditandoId ? 'Editar assunto' : 'Adicionar assunto' }}</h3>
-          <p>
-            <ng-container *ngIf="grupoSelecionado?.tipo === 'BLOCO'; else assuntoIndividual">
-              Selecione um ou mais assuntos de {{ materiaSelecionada?.materia?.nome }}.
-            </ng-container>
-            <ng-template #assuntoIndividual>
-              Cada assunto selecionado será adicionado como um assunto individual.
-            </ng-template>
-          </p>
-        </div>
-        <button type="button" class="modal-close" (click)="fecharItem()">×</button>
-      </header>
-      <form nz-form [formGroup]="itemForm" (ngSubmit)="salvarItem()">
-        <nz-form-item
-          ><nz-form-label nzRequired>Assuntos</nz-form-label
-          ><nz-form-control nzErrorTip="Selecione ao menos um assunto."
-            ><nz-select
-              formControlName="assuntoIds"
-              nzMode="multiple"
-              nzPlaceHolder="Selecione um ou mais assuntos"
-              nzShowSearch
-              [nzDropdownRender]="criarAssuntoTemplate"
-              ><nz-option
-                *ngFor="let assunto of assuntosDisponiveis()"
-                [nzValue]="assunto.id"
-                [nzLabel]="assunto.nome"
-              ></nz-option></nz-select></nz-form-control
-        ></nz-form-item>
-        <ng-template #criarAssuntoTemplate>
-          <div class="quick-create" (click)="$event.stopPropagation()">
-            <input nz-input #novoAssunto placeholder="Nome do novo assunto" (keydown.enter)="cadastrarAssuntoRapido(novoAssunto); $event.preventDefault()" />
-            <button nz-button nzType="link" type="button" [disabled]="criandoAssunto" (click)="cadastrarAssuntoRapido(novoAssunto)">
-              {{ criandoAssunto ? 'Criando...' : 'Criar' }}
-            </button>
-          </div>
-        </ng-template>
-        <details>
-          <summary>Opções avançadas</summary>
-          <div class="form-grid">
-            <nz-form-item
-              ><nz-form-label>Peso</nz-form-label
-              ><nz-form-control
-                ><input
-                  nz-input
-                  type="number"
-                  min="1"
-                  max="5"
-                  formControlName="peso" /></nz-form-control></nz-form-item
-            ><nz-form-item
-              ><nz-form-label>Dificuldade</nz-form-label
-              ><nz-form-control
-                ><nz-select formControlName="dificuldade" nzAllowClear nzPlaceHolder="Selecione"
-                  ><nz-option [nzValue]="1" nzLabel="1 — Muito fácil"></nz-option
-                  ><nz-option [nzValue]="2" nzLabel="2 — Fácil"></nz-option
-                  ><nz-option [nzValue]="3" nzLabel="3 — Média"></nz-option
-                  ><nz-option [nzValue]="4" nzLabel="4 — Difícil"></nz-option
-                  ><nz-option [nzValue]="5" nzLabel="5 — Muito difícil"></nz-option></nz-select></nz-form-control
-            ></nz-form-item
-            ><nz-form-item
-              ><nz-form-label>Ordem</nz-form-label
-              ><nz-form-control
-                ><input nz-input type="number" min="1" formControlName="ordem" /></nz-form-control
-            ></nz-form-item>
-          </div>
-        </details>
-        <div class="form-actions">
-          <button nz-button type="button" (click)="fecharItem()">Cancelar</button
-          ><button nz-button nzType="primary" [nzLoading]="salvandoItem">Salvar</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="modalEtapasAberto" (click)="fecharEtapas()">
-    <section
-      class="form-modal stages-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="etapas-title"
-      (click)="$event.stopPropagation()"
-    >
-      <header>
-        <div>
-          <h3 id="etapas-title">Etapas de {{ itemSelecionado?.assunto?.nome }}</h3>
-          <p>Organize as atividades deste assunto sem sair do contexto atual.</p>
-        </div>
-        <button
-          type="button"
-          class="modal-close"
-          aria-label="Fechar etapas"
-          (click)="fecharEtapas()"
-        >
-          ×
-        </button>
-      </header>
-      <div class="content-heading small">
-        <h5>Etapas cadastradas</h5>
-        <button nz-button nzType="primary" nzSize="small" type="button" (click)="abrirEtapa()">
-          + Adicionar etapa
-        </button>
-      </div>
-      <div class="inline-loading" *ngIf="carregandoEtapas">Carregando...</div>
-      <div class="stages-modal-list" *ngIf="!carregandoEtapas && etapas.length">
-        <article class="stage-row" *ngFor="let etapa of etapas">
-          <div>
-            <strong>{{ etapa.tipoRegistro.nome }}</strong
-            ><small
-              >Ordem {{ etapa.ordem ?? 'não definida' }} ·
-              <span [class.done]="etapa.concluida">{{
-                etapa.concluida ? 'Concluída' : 'Pendente'
-              }}</span></small
-            >
-          </div>
-          <div class="row-actions compact">
-            <button type="button" (click)="editarEtapa(etapa)">Editar</button
-            ><button type="button" class="danger" (click)="excluirEtapa(etapa)">Remover</button>
-          </div>
-        </article>
-      </div>
-      <div class="subtle-empty" *ngIf="!carregandoEtapas && !etapas.length">
-        Nenhuma etapa adicionada.
-      </div>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="modalEtapaAberto" (click)="fecharEtapa()">
-    <section class="form-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <header>
-        <div>
-          <h3>{{ etapaEditandoId ? 'Editar etapa' : 'Adicionar etapa' }}</h3>
-          <p>Escolha o tipo de atividade deste assunto.</p>
-        </div>
-        <button type="button" class="modal-close" (click)="fecharEtapa()">×</button>
-      </header>
-      <form nz-form [formGroup]="etapaForm" (ngSubmit)="salvarEtapa()">
-        <nz-form-item
-          ><nz-form-label nzRequired>Tipo</nz-form-label
-          ><nz-form-control
-            ><nz-select formControlName="tipoRegistroId" nzPlaceHolder="Selecione"
-              ><nz-option
-                *ngFor="let tipo of tiposRegistro"
-                [nzValue]="tipo.id"
-                [nzLabel]="tipo.nome"
-              ></nz-option></nz-select></nz-form-control></nz-form-item
-        ><nz-form-item
-          ><nz-form-label>Ordem</nz-form-label
-          ><nz-form-control
-            ><input
-              nz-input
-              type="number"
-              min="1"
-              formControlName="ordem" /></nz-form-control></nz-form-item
-        ><label class="checkbox-field"
-          ><input type="checkbox" formControlName="concluida" /> Concluída</label
-        >
-        <div class="form-actions">
-          <button nz-button type="button" (click)="fecharEtapa()">Cancelar</button
-          ><button nz-button nzType="primary" [nzLoading]="salvandoEtapa">Salvar</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
+  <app-planejamento-cadastro-modais
+    [modalDiscursivaAberto]="modalDiscursivaAberto"
+    [discursivaEditandoId]="discursivaEditandoId"
+    [discursivaMateriaSelecionada]="discursivaMateriaSelecionada"
+    [discursivaForm]="discursivaForm"
+    [salvandoDiscursiva]="salvandoDiscursiva"
+    [modalMateriaAberto]="modalMateriaAberto"
+    [materiaEditandoId]="materiaEditandoId"
+    [materiaForm]="materiaForm"
+    [materiasDisponiveis]="materiasDisponiveis()"
+    [gruposMaterias]="gruposMaterias"
+    [criandoMateria]="criandoMateria"
+    [salvandoMateria]="salvandoMateria"
+    [modalGrupoMateriaAberto]="modalGrupoMateriaAberto"
+    [grupoMateriaEditandoId]="grupoMateriaEditandoId"
+    [grupoMateriaForm]="grupoMateriaForm"
+    [salvandoGrupoMateria]="salvandoGrupoMateria"
+    [modalGrupoAberto]="modalGrupoAberto"
+    [grupoEditandoId]="grupoEditandoId"
+    [quantidadeItensGrupoEditando]="quantidadeItensGrupoEditando"
+    [grupoForm]="grupoForm"
+    [salvandoGrupo]="salvandoGrupo"
+    [modalItemAberto]="modalItemAberto"
+    [itemEditandoId]="itemEditandoId"
+    [grupoSelecionado]="grupoSelecionado"
+    [materiaSelecionada]="materiaSelecionada"
+    [itemForm]="itemForm"
+    [assuntosDisponiveis]="assuntosDisponiveis()"
+    [criandoAssunto]="criandoAssunto"
+    [salvandoItem]="salvandoItem"
+    (fecharDiscursivaSolicitado)="fecharDiscursiva()"
+    (salvarDiscursivaSolicitado)="salvarDiscursiva()"
+    (fecharMateriaSolicitado)="fecharMateria()"
+    (salvarMateriaSolicitado)="salvarMateria()"
+    (cadastrarMateriaSolicitado)="cadastrarMateriaRapida($event)"
+    (fecharGrupoMateriaSolicitado)="fecharGrupoMateria()"
+    (salvarGrupoMateriaSolicitado)="salvarGrupoMateria()"
+    (fecharGrupoSolicitado)="fecharGrupo()"
+    (salvarGrupoSolicitado)="salvarGrupo()"
+    (fecharItemSolicitado)="fecharItem()"
+    (salvarItemSolicitado)="salvarItem()"
+    (cadastrarAssuntoSolicitado)="cadastrarAssuntoRapido($event)"
+  />
+  <app-planejamento-etapas-modais
+    [modalEtapasAberto]="modalEtapasAberto"
+    [modalEtapaAberto]="modalEtapaAberto"
+    [itemSelecionado]="itemSelecionado"
+    [carregandoEtapas]="carregandoEtapas"
+    [etapas]="etapas"
+    [etapaEditandoId]="etapaEditandoId"
+    [etapaForm]="etapaForm"
+    [tiposRegistro]="tiposRegistro"
+    [salvandoEtapa]="salvandoEtapa"
+    (fecharEtapasSolicitado)="fecharEtapas()"
+    (abrirEtapaSolicitado)="abrirEtapa()"
+    (editarEtapaSolicitado)="editarEtapa($event)"
+    (excluirEtapaSolicitado)="excluirEtapa($event)"
+    (fecharEtapaSolicitado)="fecharEtapa()"
+    (salvarEtapaSolicitado)="salvarEtapa()"
+  />
   <app-planejamento-materiais-modal
     *ngIf="id"
     [(visivel)]="modalMateriaisAberto"
@@ -855,7 +421,6 @@
     [assuntoNome]="assuntoMateriaisNome"
     (atualizado)="carregarMateriaisPlanejamento()">
   </app-planejamento-materiais-modal>
-
   <div class="modal-backdrop" *ngIf="modalTodosMateriaisAberto" (click)="fecharTodosMateriais()">
     <section class="form-modal stages-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <header>

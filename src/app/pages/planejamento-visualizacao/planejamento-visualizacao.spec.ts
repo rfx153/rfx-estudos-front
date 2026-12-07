@@ -5,6 +5,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { PlanejamentoService } from '../../services/planejamento.service';
 import { RegistroService } from '../../services/registro.service';
 import { PlanejamentoVisualizacaoComponent } from './planejamento-visualizacao';
+import { PlanejamentoVisualizacaoConteudoComponent } from './planejamento-visualizacao-conteudo';
 
 describe('PlanejamentoVisualizacaoComponent', () => {
   beforeEach(async () => {
@@ -87,6 +88,7 @@ describe('PlanejamentoVisualizacaoComponent', () => {
 
   it('usa somente etapas dos materiais no acompanhamento por materiais', () => {
     const fixture = TestBed.createComponent(PlanejamentoVisualizacaoComponent);
+    fixture.detectChanges();
     const component = fixture.componentInstance;
     component.planejamento = {
       id: 1,
@@ -128,9 +130,15 @@ describe('PlanejamentoVisualizacaoComponent', () => {
       acompanhamentoPorEtapas: true,
       etapas: [{ id: 90, nome: 'Capítulo 1', ordem: 1, concluida: false }],
     }];
-
     expect(component.totalEtapas).toBe(1);
     expect(component.etapasConcluidas).toBe(0);
-    expect(component.progressoMateria(component.materias[0])).toBe(0);
+
+    const conteudoFixture = TestBed.createComponent(PlanejamentoVisualizacaoConteudoComponent);
+    const conteudo = conteudoFixture.componentInstance;
+    conteudo.planejamento = component.planejamento;
+    conteudo.materiaisPlanejamento = component.materiaisPlanejamento;
+    conteudo.acompanhaAssuntos = false;
+    conteudo.acompanhaMateriais = true;
+    expect(conteudo.progressoMateria(component.materias[0])).toBe(0);
   });
 });

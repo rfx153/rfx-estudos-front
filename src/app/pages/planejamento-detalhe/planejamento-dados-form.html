@@ -1,0 +1,59 @@
+<header class="page-heading">
+  <button type="button" class="back-button" (click)="voltar()">← Planejamentos</button>
+  <h2>{{ id ? form.controls['nome'].value || 'Editar planejamento' : 'Novo planejamento' }}</h2>
+  <p>
+    {{
+      id
+        ? 'Organize as matérias, os assuntos e as etapas.'
+        : 'Informe os dados principais para começar.'
+    }}
+  </p>
+</header>
+
+<div class="planning-loading" *ngIf="carregando">Carregando planejamento...</div>
+
+<form
+  class="new-planning-form"
+  [class.editing-planning-form]="id"
+  nz-form
+  [formGroup]="form"
+  (ngSubmit)="salvar()"
+  *ngIf="!carregando"
+>
+  <nz-form-item
+    ><nz-form-label nzRequired>Nome</nz-form-label
+    ><nz-form-control nzErrorTip="Informe um nome de até 150 caracteres."
+      ><input nz-input formControlName="nome" maxlength="150" /></nz-form-control
+  ></nz-form-item>
+  <nz-form-item
+    ><nz-form-label>Descrição</nz-form-label
+    ><nz-form-control>
+      <textarea nz-input formControlName="descricao" rows="4"></textarea></nz-form-control
+  ></nz-form-item>
+  <nz-form-item
+    ><nz-form-label>Data fim prevista</nz-form-label
+    ><nz-form-control><input nz-input type="date" formControlName="dataFimPrevista" /></nz-form-control
+  ></nz-form-item>
+  <nz-form-item
+    ><nz-form-label nzRequired>Forma de acompanhamento</nz-form-label
+    ><nz-form-control>
+      <nz-select formControlName="modoAcompanhamento">
+        <nz-option nzValue="ASSUNTOS" nzLabel="Por assuntos"></nz-option>
+        <nz-option nzValue="MATERIAIS" nzLabel="Por materiais"></nz-option>
+        <nz-option nzValue="HIBRIDO" nzLabel="Híbrido"></nz-option>
+      </nz-select>
+        <small class="form-help" [ngSwitch]="form.controls['modoAcompanhamento'].value">
+        <ng-container *ngSwitchCase="'MATERIAIS'">O progresso será calculado pelas etapas dos materiais.</ng-container>
+        <ng-container *ngSwitchCase="'HIBRIDO'">Assuntos e materiais direcionados participarão do progresso.</ng-container>
+        <ng-container *ngSwitchDefault>O progresso continuará sendo calculado pelas etapas dos assuntos.</ng-container>
+      </small>
+    </nz-form-control>
+  </nz-form-item>
+  <div class="form-actions">
+    <button nz-button type="button" (click)="voltar()">Cancelar</button
+    ><button nz-button nzType="primary" [nzLoading]="salvando">
+      {{ id ? 'Salvar dados' : 'Criar planejamento' }}
+    </button>
+  </div>
+</form>
+

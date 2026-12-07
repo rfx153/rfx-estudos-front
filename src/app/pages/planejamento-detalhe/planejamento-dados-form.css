@@ -1,0 +1,57 @@
+.page-heading {
+  margin-bottom: 22px;
+}
+.page-heading h2 {
+  margin: 8px 0 0;
+  color: var(--text, #0f172a);
+  font-size: 26px;
+}
+.page-heading p,
+.workspace-heading p,
+.content-heading p {
+  margin: 5px 0 0;
+  color: var(--text-muted, #64748b);
+}
+.back-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.back-button:hover {
+  color: #1677ff;
+}
+.workspace,
+.new-planning-form {
+  padding: 18px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  background: var(--surface-soft, #f8fafc);
+}
+.editing-planning-form {
+  margin-bottom: 18px;
+}
+.form-help {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted, #64748b);
+  line-height: 1.4;
+}
+.new-planning-form {
+  display: grid;
+  gap: 4px;
+}
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
