@@ -1,13 +1,67 @@
 <nz-modal [(nzVisible)]="visivel" [nzTitle]="titulo" [nzFooter]="null" [nzWidth]="720" (nzOnCancel)="fechar()">
   <ng-container *nzModalContent>
     <p class="context"><strong>{{ planejamentoNome }}</strong> · {{ materia?.materia?.nome }}<ng-container *ngIf="assuntoNome"> · {{ assuntoNome }}</ng-container></p>
+    <p class="mode-note" *ngIf="modoAcompanhamento === 'ASSUNTOS'">Este planejamento acompanha etapas por assuntos. Aqui os materiais serão usados como apoio.</p>
+    <p class="mode-note" *ngIf="modoAcompanhamento === 'MATERIAIS'">Este planejamento acompanha todos os materiais por etapas.</p>
+    <p class="mode-note" *ngIf="modoAcompanhamento === 'HIBRIDO'">Escolha quais materiais também participarão do acompanhamento.</p>
     <div class="loading" *ngIf="carregando">Carregando materiais...</div>
     <section *ngIf="!carregando">
       <h4>Materiais vinculados <span>{{ vinculados.length }}</span></h4>
       <p class="empty" *ngIf="!vinculados.length">Nenhum material vinculado neste nível.</p>
       <article class="linked-item" *ngFor="let vinculo of vinculados">
-        <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir ↗</a></div>
-        <button nz-button nzDanger nzType="link" type="button" (click)="remover(vinculo)">Remover vínculo</button>
+        <div class="linked-heading">
+          <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir ↗</a></div>
+          <div class="linked-actions">
+            <select *ngIf="modoAcompanhamento === 'HIBRIDO'"
+              [ngModel]="vinculo.modo"
+              [ngModelOptions]="{ standalone: true }"
+              [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId)"
+              (ngModelChange)="alterarModo(vinculo, $event)"
+            >
+              <option value="APOIO">Material de apoio</option>
+              <option value="DIRECIONADO">Acompanhar por etapas</option>
+            </select>
+            <span class="mode-label" *ngIf="modoAcompanhamento === 'MATERIAIS'">Acompanhamento por etapas</span>
+            <span class="mode-label" *ngIf="modoAcompanhamento === 'ASSUNTOS'">Material de apoio</span>
+            <button nz-button nzDanger nzType="link" type="button" (click)="remover(vinculo)">Remover vínculo</button>
+          </div>
+        </div>
+        <section class="material-stages" *ngIf="acompanhaEtapas(vinculo)">
+          <div class="material-progress">
+            <span>Progresso</span>
+            <strong>{{ progresso(vinculo) }}%</strong>
+          </div>
+          <div class="material-progress-bar"><span [style.width.%]="progresso(vinculo)"></span></div>
+          <p class="empty" *ngIf="!vinculo.etapas.length">Cadastre a primeira etapa deste material.</p>
+          <div class="material-stage" *ngFor="let etapa of vinculo.etapas">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="etapa.concluida"
+                [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId)"
+                (change)="alternarEtapa(vinculo, etapa)"
+              />
+              <span [class.done]="etapa.concluida">{{ etapa.nome }}</span>
+            </label>
+            <button nz-button nzType="link" nzDanger type="button" (click)="removerEtapa(vinculo, etapa)">Remover</button>
+          </div>
+          <div class="new-stage-row">
+            <input
+              nz-input
+              maxlength="150"
+              [(ngModel)]="novosNomesEtapa[vinculo.vinculoId]"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="Ex.: Capítulos 1 a 3"
+              (keydown.enter)="adicionarEtapa(vinculo); $event.preventDefault()"
+            />
+            <button
+              nz-button
+              type="button"
+              [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId)"
+              (click)="adicionarEtapa(vinculo)"
+            >Adicionar etapa</button>
+          </div>
+        </section>
       </article>
       <div class="link-panel">
         <h4>Vincular da biblioteca</h4>

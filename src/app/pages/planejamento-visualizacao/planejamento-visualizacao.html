@@ -108,6 +108,7 @@
     <small class="planning-deadline" *ngIf="planejamento.dataFimPrevista">
       Data prevista: {{ planejamento.dataFimPrevista | date: 'dd/MM/yyyy' }}
     </small>
+    <small class="planning-mode">{{ rotuloModoAcompanhamento }}</small>
   </section>
   <section
     class="materias-lista"
@@ -178,6 +179,33 @@
         </form>
 
         <div class="assuntos" *ngIf="materia.aberta">
+          <section class="materia-discursivas" *ngIf="materiaisDirecionadosDaMateria(materia).length">
+            <header>
+              <div>
+                <h4>Materiais direcionados</h4>
+                <p>Etapas acompanhadas diretamente por livro, curso ou outro material.</p>
+              </div>
+            </header>
+            <div class="discursivas-grid">
+              <article class="discursiva-overview-card" *ngFor="let vinculo of materiaisDirecionadosDaMateria(materia)">
+                <div class="discursiva-overview-tags">
+                  <span>{{ progressoMaterial(vinculo) }}% concluído</span>
+                  <span>{{ vinculo.nivel === 'ASSUNTO' ? vinculo.assuntoNome : 'Matéria' }}</span>
+                </div>
+                <h4>{{ vinculo.material.nome }}</h4>
+                <p *ngIf="!vinculo.etapas.length">Nenhuma etapa cadastrada.</p>
+                <label *ngFor="let etapa of vinculo.etapas">
+                  <input
+                    type="checkbox"
+                    [checked]="etapa.concluida"
+                    [disabled]="etapasMateriaisSendoSalvas.has(etapa.id)"
+                    (change)="alternarEtapaMaterial(vinculo, etapa)"
+                  />
+                  {{ etapa.nome }}
+                </label>
+              </article>
+            </div>
+          </section>
           <section class="materia-discursivas" *ngIf="discursivasDaMateria(materia).length">
             <header>
               <div>
@@ -216,38 +244,46 @@
           </section>
 
           <ng-container *ngIf="materia.grupos.length; else semAssuntos">
-            <div class="assuntos-tabela">
-              <div class="assunto-cabecalho" aria-hidden="true">
+            <div class="assuntos-tabela" [class.sem-etapas-assuntos]="!acompanhaAssuntos">
+              <div class="assunto-cabecalho" aria-hidden="true"
+                [style.grid-template-columns]="acompanhaAssuntos ? null : 'minmax(220px,2fr) repeat(3,minmax(120px,1fr)) minmax(120px,1.15fr)'"
+                [style.min-width.px]="acompanhaAssuntos ? 1360 : 760">
                 <span>Nome do assunto</span>
-                <span>Assunto</span>
-                <span>Resumo</span>
-                <span>Questões</span>
-                <span>Revisão</span>
+                <ng-container *ngIf="acompanhaAssuntos">
+                  <span>Assunto</span>
+                  <span>Resumo</span>
+                  <span>Questões</span>
+                  <span>Revisão</span>
+                </ng-container>
                 <span>Desempenho total</span>
                 <span>Último desempenho</span>
                 <span>Peso na prova</span>
                 <span>Dificuldade</span>
               </div>
               <ng-container *ngFor="let grupo of materia.grupos">
-                <div class="grupo-linha" *ngIf="grupo.nome !== 'Assuntos'">
+                <div class="grupo-linha" *ngIf="grupo.nome !== 'Assuntos'"
+                  [style.min-width.px]="acompanhaAssuntos ? 1360 : 760">
                   <span>{{ grupo.nome }}</span>
-                  <span class="inline-progress">
+                  <span class="inline-progress" *ngIf="acompanhaAssuntos">
                     <span class="inline-progress-track" aria-hidden="true">
                       <span [style.width.%]="progressoGrupoAssuntos(grupo)"></span>
                     </span>
                     <strong>{{ progressoGrupoAssuntos(grupo) }}%</strong>
                   </span>
                 </div>
-                <div class="assunto-linha" *ngFor="let assunto of grupo.assuntos">
+                <div class="assunto-linha" *ngFor="let assunto of grupo.assuntos"
+                  [style.grid-template-columns]="acompanhaAssuntos ? null : 'minmax(220px,2fr) repeat(3,minmax(120px,1fr)) minmax(120px,1.15fr)'"
+                  [style.min-width.px]="acompanhaAssuntos ? 1360 : 760">
                   <div class="assunto-identificacao">
                     <strong>{{ assunto.nome }}</strong>
-                    <span class="inline-progress">
+                    <span class="inline-progress" *ngIf="acompanhaAssuntos">
                       <span class="inline-progress-track" aria-hidden="true">
                         <span [style.width.%]="progressoAssunto(assunto)"></span>
                       </span>
                       <small>{{ progressoAssunto(assunto) }}%</small>
                     </span>
                   </div>
+                  <ng-container *ngIf="acompanhaAssuntos">
                   <div class="etapa-status" [class.ativa]="etapaConcluida(assunto, 'assunto')" [class.andamento]="etapaEmAndamento(assunto, 'assunto')" [class.salvando]="etapaSendoSalva(assunto, 'assunto')">
                     <select aria-label="Status de Assunto" [value]="statusEtapa(assunto, 'assunto')" [disabled]="etapaSendoSalva(assunto, 'assunto')" (change)="alterarStatusEtapa(assunto, 'assunto', $any($event.target).value)">
                       <option value="NAO_INICIADO">Não iniciado</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDO">Concluído</option>
@@ -272,6 +308,7 @@
                     </select>
                     <small *ngIf="dataConclusaoDaEtapa(assunto, 'revis')">{{ dataConclusaoDaEtapa(assunto, 'revis') | date: 'dd/MM/yy' }}</small>
                   </div>
+                  </ng-container>
                   <div class="desempenho-coluna" [attr.title]="detalhesAproveitamento(assunto)">
                     <strong
                       class="performance-score performance-badge"

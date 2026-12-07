@@ -10,7 +10,14 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { Material, MaterialRequest, MaterialService, TipoMaterial } from '../../services/material.service';
-import { PlanejamentoMaterialVinculo, PlanejamentoMateria, PlanejamentoService } from '../../services/planejamento.service';
+import {
+  PlanejamentoMaterialEtapa,
+  PlanejamentoMaterialModo,
+  PlanejamentoMaterialVinculo,
+  PlanejamentoModoAcompanhamento,
+  PlanejamentoMateria,
+  PlanejamentoService,
+} from '../../services/planejamento.service';
 
 @Component({
   selector: 'app-planejamento-materiais-modal',
@@ -30,6 +37,7 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   @Output() atualizado = new EventEmitter<void>();
   @Input({ required: true }) planejamentoId!: number;
   @Input() planejamentoNome = '';
+  @Input() modoAcompanhamento: PlanejamentoModoAcompanhamento = 'ASSUNTOS';
   @Input() materia?: PlanejamentoMateria;
   @Input() itemId?: number;
   @Input() assuntoNome?: string;
@@ -42,6 +50,8 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   carregando = false;
   salvando = false;
   novoAberto = false;
+  novosNomesEtapa: Record<number, string> = {};
+  vinculosSendoAlterados = new Set<number>();
 
   readonly novoForm = this.fb.group({
     tipoMaterialId: [null as number | null, Validators.required],
@@ -134,6 +144,109 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
     });
   }
 
+  alterarModo(vinculo: PlanejamentoMaterialVinculo, modo: PlanejamentoMaterialModo): void {
+    if (vinculo.modo === modo) return;
+    this.vinculosSendoAlterados.add(vinculo.vinculoId);
+    this.planejamentoService
+      .atualizarModoMaterial(this.planejamentoId, vinculo.vinculoId, modo)
+      .subscribe({
+        next: atualizado => {
+          this.substituirVinculo(atualizado);
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.atualizado.emit();
+          this.message.success(
+            modo === 'DIRECIONADO'
+              ? 'Material configurado para acompanhamento por etapas.'
+              : 'Material mantido somente como apoio.',
+          );
+        },
+        error: () => {
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.message.error('Não foi possível alterar o modo do material.');
+        },
+      });
+  }
+
+  adicionarEtapa(vinculo: PlanejamentoMaterialVinculo): void {
+    const nome = this.novosNomesEtapa[vinculo.vinculoId]?.trim();
+    if (!nome) {
+      this.message.warning('Informe o nome da etapa.');
+      return;
+    }
+    this.vinculosSendoAlterados.add(vinculo.vinculoId);
+    this.planejamentoService
+      .criarEtapaMaterial(this.planejamentoId, vinculo.vinculoId, {
+        nome,
+        ordem: (vinculo.etapas.at(-1)?.ordem ?? 0) + 1,
+        concluida: false,
+      })
+      .subscribe({
+        next: etapa => {
+          vinculo.etapas = [...vinculo.etapas, etapa];
+          this.novosNomesEtapa[vinculo.vinculoId] = '';
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.atualizado.emit();
+        },
+        error: () => {
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.message.error('Não foi possível adicionar a etapa.');
+        },
+      });
+  }
+
+  alternarEtapa(vinculo: PlanejamentoMaterialVinculo, etapa: PlanejamentoMaterialEtapa): void {
+    this.vinculosSendoAlterados.add(vinculo.vinculoId);
+    this.planejamentoService
+      .atualizarEtapaMaterial(this.planejamentoId, vinculo.vinculoId, etapa.id, {
+        nome: etapa.nome,
+        ordem: etapa.ordem,
+        concluida: !etapa.concluida,
+      })
+      .subscribe({
+        next: atualizada => {
+          vinculo.etapas = vinculo.etapas.map(item =>
+            item.id === atualizada.id ? atualizada : item,
+          );
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.atualizado.emit();
+        },
+        error: () => {
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.message.error('Não foi possível atualizar a etapa.');
+        },
+      });
+  }
+
+  removerEtapa(vinculo: PlanejamentoMaterialVinculo, etapa: PlanejamentoMaterialEtapa): void {
+    this.vinculosSendoAlterados.add(vinculo.vinculoId);
+    this.planejamentoService
+      .removerEtapaMaterial(this.planejamentoId, vinculo.vinculoId, etapa.id)
+      .subscribe({
+        next: () => {
+          vinculo.etapas = vinculo.etapas.filter(item => item.id !== etapa.id);
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.atualizado.emit();
+        },
+        error: () => {
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.message.error('Não foi possível remover a etapa.');
+        },
+      });
+  }
+
+  progresso(vinculo: PlanejamentoMaterialVinculo): number {
+    if (!vinculo.etapas.length) return 0;
+    return Math.round(
+      vinculo.etapas.filter(etapa => etapa.concluida).length / vinculo.etapas.length * 100,
+    );
+  }
+
+  acompanhaEtapas(vinculo: PlanejamentoMaterialVinculo): boolean {
+    return vinculo.acompanhamentoPorEtapas
+      ?? (this.modoAcompanhamento === 'MATERIAIS'
+        || (this.modoAcompanhamento === 'HIBRIDO' && vinculo.modo === 'DIRECIONADO'));
+  }
+
   fechar(): void {
     this.visivel = false;
     this.visivelChange.emit(false);
@@ -151,5 +264,11 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
     this.message.success(mensagem);
     this.atualizado.emit();
     this.carregar();
+  }
+
+  private substituirVinculo(atualizado: PlanejamentoMaterialVinculo): void {
+    this.vinculados = this.vinculados.map(vinculo =>
+      vinculo.vinculoId === atualizado.vinculoId ? atualizado : vinculo,
+    );
   }
 }

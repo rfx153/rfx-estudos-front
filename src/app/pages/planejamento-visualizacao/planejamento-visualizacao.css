@@ -227,7 +227,8 @@
   transition: width 0.2s ease;
 }
 
-.planning-deadline {
+.planning-deadline,
+.planning-mode {
   display: block;
   margin-top: 9px;
   color: var(--text-muted, #64748b);

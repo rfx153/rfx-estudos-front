@@ -26,6 +26,7 @@ import {
   PlanejamentoItemEtapa,
   PlanejamentoItemEtapaDTO,
   PlanejamentoMaterialVinculo,
+  PlanejamentoModoAcompanhamento,
   QuestaoDiscursiva,
   QuestaoDiscursivaDTO,
   PlanejamentoService,
@@ -72,6 +73,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
     nome: ['', [Validators.required, Validators.maxLength(150)]],
     descricao: [''],
     dataFimPrevista: [null as string | null],
+    modoAcompanhamento: ['ASSUNTOS' as PlanejamentoModoAcompanhamento, Validators.required],
   });
   readonly materiaForm = this.fb.group({
     tipo: ['MATERIA' as 'MATERIA' | 'BLOCO', Validators.required],
@@ -223,6 +225,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
       nome: this.form.controls.nome.value!.trim(),
       descricao: this.form.controls.descricao.value?.trim() || null,
       dataFimPrevista: this.form.controls.dataFimPrevista.value || null,
+      modoAcompanhamento: this.form.controls.modoAcompanhamento.value!,
     };
 
     this.salvando = true;
@@ -230,17 +233,24 @@ export class PlanejamentoDetalheComponent implements OnInit {
       ? this.service.atualizar(this.id, planejamento)
       : this.service.criar(planejamento);
 
-    requisicao$.subscribe({
-      next: (salvo) => {
-        this.message.success(`Planejamento ${this.id ? 'atualizado' : 'criado'} com sucesso.`);
-        this.router.navigate(['/planejamentos', salvo.id]);
-      },
-      error: (erro) => {
-        console.error('Erro ao salvar planejamento:', erro);
-        this.salvando = false;
-        this.message.error('Não foi possível salvar o planejamento.');
-      },
-    });
+    requisicao$
+      .pipe(
+        finalize(() => {
+          this.salvando = false;
+          this.cdr.detectChanges();
+        }),
+      )
+      .subscribe({
+        next: (salvo) => {
+          this.planejamento = salvo;
+          this.message.success(`Planejamento ${this.id ? 'atualizado' : 'criado'} com sucesso.`);
+          this.router.navigate(['/planejamentos', salvo.id]);
+        },
+        error: (erro) => {
+          console.error('Erro ao salvar planejamento:', erro);
+          this.message.error('Não foi possível salvar o planejamento.');
+        },
+      });
   }
 
   voltar(): void {
@@ -251,6 +261,10 @@ export class PlanejamentoDetalheComponent implements OnInit {
     return ['Não informada', 'Muito fácil', 'Fácil', 'Média', 'Difícil', 'Muito difícil'][
       valor ?? 0
     ] ?? 'Não informada';
+  }
+
+  get acompanhaEtapasDeAssuntos(): boolean {
+    return (this.planejamento?.modoAcompanhamento || 'ASSUNTOS') !== 'MATERIAIS';
   }
 
   quantidadeMateriaisMateria(materia: PlanejamentoMateria): number {
@@ -1594,6 +1608,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
             nome: planejamento.nome,
             descricao: planejamento.descricao || '',
             dataFimPrevista: planejamento.dataFimPrevista || null,
+            modoAcompanhamento: planejamento.modoAcompanhamento || 'ASSUNTOS',
           });
           this.cdr.detectChanges();
         },

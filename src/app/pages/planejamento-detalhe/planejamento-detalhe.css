@@ -38,6 +38,12 @@
 .editing-planning-form {
   margin-bottom: 18px;
 }
+.form-help {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted, #64748b);
+  line-height: 1.4;
+}
 .matter-discursivas {
   margin-bottom: 18px;
   padding-bottom: 18px;

@@ -13,7 +13,10 @@ export interface Planejamento {
   descricao?: string | null;
   dataFimPrevista?: string | null;
   ativo?: boolean;
+  modoAcompanhamento?: PlanejamentoModoAcompanhamento;
 }
+
+export type PlanejamentoModoAcompanhamento = 'ASSUNTOS' | 'MATERIAIS' | 'HIBRIDO';
 
 export interface PlanejamentoMateria {
   id?: number;
@@ -171,6 +174,25 @@ export interface PlanejamentoMaterialVinculo {
   itemId?: number | null;
   assuntoId?: number | null;
   assuntoNome?: string | null;
+  modo: PlanejamentoMaterialModo;
+  etapas: PlanejamentoMaterialEtapa[];
+  acompanhamentoPorEtapas: boolean;
+}
+
+export type PlanejamentoMaterialModo = 'APOIO' | 'DIRECIONADO';
+
+export interface PlanejamentoMaterialEtapa {
+  id: number;
+  nome: string;
+  ordem: number;
+  concluida: boolean;
+  dataConclusao?: string | null;
+}
+
+export interface PlanejamentoMaterialEtapaDTO {
+  nome: string;
+  ordem?: number | null;
+  concluida?: boolean;
 }
 
 export type TipoDiscursiva =
@@ -368,6 +390,59 @@ export class PlanejamentoService {
   listarMateriaisDoPlanejamento(planejamentoId: number): Observable<PlanejamentoMaterialVinculo[]> {
     return this.http.get<PlanejamentoMaterialVinculo[]>(
       `${this.apiUrl}/${planejamentoId}/materiais`,
+    );
+  }
+
+  atualizarModoMaterial(
+    planejamentoId: number,
+    vinculoId: number,
+    modo: PlanejamentoMaterialModo,
+  ): Observable<PlanejamentoMaterialVinculo> {
+    return this.http.put<PlanejamentoMaterialVinculo>(
+      `${this.apiUrl}/${planejamentoId}/materiais/${vinculoId}/modo`,
+      { modo },
+    );
+  }
+
+  listarEtapasMaterial(
+    planejamentoId: number,
+    vinculoId: number,
+  ): Observable<PlanejamentoMaterialEtapa[]> {
+    return this.http.get<PlanejamentoMaterialEtapa[]>(
+      `${this.apiUrl}/${planejamentoId}/materiais/${vinculoId}/etapas`,
+    );
+  }
+
+  criarEtapaMaterial(
+    planejamentoId: number,
+    vinculoId: number,
+    dados: PlanejamentoMaterialEtapaDTO,
+  ): Observable<PlanejamentoMaterialEtapa> {
+    return this.http.post<PlanejamentoMaterialEtapa>(
+      `${this.apiUrl}/${planejamentoId}/materiais/${vinculoId}/etapas`,
+      dados,
+    );
+  }
+
+  atualizarEtapaMaterial(
+    planejamentoId: number,
+    vinculoId: number,
+    etapaId: number,
+    dados: PlanejamentoMaterialEtapaDTO,
+  ): Observable<PlanejamentoMaterialEtapa> {
+    return this.http.put<PlanejamentoMaterialEtapa>(
+      `${this.apiUrl}/${planejamentoId}/materiais/${vinculoId}/etapas/${etapaId}`,
+      dados,
+    );
+  }
+
+  removerEtapaMaterial(
+    planejamentoId: number,
+    vinculoId: number,
+    etapaId: number,
+  ): Observable<void> {
+    return this.http.delete<void>(
+      `${this.apiUrl}/${planejamentoId}/materiais/${vinculoId}/etapas/${etapaId}`,
     );
   }
 

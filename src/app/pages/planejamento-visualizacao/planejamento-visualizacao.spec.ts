@@ -31,6 +31,7 @@ describe('PlanejamentoVisualizacaoComponent', () => {
             listarAproveitamentos: () => of([]),
             listarDiscursivas: () => of([]),
             listarCorrecoesDiscursivas: () => of([]),
+            listarMateriaisDoPlanejamento: () => of([]),
             buscarEstrutura: () =>
               of({
                 grupos: [
@@ -82,5 +83,54 @@ describe('PlanejamentoVisualizacaoComponent', () => {
     const cardDepois = fixture.nativeElement.querySelector('.materia') as HTMLElement;
     expect(cardDepois).toBe(cardAntes);
     expect(cardDepois.textContent).toContain('Interpretação de texto');
+  });
+
+  it('usa somente etapas dos materiais no acompanhamento por materiais', () => {
+    const fixture = TestBed.createComponent(PlanejamentoVisualizacaoComponent);
+    const component = fixture.componentInstance;
+    component.planejamento = {
+      id: 1,
+      nome: 'Plano por livro',
+      modoAcompanhamento: 'MATERIAIS',
+    };
+    component.materias = [{
+      id: 10,
+      materiaId: 20,
+      nome: 'Português',
+      aberta: false,
+      grupos: [{
+        nome: 'Assuntos',
+        assuntos: [{
+          id: 50,
+          nome: 'Interpretação',
+          materiaPlanejamentoId: 10,
+          grupoId: 30,
+          itemId: 40,
+          etapas: [{
+            id: 60,
+            tipoRegistroId: 1,
+            nome: 'Resumo',
+            iniciada: true,
+            concluida: true,
+          }],
+          questoesFeitas: 0,
+          questoesAcertadas: 0,
+        }],
+      }],
+    }];
+    component.materiaisPlanejamento = [{
+      vinculoId: 70,
+      material: { id: 80, nome: 'Livro' },
+      nivel: 'MATERIA',
+      planejamentoMateriaId: 10,
+      materiaNome: 'Português',
+      modo: 'APOIO',
+      acompanhamentoPorEtapas: true,
+      etapas: [{ id: 90, nome: 'Capítulo 1', ordem: 1, concluida: false }],
+    }];
+
+    expect(component.totalEtapas).toBe(1);
+    expect(component.etapasConcluidas).toBe(0);
+    expect(component.progressoMateria(component.materias[0])).toBe(0);
   });
 });

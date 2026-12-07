@@ -31,6 +31,7 @@ describe('PlanejamentoDetalheComponent', () => {
   };
 
   let planejamentoService: {
+    atualizar: ReturnType<typeof vi.fn>;
     adicionarMateria: ReturnType<typeof vi.fn>;
     adicionarItem: ReturnType<typeof vi.fn>;
     [chave: string]: unknown;
@@ -44,6 +45,7 @@ describe('PlanejamentoDetalheComponent', () => {
       listarMateriaisDoPlanejamento: () => of([]),
       listarDiscursivas: () => of([]),
       buscarEstrutura: () => of(estrutura),
+      atualizar: vi.fn(() => of({ id: 1, nome: 'Plano atualizado' })),
       adicionarMateria: vi.fn(() => of(materiasPlanejadas[1])),
       adicionarItem: vi.fn(() => of({ id: 31, assunto })),
       listarItens: () => of([]),
@@ -73,6 +75,18 @@ describe('PlanejamentoDetalheComponent', () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  it('encerra o estado de salvamento ao editar o planejamento', () => {
+    const fixture = TestBed.createComponent(PlanejamentoDetalheComponent);
+    fixture.componentInstance.ngOnInit();
+    const component = fixture.componentInstance;
+    component.form.patchValue({ nome: 'Plano atualizado' });
+
+    component.salvar();
+
+    expect(planejamentoService.atualizar).toHaveBeenCalledOnce();
+    expect(component.salvando).toBe(false);
+  });
 
   it('pede confirmação antes de adicionar uma matéria repetida', () => {
     const fixture = TestBed.createComponent(PlanejamentoDetalheComponent);

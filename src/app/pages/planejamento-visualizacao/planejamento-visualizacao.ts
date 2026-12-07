@@ -16,6 +16,8 @@ import {
   PlanejamentoGrupoMateria,
   PlanejamentoItemEtapa,
   PlanejamentoMateria,
+  PlanejamentoMaterialEtapa,
+  PlanejamentoMaterialVinculo,
   PlanejamentoService,
   CorrecaoDiscursivaResumo,
   QuestaoDiscursiva,
@@ -112,6 +114,8 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   blocosMaterias: BlocoMateriaVisualizacao[] = [];
   itensPrincipais: ItemPrincipalVisualizacao[] = [];
   discursivas: QuestaoDiscursiva[] = [];
+  materiaisPlanejamento: PlanejamentoMaterialVinculo[] = [];
+  etapasMateriaisSendoSalvas = new Set<number>();
   correcoesDiscursivas: CorrecaoDiscursivaResumo[] = [];
   discursivaCorrecoesSelecionada?: QuestaoDiscursiva;
   discursivaNovaCorrecao?: QuestaoDiscursiva;
@@ -148,7 +152,31 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   }
 
   get totalEtapas(): number {
-    return this.todosOsAssuntos().reduce((total, assunto) => total + assunto.etapas.length, 0);
+    const etapasAssuntos = this.acompanhaAssuntos
+      ? this.todosOsAssuntos().reduce((total, assunto) => total + assunto.etapas.length, 0)
+      : 0;
+    const etapasMateriais = this.acompanhaMateriais
+      ? this.materiaisPlanejamento
+          .filter(vinculo => this.materialAcompanhado(vinculo))
+          .reduce((total, vinculo) => total + vinculo.etapas.length, 0)
+      : 0;
+    return etapasAssuntos + etapasMateriais;
+  }
+
+  get acompanhaAssuntos(): boolean {
+    return (this.planejamento?.modoAcompanhamento || 'ASSUNTOS') !== 'MATERIAIS';
+  }
+
+  get acompanhaMateriais(): boolean {
+    return (this.planejamento?.modoAcompanhamento || 'ASSUNTOS') !== 'ASSUNTOS';
+  }
+
+  get rotuloModoAcompanhamento(): string {
+    return {
+      ASSUNTOS: 'Acompanhamento por assuntos',
+      MATERIAIS: 'Acompanhamento por materiais',
+      HIBRIDO: 'Acompanhamento híbrido',
+    }[this.planejamento?.modoAcompanhamento || 'ASSUNTOS'];
   }
 
   rotuloTipoDiscursiva(tipo: TipoDiscursiva): string {
@@ -171,6 +199,53 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
     return this.discursivas.filter(
       discursiva => discursiva.planejamentoMateria?.id === materia.id,
     );
+  }
+
+  materiaisDirecionadosDaMateria(
+    materia: MateriaVisualizacao,
+  ): PlanejamentoMaterialVinculo[] {
+    if (!this.acompanhaMateriais) return [];
+    return this.materiaisPlanejamento.filter(
+      vinculo => vinculo.planejamentoMateriaId === materia.id
+        && this.materialAcompanhado(vinculo),
+    );
+  }
+
+  materialAcompanhado(vinculo: PlanejamentoMaterialVinculo): boolean {
+    return vinculo.acompanhamentoPorEtapas
+      ?? ((this.planejamento?.modoAcompanhamento === 'MATERIAIS')
+        || (this.planejamento?.modoAcompanhamento === 'HIBRIDO'
+          && vinculo.modo === 'DIRECIONADO'));
+  }
+
+  progressoMaterial(vinculo: PlanejamentoMaterialVinculo): number {
+    if (!vinculo.etapas.length) return 0;
+    return Math.round(
+      vinculo.etapas.filter(etapa => etapa.concluida).length / vinculo.etapas.length * 100,
+    );
+  }
+
+  alternarEtapaMaterial(
+    vinculo: PlanejamentoMaterialVinculo,
+    etapa: PlanejamentoMaterialEtapa,
+  ): void {
+    this.etapasMateriaisSendoSalvas.add(etapa.id);
+    this.service.atualizarEtapaMaterial(
+      this.planejamento!.id!,
+      vinculo.vinculoId,
+      etapa.id,
+      { nome: etapa.nome, ordem: etapa.ordem, concluida: !etapa.concluida },
+    ).pipe(finalize(() => {
+      this.etapasMateriaisSendoSalvas.delete(etapa.id);
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: atualizada => {
+        vinculo.etapas = vinculo.etapas.map(item =>
+          item.id === atualizada.id ? atualizada : item,
+        );
+      },
+      error: () => this.message.error('Não foi possível atualizar a etapa do material.'),
+    });
   }
 
   correcoesDaDiscursiva(discursiva: QuestaoDiscursiva): CorrecaoDiscursivaResumo[] {
@@ -253,10 +328,21 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   }
 
   get etapasConcluidas(): number {
-    return this.todosOsAssuntos().reduce(
-      (total, assunto) => total + assunto.etapas.filter((etapa) => etapa.concluida).length,
-      0,
-    );
+    const etapasAssuntos = this.acompanhaAssuntos
+      ? this.todosOsAssuntos().reduce(
+          (total, assunto) => total + assunto.etapas.filter((etapa) => etapa.concluida).length,
+          0,
+        )
+      : 0;
+    const etapasMateriais = this.acompanhaMateriais
+      ? this.materiaisPlanejamento
+          .filter(vinculo => this.materialAcompanhado(vinculo))
+          .reduce(
+            (total, vinculo) => total + vinculo.etapas.filter(etapa => etapa.concluida).length,
+            0,
+          )
+      : 0;
+    return etapasAssuntos + etapasMateriais;
   }
 
   get progressoPlanejamento(): number {
@@ -369,9 +455,10 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
             estrutura: this.service.buscarEstrutura(id).pipe(timeout(this.tempoLimiteConsulta)),
             discursivas: this.service.listarDiscursivas(id).pipe(timeout(this.tempoLimiteConsulta)),
             correcoesDiscursivas: this.service.listarCorrecoesDiscursivas(id).pipe(timeout(this.tempoLimiteConsulta)),
+            materiaisPlanejamento: this.service.listarMateriaisDoPlanejamento(id).pipe(timeout(this.tempoLimiteConsulta)),
           });
         }),
-        map(({ gruposMaterias, materias, aproveitamentos, estrutura, discursivas, correcoesDiscursivas }) => {
+        map(({ gruposMaterias, materias, aproveitamentos, estrutura, discursivas, correcoesDiscursivas, materiaisPlanejamento }) => {
           const aproveitamentosPorAssunto = new Map(
             aproveitamentos.map((aproveitamento) => [aproveitamento.assuntoId, aproveitamento]),
           );
@@ -386,6 +473,7 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
             blocosMaterias: this.agruparMaterias(gruposMaterias, materiasVisualizacao),
             discursivas,
             correcoesDiscursivas,
+            materiaisPlanejamento,
           };
         }),
         finalize(() => {
@@ -394,11 +482,12 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: ({ materias, blocosMaterias, discursivas, correcoesDiscursivas }) => {
+        next: ({ materias, blocosMaterias, discursivas, correcoesDiscursivas, materiaisPlanejamento }) => {
           this.materias = materias.filter((materia) => !materia.grupoMateriaId);
           this.blocosMaterias = blocosMaterias;
           this.discursivas = discursivas;
           this.correcoesDiscursivas = correcoesDiscursivas;
+          this.materiaisPlanejamento = materiaisPlanejamento;
           this.atualizarItensPrincipais();
           this.cdr.detectChanges();
           this.carregarUltimosDesempenhos();
@@ -424,19 +513,27 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   }
 
   progressoMateria(materia: MateriaVisualizacao): number {
-    const etapas = materia.grupos.flatMap((grupo) =>
-      grupo.assuntos.flatMap((assunto) => assunto.etapas),
-    );
-    if (!etapas.length) return 0;
-    return Math.round((etapas.filter((etapa) => etapa.concluida).length / etapas.length) * 100);
+    const etapasAssuntos = this.acompanhaAssuntos
+      ? materia.grupos.flatMap((grupo) =>
+          grupo.assuntos.flatMap((assunto) => assunto.etapas),
+        )
+      : [];
+    const etapasMateriais = this.acompanhaMateriais
+      ? this.materiaisDirecionadosDaMateria(materia).flatMap(vinculo => vinculo.etapas)
+      : [];
+    return this.calcularProgresso([...etapasAssuntos, ...etapasMateriais]);
   }
 
   progressoBlocoMateria(bloco: BlocoMateriaVisualizacao): number {
-    const etapas = bloco.materias.flatMap((materia) =>
-      materia.grupos.flatMap((grupo) =>
-        grupo.assuntos.flatMap((assunto) => assunto.etapas),
-      ),
-    );
+    const etapas = bloco.materias.flatMap(materia => {
+      const etapasAssuntos = this.acompanhaAssuntos
+        ? materia.grupos.flatMap(grupo => grupo.assuntos.flatMap(assunto => assunto.etapas))
+        : [];
+      const etapasMateriais = this.acompanhaMateriais
+        ? this.materiaisDirecionadosDaMateria(materia).flatMap(vinculo => vinculo.etapas)
+        : [];
+      return [...etapasAssuntos, ...etapasMateriais];
+    });
     return this.calcularProgresso(etapas);
   }
 
@@ -489,10 +586,12 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   }
 
   progressoGrupoAssuntos(grupo: GrupoVisualizacao): number {
+    if (!this.acompanhaAssuntos) return 0;
     return this.calcularProgresso(grupo.assuntos.flatMap((assunto) => assunto.etapas));
   }
 
   progressoAssunto(assunto: AssuntoVisualizacao): number {
+    if (!this.acompanhaAssuntos) return 0;
     return this.calcularProgresso(assunto.etapas);
   }
 
@@ -770,7 +869,7 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
     return valor == null || (Number.isInteger(Number(valor)) && Number(valor) >= 1 && Number(valor) <= 5);
   }
 
-  private calcularProgresso(etapas: EtapaVisualizacao[]): number {
+  private calcularProgresso(etapas: Array<{ concluida: boolean }>): number {
     if (!etapas.length) return 0;
     return Math.round((etapas.filter((etapa) => etapa.concluida).length / etapas.length) * 100);
   }
