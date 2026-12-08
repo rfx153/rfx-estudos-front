@@ -6,6 +6,10 @@ import { of } from 'rxjs';
 import { MetaDiariaService } from '../../services/meta-diaria.service';
 import { RegistroService } from '../../services/registro.service';
 import { PerfilService } from '../../services/perfil.service';
+import { TarefaDiariaService } from '../../services/tarefa-diaria.service';
+import { MateriaService } from '../../services/materia.service';
+import { MaterialService } from '../../services/material.service';
+import { ProjetoService } from '../../services/projeto.service';
 import { InicioComponent } from './inicio';
 
 describe('InicioComponent', () => {
@@ -18,7 +22,26 @@ describe('InicioComponent', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
-        { provide: PerfilService, useValue: { geral: false } },
+        {
+          provide: PerfilService,
+          useValue: {
+            geral: false,
+            categoriaId: 1,
+            categorias: () => [{ id: 1, nome: 'CONCURSO', cor: '#2563EB' }],
+          },
+        },
+        {
+          provide: TarefaDiariaService,
+          useValue: {
+            resumir: () => of({
+              data: '2026-12-03', total: 0, concluidas: 0, pendentes: 0, tarefas: [],
+            }),
+            listarBlocos: () => of([]),
+          },
+        },
+        { provide: MateriaService, useValue: { listarTodas: () => of([]) } },
+        { provide: MaterialService, useValue: { listar: () => of([]) } },
+        { provide: ProjetoService, useValue: { listarOpcoes: () => of([]) } },
         {
           provide: RegistroService,
           useValue: {

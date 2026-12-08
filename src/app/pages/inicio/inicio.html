@@ -6,6 +6,13 @@
   </header>
 
   <nz-spin [nzSpinning]="carregando || carregandoPainelGeral">
+    <section class="goals-tasks-section" aria-labelledby="goals-tasks-title">
+      <div class="general-section-heading">
+        <div>
+          <span class="general-kicker">Organização do dia</span>
+          <h2 id="goals-tasks-title">Metas e tarefas</h2>
+        </div>
+      </div>
     <section class="general-stats" aria-label="Indicadores gerais">
       <article class="general-stat-card">
         <div class="general-stat-heading">
@@ -45,6 +52,9 @@
         <strong>{{ metasAtingidasGeral }}/{{ totalMetasGeral }}</strong>
         <small>Metas semanais e mensais</small>
       </article>
+    </section>
+
+      <app-tarefas-diarias></app-tarefas-diarias>
     </section>
 
     <section class="development-section" aria-labelledby="development-title">
@@ -275,6 +285,8 @@
         </ng-template>
       </div>
     </section>
+
+    <app-tarefas-diarias></app-tarefas-diarias>
 
     <nz-card class="studied-list-card" nzTitle="Atividades de estudo de hoje">
       <div class="empty-state" *ngIf="!atividadesHoje.length">

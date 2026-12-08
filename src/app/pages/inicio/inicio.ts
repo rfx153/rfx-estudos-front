@@ -14,6 +14,7 @@ import { PerfilService } from '../../services/perfil.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { classeDesempenho } from '../../shared/desempenho';
 import { ProjetosResumoComponent } from '../../shared/projetos-resumo/projetos-resumo';
+import { TarefasDiariasComponent } from './tarefas-diarias/tarefas-diarias';
 
 interface AtividadeEstudadaHoje {
   id: number | string;
@@ -60,7 +61,7 @@ interface AreaDesenvolvimento {
 @Component({
   selector: 'app-inicio',
   standalone: true,
-  imports: [CommonModule, NzCardModule, NzSpinModule, RegistroDetalhesModalComponent, ProjetosResumoComponent],
+  imports: [CommonModule, NzCardModule, NzSpinModule, RegistroDetalhesModalComponent, ProjetosResumoComponent, TarefasDiariasComponent],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css'
 })

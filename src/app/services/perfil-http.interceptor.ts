@@ -13,11 +13,13 @@ const rotasFiltraveis = [
   /\/api\/registros\/(hoje|total|recentes)\/?$/,
   /\/api\/metas-(diarias|semanais|mensais)\/resumo\/?$/,
   /\/api\/metas-materias(\/resumo)?\/?$/,
+  /\/api\/tarefas-diarias(\/blocos-materias)?\/?$/,
 ];
 
 const rotaMeta = /\/api\/metas-(diarias|semanais|mensais|materias)(\/\d+)?\/?$/;
 const rotaComCategoriaDireta = /\/api\/(registros|planejamentos|ciclos)(\/\d+)?\/?$/;
 const rotaMateria = /\/api\/materias(\/\d+)?\/?$/;
+const rotaTarefaDiaria = /\/api\/tarefas-diarias(\/\d+)?\/?$/;
 
 export const perfilHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) => {
   const perfil = inject(PerfilService);
@@ -42,6 +44,10 @@ export const perfilHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) =>
 
     const corpo = requisicao.body as Record<string, unknown>;
     if (rotaMeta.test(requisicao.url) && corpo['categoriaId'] == null && categoria) {
+      return proximo(requisicao.clone({ body: { ...corpo, categoriaId: categoria.id } }));
+    }
+
+    if (rotaTarefaDiaria.test(requisicao.url) && corpo['categoriaId'] == null && categoria) {
       return proximo(requisicao.clone({ body: { ...corpo, categoriaId: categoria.id } }));
     }
 
