@@ -39,6 +39,7 @@ import { PlanejamentoCadastroModaisComponent } from './planejamento-cadastro-mod
 import { PerfilService } from '../../services/perfil.service';
 import { Projeto, ProjetoOpcao, ProjetoService } from '../../services/projeto.service';
 import { PlanejamentoProjetoEtapasComponent } from './planejamento-projeto-etapas';
+import { rotuloTipoDiscursiva } from '../../shared/registro-formatters';
 
 type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
 
@@ -74,6 +75,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
   private readonly projetoService = inject(ProjetoService);
   protected readonly perfil = inject(PerfilService);
   readonly ordenacao = inject(PlanejamentoDetalheOrdenacao);
+  readonly rotuloTipoDiscursiva = rotuloTipoDiscursiva;
 
   readonly form = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(150)]],
@@ -477,16 +479,6 @@ export class PlanejamentoDetalheComponent implements OnInit {
         this.message.error('Não foi possível remover a discursiva.');
       },
     });
-  }
-
-  rotuloTipoDiscursiva(tipo: TipoDiscursiva): string {
-    return {
-      REDACAO: 'Redação',
-      ESTUDO_DE_CASO: 'Estudo de caso',
-      QUESTAO_ABERTA: 'Questão aberta',
-      PECA_PRATICA: 'Peça prática',
-      OUTRO: 'Outro',
-    }[tipo];
   }
 
   discursivasDaMateria(materia: PlanejamentoMateria): QuestaoDiscursiva[] {

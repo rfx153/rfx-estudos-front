@@ -19,10 +19,10 @@ import {
   PlanejamentoMaterialVinculo,
   PlanejamentoService,
   QuestaoDiscursiva,
-  TipoDiscursiva,
 } from '../../services/planejamento.service';
 import { TipoRegistro } from '../../services/registro.service';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
+import { rotuloTipoDiscursiva } from '../../shared/registro-formatters';
 import {
   AssuntoVisualizacao,
   BlocoMateriaVisualizacao,
@@ -71,6 +71,7 @@ export class PlanejamentoVisualizacaoConteudoComponent {
   dificuldadeGrupoMateriaEdicao: number | null = null;
   salvandoGrupoMateria = false;
   readonly classeDesempenho = classeDesempenho;
+  readonly rotuloTipoDiscursiva = rotuloTipoDiscursiva;
 
   identificarItemPrincipal(_indice: number, item: ItemPrincipalVisualizacao): string {
     return `${item.tipo}-${item.bloco?.id ?? item.materia?.id ?? _indice}`;
@@ -82,16 +83,6 @@ export class PlanejamentoVisualizacaoConteudoComponent {
 
   abrirNovaCorrecao(discursiva: QuestaoDiscursiva): void {
     this.novaCorrecaoSolicitada.emit(discursiva);
-  }
-
-  rotuloTipoDiscursiva(tipo: TipoDiscursiva): string {
-    return {
-      REDACAO: 'Redação',
-      ESTUDO_DE_CASO: 'Estudo de caso',
-      QUESTAO_ABERTA: 'Questão aberta',
-      PECA_PRATICA: 'Peça prática',
-      OUTRO: 'Outro',
-    }[tipo];
   }
 
   registrarDiscursiva(discursiva: QuestaoDiscursiva): void {

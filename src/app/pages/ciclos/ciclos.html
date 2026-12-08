@@ -1,14 +1,12 @@
 <section class="cycles-page">
-  <header class="cycles-heading">
-    <div>
-      <span class="eyebrow">Rotação de estudos</span>
-      <h1>Ciclos</h1>
-      <p>Monte sequências de matérias e mantenha cada frente de estudo independente.</p>
-    </div>
-    <button nz-button nzType="primary" type="button" (click)="novoCiclo()">Novo ciclo</button>
-  </header>
+  <app-page-header
+    eyebrow="Rotação de estudos"
+    title="Ciclos"
+    description="Monte sequências de matérias e mantenha cada frente de estudo independente.">
+    <button page-actions nz-button nzType="primary" type="button" (click)="novoCiclo()">Novo ciclo</button>
+  </app-page-header>
 
-  <div class="cycles-loading" *ngIf="carregando">Carregando ciclos...</div>
+  <app-content-state *ngIf="carregando" kind="loading" title="Carregando ciclos" />
 
   <div class="cycles-layout" *ngIf="!carregando">
     <aside class="cycles-sidebar" aria-label="Ciclos cadastrados">
@@ -87,7 +85,7 @@
           </label>
         </div>
 
-        <div class="form-actions">
+        <app-form-actions>
           <button
             *ngIf="cicloSelecionado?.id"
             nz-button
@@ -107,7 +105,7 @@
           <button nz-button nzType="primary" [nzLoading]="salvandoCiclo">
             {{ modoNovo ? 'Criar ciclo' : 'Salvar alterações' }}
           </button>
-        </div>
+        </app-form-actions>
       </form>
 
       <section class="sequence-section" *ngIf="cicloSelecionado?.id; else salvePrimeiro">

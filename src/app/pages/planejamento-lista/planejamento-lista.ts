@@ -6,11 +6,22 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { Planejamento, PlanejamentoService } from '../../services/planejamento.service';
 import { finalize } from 'rxjs/operators';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
+import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
+import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 
 @Component({
   selector: 'app-planejamento-lista',
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule, NzButtonModule],
+  imports: [
+    CommonModule,
+    RouterLink,
+    ReactiveFormsModule,
+    NzButtonModule,
+    PageHeaderComponent,
+    ContentStateComponent,
+    FormActionsComponent,
+  ],
   templateUrl: './planejamento-lista.html',
   styleUrl: './planejamento-lista.css'
 })

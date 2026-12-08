@@ -1,7 +1,6 @@
 import { CommonModule, formatDate } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { timeout } from 'rxjs';
 import { Materia, MateriaService } from '../../services/materia.service';
 import {
@@ -26,6 +25,8 @@ import {
   MetaMensalService,
 } from '../../services/meta-mensal.service';
 import { PerfilService } from '../../services/perfil.service';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
+import { MetaProgressCardComponent } from './meta-progress-card/meta-progress-card';
 
 interface MetasPorCategoria<T> {
   categoriaId: number;
@@ -44,7 +45,7 @@ interface MetaResumoGeral {
 @Component({
   selector: 'app-metas',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, MetaProgressCardComponent],
   templateUrl: './metas.html',
   styleUrl: './metas.css',
 })

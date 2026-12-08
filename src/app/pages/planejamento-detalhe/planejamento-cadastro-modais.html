@@ -48,10 +48,10 @@
         <nz-form-label>Observações</nz-form-label>
         <nz-form-control><textarea nz-input formControlName="observacoes" rows="2"></textarea></nz-form-control>
       </nz-form-item>
-      <div class="form-actions">
+      <app-form-actions>
         <button nz-button type="button" (click)="fecharDiscursiva()">Cancelar</button>
         <button nz-button nzType="primary" [nzLoading]="salvandoDiscursiva">Salvar discursiva</button>
-      </div>
+      </app-form-actions>
     </form>
   </section>
 </div>
@@ -145,10 +145,10 @@
             ><input nz-input type="number" min="1" formControlName="ordem" /></nz-form-control
         ></nz-form-item>
       </div>
-      <div class="form-actions">
+      <app-form-actions>
         <button nz-button type="button" (click)="fecharMateria()">Cancelar</button
         ><button nz-button nzType="primary" [nzLoading]="salvandoMateria">Salvar</button>
-      </div>
+      </app-form-actions>
     </form>
   </section>
 </div>
@@ -202,10 +202,10 @@
           ></nz-form-item>
         </div>
       </details>
-      <div class="form-actions">
+      <app-form-actions>
         <button nz-button type="button" (click)="fecharGrupoMateria()">Cancelar</button>
         <button nz-button nzType="primary" [nzLoading]="salvandoGrupoMateria">Salvar</button>
-      </div>
+      </app-form-actions>
     </form>
   </section>
 </div>
@@ -265,12 +265,12 @@
           ></nz-form-item>
         </div>
       </details>
-      <div class="form-actions">
+      <app-form-actions>
         <button nz-button type="button" (click)="fecharGrupo()">Cancelar</button
         ><button nz-button nzType="primary" [nzLoading]="salvandoGrupo">
           {{ grupoForm.controls['tipo'].value === 'DISCURSIVA' ? 'Continuar' : 'Salvar' }}
         </button>
-      </div>
+      </app-form-actions>
     </form>
   </section>
 </div>
@@ -344,10 +344,10 @@
           ></nz-form-item>
         </div>
       </details>
-      <div class="form-actions">
+      <app-form-actions>
         <button nz-button type="button" (click)="fecharItem()">Cancelar</button
         ><button nz-button nzType="primary" [nzLoading]="salvandoItem">Salvar</button>
-      </div>
+      </app-form-actions>
     </form>
   </section>
 </div>

@@ -1,12 +1,10 @@
 <div class="planejamentos-page page-card">
-  <header class="page-heading">
-    <div>
-      <h2>Planejamentos</h2>
-      <p>Monte ciclos, acompanhe cargas semanais e organize revisões antes de conectar os dados reais.</p>
-    </div>
-
-    <button nz-button nzType="primary" type="button">Novo planejamento</button>
-  </header>
+  <app-page-header
+    title="Planejamentos"
+    description="Monte ciclos, acompanhe cargas semanais e organize revisões antes de conectar os dados reais."
+    [compact]="true">
+    <button page-actions nz-button nzType="primary" type="button">Novo planejamento</button>
+  </app-page-header>
 
   <section class="summary-grid" aria-label="Resumo dos planejamentos">
     <article class="summary-item">

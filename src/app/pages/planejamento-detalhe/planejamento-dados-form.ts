@@ -7,6 +7,9 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { Categoria } from '../../services/categoria.service';
 import { ProjetoOpcao } from '../../services/projeto.service';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
+import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
+import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 
 @Component({
   selector: 'app-planejamento-dados-form',
@@ -18,6 +21,9 @@ import { ProjetoOpcao } from '../../services/projeto.service';
     NzFormModule,
     NzInputModule,
     NzSelectModule,
+    PageHeaderComponent,
+    ContentStateComponent,
+    FormActionsComponent,
   ],
   templateUrl: './planejamento-dados-form.html',
   styleUrl: './planejamento-dados-form.css',

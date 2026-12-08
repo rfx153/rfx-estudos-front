@@ -13,18 +13,26 @@ import { Assunto, Registro, RegistroService, TipoRegistro } from '../../services
 import { MateriaService } from '../../services/materia.service';
 import { Material, MaterialService } from '../../services/material.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
-import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
-import { TipoDiscursiva } from '../../services/planejamento.service';
+import { classeDesempenho } from '../../shared/desempenho';
+import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
+import {
+  formatarAproveitamento,
+  percentualAproveitamento,
+  rotuloTipoDiscursiva,
+} from '../../shared/registro-formatters';
 
 @Component({
   selector: 'app-visualizar-registros',
   standalone: true,
-  imports: [CommonModule, FormsModule, NzSelectModule, NzGridModule, NzCardModule, NzTagModule, NzButtonModule, NzPaginationModule, RegistroDetalhesModalComponent],
+  imports: [CommonModule, FormsModule, NzSelectModule, NzGridModule, NzCardModule, NzTagModule, NzButtonModule, NzPaginationModule, RegistroDetalhesModalComponent, ContentStateComponent],
   templateUrl: 'visualizar-registros.html',
   styleUrl: 'visualizar-registros.css'
 })
 export class VisualizarRegistrosComponent implements OnInit {
   readonly classeDesempenho = classeDesempenho;
+  readonly calcularAproveitamento = formatarAproveitamento;
+  readonly percentualAproveitamento = percentualAproveitamento;
+  readonly rotuloTipoDiscursiva = rotuloTipoDiscursiva;
   listaRegistros: Registro[] = [];
   registrosFiltrados: Registro[] = [];
   listaMaterias: any[] = [];
@@ -185,29 +193,9 @@ export class VisualizarRegistrosComponent implements OnInit {
     this.detalhesVisiveis = true;
   }
 
-  rotuloTipoDiscursiva(tipo?: TipoDiscursiva | null): string {
-    if (!tipo) return 'Discursiva';
-    return {
-      REDACAO: 'Redação',
-      ESTUDO_DE_CASO: 'Estudo de caso',
-      QUESTAO_ABERTA: 'Questão aberta',
-      PECA_PRATICA: 'Peça prática',
-      OUTRO: 'Outro',
-    }[tipo];
-  }
-
   editarRegistro(registro: Registro): void {
     this.detalhesVisiveis = false;
     this.router.navigate(['/novo-registro'], { state: { registroParaEditar: registro } });
-  }
-
-  calcularAproveitamento(feitas = 0, acertadas = 0): string {
-    if (!feitas) return '0%';
-    return `${calcularPercentualDesempenho(feitas, acertadas)}%`;
-  }
-
-  percentualAproveitamento(feitas = 0, acertadas = 0): number {
-    return calcularPercentualDesempenho(feitas, acertadas);
   }
 
   trackByRegistroId(index: number, registro: Registro): number {

@@ -65,15 +65,17 @@
     </div>
   </div>
 
-  <div class="history-loading" *ngIf="carregando">Carregando histórico...</div>
+  <app-content-state *ngIf="carregando" kind="loading" title="Carregando histórico" />
 
-  <div class="history-empty" *ngIf="!carregando && !pesquisaRealizada">
-    Use os filtros se desejar ou consulte todo o histórico.
-  </div>
+  <app-content-state
+    *ngIf="!carregando && !pesquisaRealizada"
+    title="Consulte seu histórico"
+    description="Use os filtros se desejar ou consulte todo o histórico." />
 
-  <div class="history-empty" *ngIf="!carregando && pesquisaRealizada && !registrosFiltrados.length">
-    Nenhum registro encontrado.
-  </div>
+  <app-content-state
+    *ngIf="!carregando && pesquisaRealizada && !registrosFiltrados.length"
+    title="Nenhum registro encontrado"
+    description="Ajuste os filtros e tente novamente." />
 
   <section class="history-list" *ngIf="!carregando && registrosFiltrados.length">
     <article class="history-item" *ngFor="let registro of registrosPaginados; trackBy: trackByRegistroId">

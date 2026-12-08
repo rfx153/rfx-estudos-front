@@ -10,6 +10,7 @@ import {
   PlanejamentoItemEtapa,
 } from '../../services/planejamento.service';
 import { TipoRegistro } from '../../services/registro.service';
+import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 
 @Component({
   selector: 'app-planejamento-etapas-modais',
@@ -21,6 +22,7 @@ import { TipoRegistro } from '../../services/registro.service';
     NzFormModule,
     NzInputModule,
     NzSelectModule,
+    FormActionsComponent,
   ],
   templateUrl: './planejamento-etapas-modais.html',
   styleUrl: './planejamento-etapas-modais.css',

@@ -1,14 +1,13 @@
 <div class="planning-list-page page-card">
-  <header class="page-heading">
-    <div>
-      <h2>Planejamentos</h2>
-      <p>Organize seus objetivos de estudo.</p>
-    </div>
-    <button nz-button nzType="primary" (click)="novo()">Novo planejamento</button>
-  </header>
+  <app-page-header title="Planejamentos" description="Organize seus objetivos de estudo." [compact]="true">
+    <button page-actions nz-button nzType="primary" (click)="novo()">Novo planejamento</button>
+  </app-page-header>
 
-  <div class="planning-loading" *ngIf="carregando">Carregando planejamentos...</div>
-  <div class="planning-empty" *ngIf="!carregando && !planejamentos.length">Nenhum planejamento cadastrado.</div>
+  <app-content-state *ngIf="carregando" kind="loading" title="Carregando planejamentos" />
+  <app-content-state
+    *ngIf="!carregando && !planejamentos.length"
+    title="Nenhum planejamento cadastrado"
+    description="Crie o primeiro planejamento para organizar seus estudos." />
 
   <div class="planning-list-grid" *ngIf="!carregando && planejamentos.length">
     <a class="planning-list-card" *ngFor="let planejamento of planejamentos" [routerLink]="['/planejamentos', planejamento.id]">
@@ -50,10 +49,10 @@
         <label>Data fim prevista
           <input type="date" formControlName="dataFimPrevista" />
         </label>
-        <div class="modal-actions">
+        <app-form-actions>
           <button nz-button type="button" (click)="fecharModal()">Cancelar</button>
           <button nz-button nzType="primary" [nzLoading]="salvando">Salvar</button>
-        </div>
+        </app-form-actions>
       </form>
     </section>
   </div>

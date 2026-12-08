@@ -33,6 +33,8 @@ import { PlanejamentoVisualizacaoConteudoComponent } from './planejamento-visual
 import { PerfilService } from '../../services/perfil.service';
 import { Projeto, ProjetoService } from '../../services/projeto.service';
 import { PlanejamentoProjetoEtapasComponent } from '../planejamento-detalhe/planejamento-projeto-etapas';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
+import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
 
 interface PlanejamentosPorCategoria {
   categoriaId: number;
@@ -44,7 +46,15 @@ interface PlanejamentosPorCategoria {
 @Component({
   selector: 'app-planejamento-visualizacao',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PlanejamentoVisualizacaoConteudoComponent, PlanejamentoProjetoEtapasComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    PlanejamentoVisualizacaoConteudoComponent,
+    PlanejamentoProjetoEtapasComponent,
+    PageHeaderComponent,
+    ContentStateComponent,
+  ],
   templateUrl: './planejamento-visualizacao.html',
   styleUrl: './planejamento-visualizacao.css',
 })

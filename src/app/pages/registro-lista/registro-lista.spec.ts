@@ -256,6 +256,8 @@ describe('RegistroListaComponent', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
+    component.listaTiposRegistro = [{ id: 5, nome: 'Discursiva', codigo: 'DISCURSIVA' }];
+    component.validateForm.patchValue({ tipoRegistro: 5 }, { emitEvent: false });
     component.modoDiscursiva = true;
     component.novaDiscursivaForm.setValue({
       tipo: 'REDACAO',
@@ -277,6 +279,8 @@ describe('RegistroListaComponent', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
+    component.listaTiposRegistro = [{ id: 5, nome: 'Discursiva', codigo: 'DISCURSIVA' }];
+    component.validateForm.patchValue({ tipoRegistro: 5 }, { emitEvent: false });
     component.modoDiscursiva = true;
     component.listaMateriasPlanejadas = [{
       id: 10,

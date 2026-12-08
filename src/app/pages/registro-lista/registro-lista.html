@@ -535,11 +535,11 @@
           </nz-form-item>
         </div>
       </div>
-      <div class="form-footer">
+      <app-form-actions>
         <button nz-button nzType="primary" [nzLoading]="salvando">
           <i nz-icon nzType="plus"></i> {{ textoBotaoSalvar }}
         </button>
-      </div>
+      </app-form-actions>
     </form>
   </nz-card>
 
@@ -587,12 +587,12 @@
           <nz-input-number formControlName="notaMaxima" [nzMin]="0.01" [nzStep]="0.1" style="width: 100%"></nz-input-number>
         </nz-form-control>
       </nz-form-item>
-      <div class="form-actions">
+      <app-form-actions>
         <button nz-button type="button" (click)="fecharModalNovaDiscursiva()">Cancelar</button>
         <button nz-button nzType="primary" [nzLoading]="salvandoNovaDiscursiva">
           Cadastrar e selecionar
         </button>
-      </div>
+      </app-form-actions>
     </form>
   </ng-container>
 </nz-modal>
@@ -668,7 +668,7 @@
     <p *ngIf="destinoSelecionadoPrecisaEtapa()">
       Se necessário, o assunto e a etapa serão criados no destino escolhido.
     </p>
-    <div class="form-actions">
+    <app-form-actions>
       <button nz-button type="button" (click)="cancelarDestinoRegistro()">Cancelar</button>
       <button
         nz-button
@@ -678,7 +678,7 @@
         (click)="confirmarDestinoRegistro()">
         Salvar neste destino
       </button>
-    </div>
+    </app-form-actions>
   </ng-container>
 </nz-modal>
 
@@ -808,36 +808,11 @@
       O material será adicionado à biblioteca e selecionado neste registro.
     </p>
     <form nz-form nzLayout="vertical" [formGroup]="novoMaterialForm" (ngSubmit)="cadastrarMaterialDoRegistro()" class="material-register-form">
-      <nz-form-item>
-        <nz-form-label nzRequired>Tipo</nz-form-label>
-        <nz-form-control nzErrorTip="Selecione o tipo do material">
-          <nz-select formControlName="tipoMaterialId" nzPlaceHolder="Selecione">
-            <nz-option *ngFor="let tipo of listaTiposMaterial" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
-          </nz-select>
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Nome</nz-form-label>
-        <nz-form-control nzErrorTip="Informe o nome do material">
-          <input nz-input formControlName="nome" maxlength="255" placeholder="Ex.: Curso completo de Direito Constitucional" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label>Link</nz-form-label>
-        <nz-form-control nzErrorTip="Informe um endereço iniciado por http:// ou https://">
-          <input nz-input formControlName="link" placeholder="https://..." />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label>Descrição</nz-form-label>
-        <nz-form-control>
-          <textarea nz-input formControlName="descricao" rows="3"></textarea>
-        </nz-form-control>
-      </nz-form-item>
-      <div class="form-actions">
+      <app-material-fields [form]="novoMaterialForm" [tipos]="listaTiposMaterial" />
+      <app-form-actions>
         <button nz-button type="button" (click)="modalMaterialAberto = false">Cancelar</button>
         <button nz-button nzType="primary" [nzLoading]="salvandoMaterial">Cadastrar e usar</button>
-      </div>
+      </app-form-actions>
     </form>
   </ng-container>
 </nz-modal>

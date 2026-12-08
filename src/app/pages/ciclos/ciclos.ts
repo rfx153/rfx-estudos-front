@@ -15,6 +15,9 @@ import {
   PlanejamentoService,
 } from '../../services/planejamento.service';
 import { PerfilService } from '../../services/perfil.service';
+import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
+import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 
 type CicloItemTipo = 'MATERIA' | 'GRUPO';
 
@@ -26,7 +29,16 @@ interface GrupoPlanejamentoOpcao {
 @Component({
   selector: 'app-ciclos',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NzButtonModule, NzModalModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    NzButtonModule,
+    NzModalModule,
+    ContentStateComponent,
+    FormActionsComponent,
+    PageHeaderComponent,
+  ],
   templateUrl: './ciclos.html',
   styleUrl: './ciclos.css',
 })

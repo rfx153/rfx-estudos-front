@@ -1,0 +1,21 @@
+<article class="meta-item">
+  <div class="meta-heading">
+    <div>
+      <h2 [class.capitalize]="capitalizeTitle">{{ title }}</h2>
+      <p>
+        <strong>Falta: {{ formatDuration(remainingMinutes) }}</strong>
+        · {{ goalLabel }}: {{ formatDuration(goalMinutes) }}
+      </p>
+    </div>
+    <div class="actions" *ngIf="showActions">
+      <a routerLink="/novo-registro">Iniciar</a>
+      <button type="button" (click)="edit.emit()">Editar</button>
+      <button type="button" class="remove" (click)="remove.emit()">Remover</button>
+    </div>
+  </div>
+  <div class="progress" [attr.aria-label]="progress.toFixed(1) + '% concluído'">
+    <span [style.width.%]="progress"></span>
+    <strong>{{ progress | number:'1.0-1' }}%</strong>
+  </div>
+  <small>{{ formatDuration(studiedMinutes) }} {{ detailSuffix }}</small>
+</article>

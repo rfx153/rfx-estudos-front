@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 
 interface PlanejamentoResumo {
   id: number;
@@ -27,7 +28,7 @@ interface SessaoPlanejada {
 @Component({
   selector: 'app-planejamentos',
   standalone: true,
-  imports: [CommonModule, NzButtonModule, NzTagModule],
+  imports: [CommonModule, NzButtonModule, NzTagModule, PageHeaderComponent],
   templateUrl: './planejamentos.html',
   styleUrl: './planejamentos.css'
 })

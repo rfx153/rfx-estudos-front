@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 
 import { MetaDiariaService } from '../../services/meta-diaria.service';
 import { RegistroService } from '../../services/registro.service';
+import { PerfilService } from '../../services/perfil.service';
 import { InicioComponent } from './inicio';
 
 describe('InicioComponent', () => {
@@ -17,6 +18,7 @@ describe('InicioComponent', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
+        { provide: PerfilService, useValue: { geral: false } },
         {
           provide: RegistroService,
           useValue: {

@@ -1,0 +1,14 @@
+<section
+  class="ui-content-state"
+  [class.compact]="compact"
+  [attr.data-kind]="kind"
+  [attr.role]="kind === 'error' ? 'alert' : 'status'"
+  [attr.aria-live]="kind === 'loading' ? 'polite' : null">
+  @if (kind === 'loading') { <span class="ui-state-spinner" aria-hidden="true"></span> }
+  @else { <span class="ui-state-symbol" aria-hidden="true">{{ kind === 'error' ? '!' : '·' }}</span> }
+  <div>
+    <strong>{{ title }}</strong>
+    @if (description) { <p>{{ description }}</p> }
+    <ng-content />
+  </div>
+</section>

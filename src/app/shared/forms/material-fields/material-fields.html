@@ -1,0 +1,28 @@
+<ng-container [formGroup]="form">
+  <nz-form-item [class.compact-field]="compact">
+    <nz-form-label nzRequired>Tipo</nz-form-label>
+    <nz-form-control nzErrorTip="Selecione o tipo do material">
+      <nz-select formControlName="tipoMaterialId" nzPlaceHolder="Selecione">
+        <nz-option *ngFor="let tipo of tipos" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
+      </nz-select>
+    </nz-form-control>
+  </nz-form-item>
+  <nz-form-item [class.compact-field]="compact">
+    <nz-form-label nzRequired>Nome</nz-form-label>
+    <nz-form-control nzErrorTip="Informe um nome de até 255 caracteres">
+      <input nz-input formControlName="nome" maxlength="255" [placeholder]="nomePlaceholder" />
+    </nz-form-control>
+  </nz-form-item>
+  <nz-form-item [class.compact-field]="compact">
+    <nz-form-label>Link</nz-form-label>
+    <nz-form-control nzErrorTip="Use um endereço iniciado por http:// ou https://">
+      <input nz-input formControlName="link" placeholder="https://..." />
+    </nz-form-control>
+  </nz-form-item>
+  <nz-form-item class="material-description-field" [class.compact-field]="compact">
+    <nz-form-label>Descrição</nz-form-label>
+    <nz-form-control>
+      <textarea nz-input formControlName="descricao" [rows]="descricaoRows"></textarea>
+    </nz-form-control>
+  </nz-form-item>
+</ng-container>

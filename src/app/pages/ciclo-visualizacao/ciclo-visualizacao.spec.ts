@@ -4,6 +4,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { CicloService } from '../../services/ciclo.service';
+import { PerfilService } from '../../services/perfil.service';
 import { CicloVisualizacaoComponent } from './ciclo-visualizacao';
 
 describe('CicloVisualizacaoComponent', () => {
@@ -47,6 +48,7 @@ describe('CicloVisualizacaoComponent', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
+        { provide: PerfilService, useValue: { geral: false } },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => null } } }

@@ -19,6 +19,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 // Importações de Ícone do Zorro
 import { NzIconModule, NzIconService } from 'ng-zorro-antd/icon'; // 🔥 Injetamos o NzIconService aqui
 import { BookOutline, TagsOutline } from '@ant-design/icons-angular/icons';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 
 @Component({
   selector: 'app-materia-lista',
@@ -33,7 +34,8 @@ import { BookOutline, TagsOutline } from '@ant-design/icons-angular/icons';
     NzInputModule,
     NzSelectModule,
     NzPaginationModule,
-    NzIconModule // Mantemos o módulo aqui
+    NzIconModule,
+    PageHeaderComponent,
   ], 
   templateUrl: './materia-lista.html',
   styleUrl: './materia-lista.css'

@@ -1,14 +1,12 @@
 <section class="metas-page">
-  <header class="page-heading">
-    <div>
-      <h1>Metas de estudo</h1>
-      <p>{{ perfilGeral ? 'Acompanhamento consolidado das metas por categoria.' : 'O progresso é calculado automaticamente a partir dos registros salvos.' }}</p>
-    </div>
-    <button *ngIf="!perfilGeral && tipoMeta === 'DIARIA'" class="primary nova-meta" type="button" (click)="abrirCriacaoDiaria()">+ Nova meta diária</button>
-    <button *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !metaSemanal" class="primary nova-meta" type="button" (click)="abrirCriacaoSemanal()">+ Nova meta semanal</button>
-    <button *ngIf="!perfilGeral && tipoMeta === 'MENSAL' && !metasMensais.length" class="primary nova-meta" type="button" (click)="abrirCriacaoMensal()">+ Nova meta mensal</button>
-    <button *ngIf="!perfilGeral && tipoMeta === 'POR_MATERIA'" class="primary nova-meta" type="button" (click)="abrirCriacao()">+ Nova meta semanal</button>
-  </header>
+  <app-page-header
+    title="Metas de estudo"
+    [description]="perfilGeral ? 'Acompanhamento consolidado das metas por categoria.' : 'O progresso é calculado automaticamente a partir dos registros salvos.'">
+    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'DIARIA'" class="primary nova-meta" type="button" (click)="abrirCriacaoDiaria()">+ Nova meta diária</button>
+    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !metaSemanal" class="primary nova-meta" type="button" (click)="abrirCriacaoSemanal()">+ Nova meta semanal</button>
+    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'MENSAL' && !metasMensais.length" class="primary nova-meta" type="button" (click)="abrirCriacaoMensal()">+ Nova meta mensal</button>
+    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'POR_MATERIA'" class="primary nova-meta" type="button" (click)="abrirCriacao()">+ Nova meta semanal</button>
+  </app-page-header>
 
   <nav class="tipo-meta-seletor" aria-label="Tipo de meta">
     <button type="button" [class.ativo]="tipoMeta === 'DIARIA'" (click)="mudarTipoMeta('DIARIA')">Metas diárias</button>
@@ -108,87 +106,56 @@
   </section>
 
   <ng-template #metaDiariaCard let-meta>
-    <article class="meta-item meta-diaria-item">
-      <div class="meta-cabecalho">
-        <div>
-          <h2>{{ formatarData(meta.data) }}</h2>
-          <p><strong>Falta: {{ formatarDuracao(restanteDiaria(meta)) }}</strong> · Meta: {{ formatarDuracao(meta.metaMinutos) }}</p>
-        </div>
-        <div class="acoes" *ngIf="!perfilGeral">
-          <a routerLink="/novo-registro">Iniciar</a>
-          <button type="button" (click)="editarDiaria(meta)">Editar</button>
-          <button type="button" class="remover" (click)="excluirDiaria(meta)">Remover</button>
-        </div>
-      </div>
-      <div class="barra" [attr.aria-label]="porcentagemDiaria(meta).toFixed(1) + '% concluído'">
-        <span [style.width.%]="porcentagemDiaria(meta)"></span>
-        <strong>{{ porcentagemDiaria(meta) | number:'1.0-1' }}%</strong>
-      </div>
-      <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} estudados no dia</small>
-    </article>
+    <app-meta-progress-card
+      [title]="formatarData(meta.data)"
+      [remainingMinutes]="restanteDiaria(meta)"
+      [goalMinutes]="meta.metaMinutos"
+      [progress]="porcentagemDiaria(meta)"
+      [studiedMinutes]="meta.tempoRealizadoMinutos"
+      detailSuffix="estudados no dia"
+      [showActions]="!perfilGeral"
+      [capitalizeTitle]="true"
+      (edit)="editarDiaria(meta)"
+      (remove)="excluirDiaria(meta)" />
   </ng-template>
 
   <ng-template #metaSemanalCard let-meta>
-    <article class="meta-item">
-      <div class="meta-cabecalho">
-        <div>
-          <h2>Total de estudo da semana</h2>
-          <p><strong>Falta: {{ formatarDuracao(restanteSemanal(meta)) }}</strong> · Meta: {{ formatarDuracao(meta.metaMinutos) }}</p>
-        </div>
-        <div class="acoes" *ngIf="!perfilGeral">
-          <a routerLink="/novo-registro">Iniciar</a>
-          <button type="button" (click)="editarSemanal(meta)">Editar</button>
-          <button type="button" class="remover" (click)="excluirSemanal(meta)">Remover</button>
-        </div>
-      </div>
-      <div class="barra" [attr.aria-label]="porcentagemSemanal(meta).toFixed(1) + '% concluído'">
-        <span [style.width.%]="porcentagemSemanal(meta)"></span>
-        <strong>{{ porcentagemSemanal(meta) | number:'1.0-1' }}%</strong>
-      </div>
-      <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} estudados na semana, considerando todas as matérias</small>
-    </article>
+    <app-meta-progress-card
+      title="Total de estudo da semana"
+      [remainingMinutes]="restanteSemanal(meta)"
+      [goalMinutes]="meta.metaMinutos"
+      [progress]="porcentagemSemanal(meta)"
+      [studiedMinutes]="meta.tempoRealizadoMinutos"
+      detailSuffix="estudados na semana, considerando todas as matérias"
+      [showActions]="!perfilGeral"
+      (edit)="editarSemanal(meta)"
+      (remove)="excluirSemanal(meta)" />
   </ng-template>
 
   <ng-template #metaMensalCard let-meta>
-    <article class="meta-item">
-      <div class="meta-cabecalho">
-        <div>
-          <h2>Meta mensal</h2>
-          <p><strong>Falta: {{ formatarDuracao(restanteMensal(meta)) }}</strong> · Meta: {{ formatarDuracao(meta.metaMinutos) }}</p>
-        </div>
-        <div class="acoes" *ngIf="!perfilGeral">
-          <a routerLink="/novo-registro">Iniciar</a>
-          <button type="button" (click)="editarMensal(meta)">Editar</button>
-          <button type="button" class="remover" (click)="excluirMensal(meta)">Remover</button>
-        </div>
-      </div>
-      <div class="barra" [attr.aria-label]="porcentagemMensal(meta).toFixed(1) + '% concluído'">
-        <span [style.width.%]="porcentagemMensal(meta)"></span>
-        <strong>{{ porcentagemMensal(meta) | number:'1.0-1' }}%</strong>
-      </div>
-      <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} registrados no mês</small>
-    </article>
+    <app-meta-progress-card
+      title="Meta mensal"
+      [remainingMinutes]="restanteMensal(meta)"
+      [goalMinutes]="meta.metaMinutos"
+      [progress]="porcentagemMensal(meta)"
+      [studiedMinutes]="meta.tempoRealizadoMinutos"
+      detailSuffix="registrados no mês"
+      [showActions]="!perfilGeral"
+      (edit)="editarMensal(meta)"
+      (remove)="excluirMensal(meta)" />
   </ng-template>
 
   <ng-template #metaMateriaCard let-meta>
-    <article class="meta-item">
-      <div class="meta-cabecalho">
-        <div>
-          <h2>{{ meta.materiaNome }}</h2>
-          <p><strong>Falta: {{ formatarDuracao(restante(meta)) }}</strong> · Meta definida: {{ formatarDuracao(meta.metaPeriodoMinutos) }}</p>
-        </div>
-        <div class="acoes" *ngIf="!perfilGeral">
-          <a routerLink="/novo-registro">Iniciar</a>
-          <button type="button" (click)="editar(meta)">Editar</button>
-          <button type="button" class="remover" (click)="excluir(meta)">Remover</button>
-        </div>
-      </div>
-      <div class="barra" [attr.aria-label]="porcentagem(meta).toFixed(1) + '% concluído'">
-        <span [style.width.%]="porcentagem(meta)"></span>
-        <strong>{{ porcentagem(meta) | number:'1.0-1' }}%</strong>
-      </div>
-      <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} estudados no período</small>
-    </article>
+    <app-meta-progress-card
+      [title]="meta.materiaNome"
+      [remainingMinutes]="restante(meta)"
+      [goalMinutes]="meta.metaPeriodoMinutos"
+      goalLabel="Meta definida"
+      [progress]="porcentagem(meta)"
+      [studiedMinutes]="meta.tempoRealizadoMinutos"
+      [showActions]="!perfilGeral"
+      (edit)="editar(meta)"
+      (remove)="excluir(meta)" />
   </ng-template>
 
   <ng-container *ngIf="!perfilGeral && tipoMeta === 'DIARIA' && !carregandoDiarias">

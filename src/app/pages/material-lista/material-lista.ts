@@ -15,6 +15,10 @@ import {
   MaterialService,
   TipoMaterial,
 } from '../../services/material.service';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
+import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
+import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
+import { MaterialFieldsComponent } from '../../shared/forms/material-fields/material-fields';
 
 @Component({
   selector: 'app-material-lista',
@@ -28,6 +32,10 @@ import {
     NzFormModule,
     NzInputModule,
     NzSelectModule,
+    PageHeaderComponent,
+    ContentStateComponent,
+    FormActionsComponent,
+    MaterialFieldsComponent,
   ],
   templateUrl: 'material-lista.html',
   styleUrl: 'material-lista.css',

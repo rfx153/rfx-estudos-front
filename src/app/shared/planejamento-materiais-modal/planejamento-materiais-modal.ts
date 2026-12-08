@@ -18,11 +18,12 @@ import {
   PlanejamentoMateria,
   PlanejamentoService,
 } from '../../services/planejamento.service';
+import { MaterialFieldsComponent } from '../forms/material-fields/material-fields';
 
 @Component({
   selector: 'app-planejamento-materiais-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, NzButtonModule, NzFormModule, NzInputModule, NzModalModule, NzSelectModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, NzButtonModule, NzFormModule, NzInputModule, NzModalModule, NzSelectModule, MaterialFieldsComponent],
   templateUrl: 'planejamento-materiais-modal.html',
   styleUrl: 'planejamento-materiais-modal.css',
 })

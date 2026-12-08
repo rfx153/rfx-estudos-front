@@ -8,11 +8,13 @@ import { Categoria, CategoriaService } from '../../services/categoria.service';
 import { Materia, MateriaService } from '../../services/materia.service';
 import { PerfilService } from '../../services/perfil.service';
 import { Projeto, ProjetoService, ProjetoStatus } from '../../services/projeto.service';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
+import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
 
 @Component({
   selector: 'app-projeto-lista',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, PageHeaderComponent, ContentStateComponent],
   templateUrl: './projeto-lista.html',
   styleUrl: './projeto-lista.css',
 })

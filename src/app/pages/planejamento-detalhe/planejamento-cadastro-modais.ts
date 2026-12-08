@@ -12,6 +12,7 @@ import {
   PlanejamentoGrupoMateria,
   PlanejamentoMateria,
 } from '../../services/planejamento.service';
+import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 
 @Component({
   selector: 'app-planejamento-cadastro-modais',
@@ -23,6 +24,7 @@ import {
     NzFormModule,
     NzInputModule,
     NzSelectModule,
+    FormActionsComponent,
   ],
   templateUrl: './planejamento-cadastro-modais.html',
   styleUrl: './planejamento-cadastro-modais.css',

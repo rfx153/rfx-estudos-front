@@ -1,8 +1,7 @@
 <section class="projects-page">
-  <header class="projects-header">
-    <div><span class="eyebrow">Trabalho e projetos</span><h1>Projetos</h1><p>Organize entregas, matérias, etapas e tempo investido.</p></div>
-    <a class="primary-action" routerLink="/projetos/novo">+ Novo projeto</a>
-  </header>
+  <app-page-header eyebrow="Trabalho e projetos" title="Projetos" description="Organize entregas, matérias, etapas e tempo investido.">
+    <a page-actions class="primary-action" routerLink="/projetos/novo">+ Novo projeto</a>
+  </app-page-header>
 
   <form class="filters-card" (ngSubmit)="carregar()">
     <label><span>Buscar</span><input name="nome" [(ngModel)]="filtros.nome" placeholder="Nome do projeto"></label>
@@ -17,8 +16,8 @@
     <div class="filter-actions"><button type="button" (click)="limparFiltros()">Limpar</button><button class="primary" type="submit">Filtrar</button></div>
   </form>
 
-  @if (carregando) { <div class="empty-state">Carregando projetos...</div> }
-  @else if (!projetos.length) { <div class="empty-state"><strong>Nenhum projeto encontrado</strong><span>Crie seu primeiro projeto ou ajuste os filtros.</span></div> }
+  @if (carregando) { <app-content-state kind="loading" title="Carregando projetos" /> }
+  @else if (!projetos.length) { <app-content-state title="Nenhum projeto encontrado" description="Crie seu primeiro projeto ou ajuste os filtros." /> }
   @else {
     @for (grupo of grupos; track grupo.categoria.id) {
       <section class="category-group" [style.--category-color]="grupo.categoria.cor">

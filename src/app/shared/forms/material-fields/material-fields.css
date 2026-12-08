@@ -1,0 +1,3 @@
+:host { display: contents; }
+.material-description-field { grid-column: 1 / -1; }
+.compact-field { margin-bottom: 0; }

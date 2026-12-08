@@ -1,15 +1,11 @@
 <div class="planejamento-visualizacao page-card">
-  <header class="page-heading">
-    <div>
-      <h2>{{ planejamento?.nome || 'Planejamentos' }}</h2>
-      <p *ngIf="planejamento">
-        {{ planejamento.descricao || 'Acompanhe as matérias, os assuntos e as etapas.' }}
-      </p>
-      <p *ngIf="!planejamento && !carregando">
-        {{ perfil.geral ? 'Consulte os planejamentos organizados por categoria.' : 'Escolha um planejamento para visualizar ou editar.' }}
-      </p>
-    </div>
-    <div class="heading-actions" *ngIf="!perfil.geral">
+  <app-page-header
+    [title]="planejamento?.nome || 'Planejamentos'"
+    [description]="planejamento
+      ? (planejamento.descricao || 'Acompanhe as matérias, os assuntos e as etapas.')
+      : (!carregando ? (perfil.geral ? 'Consulte os planejamentos organizados por categoria.' : 'Escolha um planejamento para visualizar ou editar.') : '')"
+    [compact]="true">
+    <div page-actions class="heading-actions" *ngIf="!perfil.geral">
       <a class="edit-link" routerLink="/planejamentos/novo" *ngIf="!planejamento"
         >Novo planejamento</a
       >
@@ -29,13 +25,14 @@
         {{ excluindoPlanejamentoId === planejamento.id ? 'Desabilitando...' : 'Desabilitar' }}
       </button>
     </div>
-  </header>
+  </app-page-header>
 
-  <p class="loading-state" *ngIf="carregando">Carregando planejamento...</p>
-  <p class="empty-state" *ngIf="erro">Não foi possível carregar o planejamento.</p>
-  <p class="empty-state" *ngIf="!carregando && !erro && !planejamento && !planejamentos.length">
-    Nenhum planejamento cadastrado.
-  </p>
+  <app-content-state *ngIf="carregando" kind="loading" title="Carregando planejamento" />
+  <app-content-state *ngIf="erro" kind="error" title="Não foi possível carregar o planejamento" />
+  <app-content-state
+    *ngIf="!carregando && !erro && !planejamento && !planejamentos.length"
+    title="Nenhum planejamento cadastrado"
+    description="Crie um planejamento para começar a organizar seus estudos." />
   <ng-template #planejamentoCard let-item>
     <article class="planejamento-item">
       <a class="planejamento-link" [routerLink]="['/planejamento', item.id]">
@@ -92,12 +89,10 @@
       </ng-container>
     </section>
   </ng-template>
-  <p
-    class="empty-state"
+  <app-content-state
     *ngIf="!carregando && !erro && planejamento && planejamento.modoAcompanhamento !== 'PROJETO' && !materias.length && !blocosMaterias.length && !discursivas.length"
-  >
-    Este planejamento ainda não possui matérias.
-  </p>
+    title="Este planejamento ainda não possui matérias"
+    description="Edite o planejamento para adicionar seu conteúdo." />
 
   <a class="back-link" routerLink="/planejamento" *ngIf="!carregando && planejamento"
     >← Todos os planejamentos</a

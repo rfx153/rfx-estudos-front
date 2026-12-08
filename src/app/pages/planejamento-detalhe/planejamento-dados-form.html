@@ -1,16 +1,10 @@
-<header class="page-heading">
-  <button type="button" class="back-button" (click)="voltar()">← Planejamentos</button>
-  <h2>{{ id ? form.controls['nome'].value || 'Editar planejamento' : 'Novo planejamento' }}</h2>
-  <p>
-    {{
-      id
-        ? 'Organize as matérias, os assuntos e as etapas.'
-        : 'Informe os dados principais para começar.'
-    }}
-  </p>
-</header>
+<button type="button" class="back-button" (click)="voltar()">← Planejamentos</button>
+<app-page-header
+  [title]="id ? form.controls['nome'].value || 'Editar planejamento' : 'Novo planejamento'"
+  [description]="id ? 'Organize as matérias, os assuntos e as etapas.' : 'Informe os dados principais para começar.'"
+  [compact]="true" />
 
-<div class="planning-loading" *ngIf="carregando">Carregando planejamento...</div>
+<app-content-state *ngIf="carregando" kind="loading" title="Carregando planejamento" />
 
 <form
   class="new-planning-form"
@@ -82,11 +76,11 @@
       <small class="form-help">As etapas e tarefas deste planejamento serão organizadas em função do projeto escolhido.</small>
     </nz-form-control>
   </nz-form-item>
-  <div class="form-actions">
+  <app-form-actions>
     <button nz-button type="button" (click)="voltar()">Cancelar</button
     ><button nz-button nzType="primary" [nzLoading]="salvando">
       {{ id ? 'Salvar dados' : 'Criar planejamento' }}
     </button>
-  </div>
+  </app-form-actions>
 </form>
 

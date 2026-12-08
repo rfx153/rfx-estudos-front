@@ -75,10 +75,7 @@
       </div>
       <button nz-button type="button" (click)="novoAberto = !novoAberto">{{ novoAberto ? 'Cancelar novo material' : '+ Cadastrar e vincular novo' }}</button>
       <form *ngIf="novoAberto" nz-form nzLayout="vertical" [formGroup]="novoForm" (ngSubmit)="cadastrarEVincular()" class="new-form">
-        <nz-form-item><nz-form-label nzRequired>Tipo</nz-form-label><nz-form-control><nz-select formControlName="tipoMaterialId"><nz-option *ngFor="let tipo of tipos" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option></nz-select></nz-form-control></nz-form-item>
-        <nz-form-item><nz-form-label nzRequired>Nome</nz-form-label><nz-form-control><input nz-input formControlName="nome" maxlength="255" /></nz-form-control></nz-form-item>
-        <nz-form-item><nz-form-label>Link</nz-form-label><nz-form-control><input nz-input formControlName="link" placeholder="https://..." /></nz-form-control></nz-form-item>
-        <nz-form-item class="description"><nz-form-label>Descrição</nz-form-label><nz-form-control><textarea nz-input formControlName="descricao" rows="2"></textarea></nz-form-control></nz-form-item>
+        <app-material-fields [form]="novoForm" [tipos]="tipos" [descricaoRows]="2" [compact]="true" />
         <button nz-button nzType="primary" [nzLoading]="salvando">Cadastrar e vincular</button>
       </form>
     </section>

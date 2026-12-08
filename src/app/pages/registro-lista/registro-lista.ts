@@ -29,9 +29,15 @@ import {
   TipoMaterial,
 } from '../../services/material.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
-import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
+import { classeDesempenho } from '../../shared/desempenho';
 import { PerfilService } from '../../services/perfil.service';
 import { Projeto, ProjetoService } from '../../services/projeto.service';
+import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
+import { MaterialFieldsComponent } from '../../shared/forms/material-fields/material-fields';
+import {
+  formatarAproveitamento,
+  percentualAproveitamento,
+} from '../../shared/registro-formatters';
 
 // Módulos do NG-ZORRO necessários para o formulário denso de registros
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -82,6 +88,8 @@ interface EstadoCronometro {
     NzCardModule,
     NzModalModule,
     RegistroDetalhesModalComponent,
+    FormActionsComponent,
+    MaterialFieldsComponent,
   ],
   templateUrl: 'registro-lista.html',
   styleUrl: 'registro-lista.css',
@@ -102,6 +110,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private platformId = inject(PLATFORM_ID);
   protected readonly perfil = inject(PerfilService);
   readonly classeDesempenho = classeDesempenho;
+  readonly calcularAproveitamento = formatarAproveitamento;
+  readonly percentualAproveitamento = percentualAproveitamento;
 
   listaMaterias: Materia[] = [];
   listaPlanejamentos: Planejamento[] = [];
@@ -1113,15 +1123,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       questoesFeitas: this.questoes.length,
       questoesAcertadas: this.totalQuestoesCorretas(),
     }, { emitEvent: false });
-  }
-
-  calcularAproveitamento(feitas: number, acertadas: number): string {
-    if (!feitas) return '0%';
-    return `${this.percentualAproveitamento(feitas, acertadas)}%`;
-  }
-
-  percentualAproveitamento(feitas: number, acertadas: number): number {
-    return calcularPercentualDesempenho(feitas, acertadas);
   }
 
   escutarMudancaDeMateria(): void {
