@@ -22,7 +22,7 @@
   font-size: 13px;
 }
 .back-button:hover {
-  color: #1677ff;
+  color: var(--accent, #1677ff);
 }
 .workspace,
 .new-planning-form {

@@ -8,12 +8,15 @@ export type PeriodoMeta = 'SEMANAL' | 'MENSAL';
 
 export interface MetaMateria {
   id: number;
+  categoria?: { id: number; nome: string };
   materia: Materia;
   metaSemanalMinutos: number;
 }
 
 export interface MetaMateriaResumo {
   id: number;
+  categoriaId: number;
+  categoriaNome: string;
   materiaId: number;
   materiaNome: string;
   metaSemanalMinutos: number;
@@ -22,6 +25,7 @@ export interface MetaMateriaResumo {
 }
 
 export interface MetaMateriaPayload {
+  categoriaId?: number;
   materiaId: number;
   metaSemanalMinutos: number;
 }

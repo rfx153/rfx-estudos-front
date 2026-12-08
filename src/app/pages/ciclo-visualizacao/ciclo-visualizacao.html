@@ -1,19 +1,21 @@
 <section class="cycle-view-page">
   <header class="cycle-page-heading">
     <div>
-      <span class="eyebrow">Rotação de estudos</span>
-      <h1>{{ visualizacaoIndividual ? quadros[0]?.ciclo?.nome || 'Ciclo' : 'Ciclos' }}</h1>
+      <span class="eyebrow" *ngIf="!perfil.geral">Rotação de estudos</span>
+      <h1>{{ perfil.geral ? 'Ciclos de estudo' : (visualizacaoIndividual ? quadros[0]?.ciclo?.nome || 'Ciclo' : 'Ciclos') }}</h1>
       <p>
         {{
-          visualizacaoIndividual
+          perfil.geral
+            ? 'Acompanhamento das rotações ativas.'
+            : visualizacaoIndividual
             ? 'Matérias e blocos organizados na ordem deste ciclo.'
             : 'Visualize lado a lado os ciclos cadastrados e seus itens.'
         }}
       </p>
     </div>
-    <div class="heading-actions">
+    <div class="heading-actions" *ngIf="!perfil.geral || visualizacaoIndividual">
       <a *ngIf="visualizacaoIndividual" class="secondary-link" routerLink="/ciclos">Todos os ciclos</a>
-      <a class="edit-link" routerLink="/ciclos/editar">Editar ciclos</a>
+      <a *ngIf="!perfil.geral" class="edit-link" routerLink="/ciclos/editar">Editar ciclos</a>
     </div>
   </header>
 
@@ -24,19 +26,14 @@
     <p>Verifique se a API de ciclos está disponível.</p>
   </div>
 
-  <div class="state-card" *ngIf="!carregando && !erro && !quadros.length">
-    <strong>Nenhum ciclo cadastrado.</strong>
-    <p>Crie um ciclo e adicione matérias para montar o quadro.</p>
-    <a class="edit-link inline" routerLink="/ciclos/editar">Criar ciclo</a>
+  <div class="state-card" *ngIf="!carregando && !erro && (perfil.geral && !visualizacaoIndividual ? !ciclosPorCategoria.length : !quadros.length)">
+    <strong>{{ perfil.geral ? 'Nenhum ciclo ativo.' : 'Nenhum ciclo cadastrado.' }}</strong>
+    <p>{{ perfil.geral ? 'Os ciclos ativos das categorias aparecerão aqui.' : 'Crie um ciclo e adicione matérias para montar o quadro.' }}</p>
+    <a *ngIf="!perfil.geral" class="edit-link inline" routerLink="/ciclos/editar">Criar ciclo</a>
   </div>
 
-  <section
-    class="cycles-board"
-    [class.single-cycle]="visualizacaoIndividual"
-    *ngIf="!carregando && !erro && quadros.length"
-    aria-label="Quadro de ciclos"
-  >
-    <article class="cycle-column" *ngFor="let quadro of quadros">
+  <ng-template #cicloCard let-quadro>
+    <article class="cycle-column">
       <header class="cycle-column-heading">
         <div>
           <h2>{{ quadro.ciclo.nome }}</h2>
@@ -47,6 +44,7 @@
             {{ quadro.ciclo.ativo ? 'Ativo' : 'Pausado' }}
           </span>
           <button
+            *ngIf="!perfil.geral"
             nz-button
             nzDanger
             nzSize="small"
@@ -74,7 +72,7 @@
             <small class="completion-time" *ngIf="itemConcluido(item)">{{ tipoItem(item) }} · {{ conclusaoItem(item) }}</small>
           </span>
           <button
-            *ngIf="!itemConcluido(item)"
+            *ngIf="!perfil.geral && !itemConcluido(item)"
             nz-button
             nzSize="small"
             type="button"
@@ -85,7 +83,7 @@
             Marcar feito
           </button>
           <button
-            *ngIf="itemConcluido(item)"
+            *ngIf="!perfil.geral && itemConcluido(item)"
             nz-button
             nzDanger
             nzSize="small"
@@ -103,5 +101,75 @@
         <div class="empty-column">Nenhum item adicionado.</div>
       </ng-template>
     </article>
+  </ng-template>
+
+  <ng-template #cicloResumoCard let-quadro let-compacto="compacto">
+    <article
+      class="cycle-summary-card"
+      [class.compact]="compacto"
+      [style.--cycle-progress]="percentualCiclo(quadro) + '%'">
+      <ng-container *ngIf="!compacto; else resumoCompacto">
+        <h3>{{ quadro.ciclo.nome }}</h3>
+        <div class="cycle-progress-ring" role="progressbar" aria-label="Progresso do ciclo" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percentualCiclo(quadro)">
+          <span>
+            <strong>{{ percentualCiclo(quadro) }}%</strong>
+            <small>{{ totalConcluido(quadro) }} de {{ itensValidos(quadro).length }} itens</small>
+          </span>
+        </div>
+        <div class="cycle-next-item">
+          <span>Próxima matéria</span>
+          <strong>{{ nomeProximoItem(quadro) }}</strong>
+        </div>
+        <a [routerLink]="['/ciclos', quadro.ciclo.id]">Ver ciclo <span aria-hidden="true">→</span></a>
+      </ng-container>
+
+      <ng-template #resumoCompacto>
+        <div class="compact-cycle-heading">
+          <h3>{{ quadro.ciclo.nome }}</h3>
+          <strong>{{ totalConcluido(quadro) }}/{{ itensValidos(quadro).length }}</strong>
+        </div>
+        <div class="compact-cycle-track" role="progressbar" aria-label="Progresso do ciclo" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percentualCiclo(quadro)">
+          <span [style.width.%]="percentualCiclo(quadro)"></span>
+        </div>
+        <div class="compact-cycle-footer">
+          <span>Próxima matéria: <strong>{{ nomeProximoItem(quadro) }}</strong></span>
+          <a [routerLink]="['/ciclos', quadro.ciclo.id]">Ver ciclo <span aria-hidden="true">→</span></a>
+        </div>
+      </ng-template>
+    </article>
+  </ng-template>
+
+  <section
+    class="cycle-categories"
+    *ngIf="!carregando && !erro && ciclosPorCategoria.length && perfil.geral && !visualizacaoIndividual"
+    aria-label="Ciclos por categoria"
+  >
+    <section
+      class="cycle-category"
+      *ngFor="let grupo of ciclosPorCategoria"
+      [style.--category-color]="grupo.categoriaCor">
+      <header class="cycle-category-heading">
+        <h2><i aria-hidden="true"></i>{{ grupo.categoriaNome }}</h2>
+        <strong>
+          {{ ciclosAtivos(grupo) }} {{ ciclosAtivos(grupo) === 1 ? 'ciclo ativo' : 'ciclos ativos' }}
+        </strong>
+      </header>
+      <div class="cycle-summary-grid" [class.single-summary]="grupo.quadros.length === 1">
+        <ng-container *ngFor="let quadro of grupo.quadros">
+          <ng-container *ngTemplateOutlet="cicloResumoCard; context: { $implicit: quadro, compacto: grupo.quadros.length === 1 }"></ng-container>
+        </ng-container>
+      </div>
+    </section>
+  </section>
+
+  <section
+    class="cycles-board"
+    [class.single-cycle]="visualizacaoIndividual"
+    *ngIf="!carregando && !erro && quadros.length && (!perfil.geral || visualizacaoIndividual)"
+    aria-label="Quadro de ciclos"
+  >
+    <ng-container *ngFor="let quadro of quadros">
+      <ng-container *ngTemplateOutlet="cicloCard; context: { $implicit: quadro }"></ng-container>
+    </ng-container>
   </section>
 </section>

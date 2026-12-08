@@ -12,6 +12,7 @@ import type {
   TipoDiscursiva,
 } from './planejamento.service';
 import { environment } from '../../environments/environment.development';
+import { Categoria } from './categoria.service';
 
 // Interfaces espelhando o seu modelo Java
 export interface Assunto {
@@ -50,6 +51,7 @@ export interface CorrecaoDiscursiva {
 
 export interface Registro {
   id?: number;
+  categoria?: Categoria | null;
   materia?: Materia | null;
   assunto?: Assunto | null;
   discursiva?: RegistroDiscursiva | null;

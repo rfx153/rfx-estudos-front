@@ -36,6 +36,7 @@ import { PlanejamentoEtapasModaisComponent } from './planejamento-etapas-modais'
 import { PlanejamentoDadosFormComponent } from './planejamento-dados-form';
 import { PlanejamentoDetalheOrdenacao } from './planejamento-detalhe-ordenacao';
 import { PlanejamentoCadastroModaisComponent } from './planejamento-cadastro-modais';
+import { PerfilService } from '../../services/perfil.service';
 
 type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
 
@@ -67,6 +68,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
   private readonly registroService = inject(RegistroService);
   private readonly message = inject(NzMessageService);
   private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly perfil = inject(PerfilService);
   readonly ordenacao = inject(PlanejamentoDetalheOrdenacao);
 
   readonly form = this.fb.group({
@@ -74,6 +76,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
     descricao: [''],
     dataFimPrevista: [null as string | null],
     modoAcompanhamento: ['ASSUNTOS' as PlanejamentoModoAcompanhamento, Validators.required],
+    categoriaId: [null as number | null],
   });
   readonly materiaForm = this.fb.group({
     tipo: ['MATERIA' as 'MATERIA' | 'BLOCO', Validators.required],
@@ -202,6 +205,13 @@ export class PlanejamentoDetalheComponent implements OnInit {
   }
 
   salvar(): void {
+    const categoriaId = this.form.controls.categoriaId.value ?? this.perfil.categoriaId;
+    if (!this.id && categoriaId == null) {
+      this.form.controls.categoriaId.setErrors({ required: true });
+      this.form.controls.categoriaId.markAsTouched();
+      this.message.warning('Escolha em qual categoria o planejamento será salvo.');
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -212,6 +222,9 @@ export class PlanejamentoDetalheComponent implements OnInit {
       descricao: this.form.controls.descricao.value?.trim() || null,
       dataFimPrevista: this.form.controls.dataFimPrevista.value || null,
       modoAcompanhamento: this.form.controls.modoAcompanhamento.value!,
+      categoria: categoriaId == null
+        ? undefined
+        : { id: categoriaId, nome: '', ativo: true, cor: '#64748B' },
     };
 
     this.salvando = true;
@@ -1273,6 +1286,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
             descricao: planejamento.descricao || '',
             dataFimPrevista: planejamento.dataFimPrevista || null,
             modoAcompanhamento: planejamento.modoAcompanhamento || 'ASSUNTOS',
+            categoriaId: planejamento.categoria?.id ?? null,
           });
           this.cdr.detectChanges();
         },

@@ -26,7 +26,7 @@
   font-size: 13px;
 }
 .back-button:hover {
-  color: #1677ff;
+  color: var(--accent, #1677ff);
 }
 .workspace,
 .new-planning-form {
@@ -84,8 +84,8 @@
 .discursiva-tags span {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(22, 119, 255, .1);
-  color: #1677ff;
+  background: color-mix(in srgb, var(--accent, #1677ff) 10%, transparent);
+  color: var(--accent, #1677ff);
   font-size: 11px;
   font-weight: 700;
 }
@@ -129,8 +129,8 @@
   background: var(--surface, #fff);
 }
 .matter-card.open {
-  border-color: #93c5fd;
-  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.07);
+  border-color: color-mix(in srgb, var(--accent, #1677ff) 48%, var(--surface, #fff));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #1677ff) 7%, transparent);
 }
 .accordion-header,
 .group-header {
@@ -194,7 +194,7 @@
   padding: 5px 7px;
   border: 0;
   background: transparent;
-  color: #2563eb;
+  color: var(--accent, #2563eb);
   cursor: pointer;
   font: inherit;
   font-size: 12px;
@@ -230,7 +230,7 @@
   background: var(--surface, #fff);
 }
 .topic-row.selected {
-  border-color: #bfdbfe;
+  border-color: color-mix(in srgb, var(--accent, #1677ff) 30%, var(--surface, #fff));
 }
 .topic-main {
   display: grid;

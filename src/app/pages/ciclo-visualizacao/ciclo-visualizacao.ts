@@ -7,10 +7,18 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { Ciclo, CicloItem, CicloService } from '../../services/ciclo.service';
+import { PerfilService } from '../../services/perfil.service';
 
 interface CicloQuadro {
   ciclo: Ciclo;
   itens: CicloItem[];
+}
+
+interface CiclosPorCategoria {
+  categoriaId: number;
+  categoriaNome: string;
+  categoriaCor: string;
+  quadros: CicloQuadro[];
 }
 
 @Component({
@@ -26,6 +34,7 @@ export class CicloVisualizacaoComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly modal = inject(NzModalService);
   private readonly message = inject(NzMessageService);
+  protected readonly perfil = inject(PerfilService);
 
   quadros: CicloQuadro[] = [];
   carregando = true;
@@ -34,6 +43,26 @@ export class CicloVisualizacaoComponent implements OnInit {
   reiniciandoCicloId: number | null = null;
   concluindoItemId: number | null = null;
   desmarcandoItemId: number | null = null;
+
+  get ciclosPorCategoria(): CiclosPorCategoria[] {
+    const grupos = new Map<number, CiclosPorCategoria>();
+    for (const quadro of this.quadros) {
+      if (this.perfil.geral && !quadro.ciclo.ativo) continue;
+      const categoriaId = quadro.ciclo.categoria?.id ?? 0;
+      const categoriaNome = quadro.ciclo.categoria?.nome ?? 'SEM CATEGORIA';
+      const categoriaCor = quadro.ciclo.categoria?.cor ?? '#64748B';
+      const grupo = grupos.get(categoriaId) ?? {
+        categoriaId,
+        categoriaNome,
+        categoriaCor,
+        quadros: [],
+      };
+      grupo.quadros.push(quadro);
+      grupos.set(categoriaId, grupo);
+    }
+    return [...grupos.values()].sort((a, b) =>
+      a.categoriaNome.localeCompare(b.categoriaNome, 'pt-BR'));
+  }
 
   ngOnInit(): void {
     const parametroId = this.route.snapshot.paramMap.get('id');
@@ -106,6 +135,32 @@ export class CicloVisualizacaoComponent implements OnInit {
 
   itemConcluido(item: CicloItem): boolean {
     return !!item.registroConclusao || !!item.concluidoEm;
+  }
+
+  itensValidos(quadro: CicloQuadro): CicloItem[] {
+    return quadro.itens.filter(item => item.ativo);
+  }
+
+  totalConcluido(quadro: CicloQuadro): number {
+    return this.itensValidos(quadro).filter(item => this.itemConcluido(item)).length;
+  }
+
+  percentualCiclo(quadro: CicloQuadro): number {
+    const itens = this.itensValidos(quadro);
+    return itens.length ? Math.round((this.totalConcluido(quadro) / itens.length) * 100) : 0;
+  }
+
+  proximoItem(quadro: CicloQuadro): CicloItem | null {
+    return this.itensValidos(quadro).find(item => !this.itemConcluido(item)) ?? null;
+  }
+
+  nomeProximoItem(quadro: CicloQuadro): string {
+    const item = this.proximoItem(quadro);
+    return item ? this.nomeItem(item) : 'Ciclo concluído';
+  }
+
+  ciclosAtivos(grupo: CiclosPorCategoria): number {
+    return grupo.quadros.filter(quadro => quadro.ciclo.ativo).length;
   }
 
   confirmarConclusaoManual(quadro: CicloQuadro, item: CicloItem): void {

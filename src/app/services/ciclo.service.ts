@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 import { Materia } from './materia.service';
 import { PlanejamentoGrupoMateria } from './planejamento.service';
+import { Categoria } from './categoria.service';
 
 export interface Ciclo {
   id?: number;
@@ -12,6 +13,7 @@ export interface Ciclo {
   observacoes?: string | null;
   criadoEm?: string;
   atualizadoEm?: string;
+  categoria?: Categoria;
 }
 
 export interface CicloItem {

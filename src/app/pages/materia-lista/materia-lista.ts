@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms'; 
 import { MateriaService, Materia } from '../../services/materia.service';
 import { Categoria, CategoriaService } from '../../services/categoria.service';
+import { PerfilService } from '../../services/perfil.service';
 import { Assunto, RegistroService, TipoRegistro } from '../../services/registro.service';
 import { TipoRegistroService } from '../../services/tipo-registro.service';
 
@@ -41,6 +42,7 @@ export class MateriaListaComponent implements OnInit {
   
   private materiaService = inject(MateriaService);
   private categoriaService = inject(CategoriaService);
+  private perfilService = inject(PerfilService);
   private registroService = inject(RegistroService);
   private tipoRegistroService = inject(TipoRegistroService);
   private fb = inject(FormBuilder); 
@@ -61,12 +63,14 @@ export class MateriaListaComponent implements OnInit {
   carregando = true;
   salvando = false;
   salvandoCategoria = false;
+  alterandoCategoriaId: number | null = null;
   salvandoTipoRegistro = false;
   salvandoAssunto = false;
   editandoId: number | null = null;
   categoriaEditandoId: number | null = null;
   tipoRegistroEditandoId: number | null = null;
   nomeCategoriaEdicao = '';
+  corCategoriaEdicao = '#64748B';
   nomeTipoRegistroEdicao = '';
   excluindo = false;
   formularioEdicao = { nome: '', categorias: [] as number[] };
@@ -90,7 +94,8 @@ export class MateriaListaComponent implements OnInit {
       categorias: [[], [Validators.required]]
     });
     this.categoriaForm = this.fb.group({
-      nome: [null, [Validators.required]]
+      nome: [null, [Validators.required]],
+      cor: ['#2563EB', [Validators.required, Validators.pattern(/^#[0-9A-Fa-f]{6}$/)]]
     });
     this.tipoRegistroForm = this.fb.group({
       nome: [null, [Validators.required]]
@@ -100,13 +105,17 @@ export class MateriaListaComponent implements OnInit {
   }
 
   obterCategorias(): void {
-    this.categoriaService.listarTodas().subscribe({
+    this.categoriaService.listarTodas(true).subscribe({
       next: (categorias) => {
         this.listaCategorias = categorias;
         this.cdr.detectChanges();
       },
       error: (erro) => console.error('Erro ao buscar categorias:', erro)
     });
+  }
+
+  get categoriasAtivas(): Categoria[] {
+    return this.listaCategorias.filter(categoria => categoria.ativo);
   }
 
   submitCategoria(): void {
@@ -118,12 +127,14 @@ export class MateriaListaComponent implements OnInit {
 
     this.salvandoCategoria = true;
     const nome = this.categoriaForm.value.nome.trim();
+    const cor = this.categoriaForm.value.cor;
 
-    this.categoriaService.criar({ nome }).subscribe({
+    this.categoriaService.criar({ nome, cor }).subscribe({
       next: categoria => {
         this.listaCategorias = [...this.listaCategorias, categoria].sort((a, b) => a.nome.localeCompare(b.nome));
-        this.categoriaForm.reset();
+        this.categoriaForm.reset({ nome: null, cor: '#2563EB' });
         this.salvandoCategoria = false;
+        this.perfilService.recarregar();
         this.message.success('Categoria salva com sucesso.');
         this.cdr.detectChanges();
       },
@@ -187,22 +198,56 @@ export class MateriaListaComponent implements OnInit {
   iniciarEdicaoCategoria(categoria: Categoria): void {
     this.categoriaEditandoId = categoria.id;
     this.nomeCategoriaEdicao = categoria.nome;
+    this.corCategoriaEdicao = categoria.cor;
   }
 
   salvarEdicaoCategoria(categoria: Categoria): void {
     const nome = this.nomeCategoriaEdicao.trim();
     if (!nome) return;
 
-    this.categoriaService.atualizar(categoria.id, { nome }).subscribe({
+    this.categoriaService.atualizar(categoria.id, {
+      nome,
+      cor: this.corCategoriaEdicao,
+    }).subscribe({
       next: atualizada => {
         this.listaCategorias = this.listaCategorias.map(item => item.id === atualizada.id ? atualizada : item);
         this.categoriaEditandoId = null;
+        this.perfilService.recarregar();
         this.message.success('Categoria editada com sucesso.');
         this.cdr.detectChanges();
       },
       error: erro => {
         console.error('Erro ao editar categoria:', erro);
         this.message.error('Não foi possível editar a categoria.');
+      }
+    });
+  }
+
+  alternarCategoria(categoria: Categoria): void {
+    const ativar = !categoria.ativo;
+    this.alterandoCategoriaId = categoria.id;
+
+    this.categoriaService.atualizar(categoria.id, {
+      nome: categoria.nome,
+      ativo: ativar
+    }).subscribe({
+      next: atualizada => {
+        this.listaCategorias = this.listaCategorias.map(item =>
+          item.id === atualizada.id ? atualizada : item
+        );
+        if (!atualizada.ativo && this.categoriaSelecionadaId === atualizada.id) {
+          this.categoriaSelecionadaId = null;
+        }
+        this.alterandoCategoriaId = null;
+        this.perfilService.recarregar();
+        this.message.success(`Categoria ${ativar ? 'ativada' : 'desativada'} com sucesso.`);
+        this.cdr.detectChanges();
+      },
+      error: erro => {
+        console.error('Erro ao alterar situação da categoria:', erro);
+        this.alterandoCategoriaId = null;
+        this.message.error('Não foi possível alterar a situação da categoria.');
+        this.cdr.detectChanges();
       }
     });
   }
@@ -218,6 +263,7 @@ export class MateriaListaComponent implements OnInit {
           this.categoriaSelecionadaId = null;
         }
         this.excluindo = false;
+        this.perfilService.recarregar();
         this.message.success('Categoria apagada com sucesso.');
         this.cdr.detectChanges();
       },

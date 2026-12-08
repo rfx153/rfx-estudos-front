@@ -30,6 +30,14 @@ import {
   UltimoAproveitamento,
 } from './planejamento-visualizacao.models';
 import { PlanejamentoVisualizacaoConteudoComponent } from './planejamento-visualizacao-conteudo';
+import { PerfilService } from '../../services/perfil.service';
+
+interface PlanejamentosPorCategoria {
+  categoriaId: number;
+  categoriaNome: string;
+  categoriaCor: string;
+  itens: Planejamento[];
+}
 
 @Component({
   selector: 'app-planejamento-visualizacao',
@@ -45,6 +53,7 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly perfil = inject(PerfilService);
   private readonly tempoLimiteConsulta = 30_000;
 
   planejamento?: Planejamento;
@@ -66,6 +75,25 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   excluindoPlanejamentoId: number | null = null;
   erro = false;
   tiposRegistro: TipoRegistro[] = [];
+
+  get planejamentosPorCategoria(): PlanejamentosPorCategoria[] {
+    const grupos = new Map<number, PlanejamentosPorCategoria>();
+    for (const planejamento of this.planejamentos) {
+      const categoriaId = planejamento.categoria?.id ?? 0;
+      const categoriaNome = planejamento.categoria?.nome ?? 'SEM CATEGORIA';
+      const categoriaCor = planejamento.categoria?.cor ?? '#64748B';
+      const grupo = grupos.get(categoriaId) ?? {
+        categoriaId,
+        categoriaNome,
+        categoriaCor,
+        itens: [],
+      };
+      grupo.itens.push(planejamento);
+      grupos.set(categoriaId, grupo);
+    }
+    return [...grupos.values()].sort((a, b) =>
+      a.categoriaNome.localeCompare(b.categoriaNome, 'pt-BR'));
+  }
 
   get totalMaterias(): number {
     return this.todasAsMaterias().length;

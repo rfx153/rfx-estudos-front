@@ -1,27 +1,78 @@
-import { Component, OnInit, PLATFORM_ID, inject, signal, ViewEncapsulation } from '@angular/core';
+import { Component, HostListener, OnInit, PLATFORM_ID, effect, inject, signal, ViewEncapsulation } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { PerfilService } from './services/perfil.service';
+import { NzIconModule, NzIconService } from 'ng-zorro-antd/icon';
+import {
+  AimOutline,
+  AppstoreOutline,
+  BankOutline,
+  BarChartOutline,
+  BookOutline,
+  CalendarOutline,
+  DeploymentUnitOutline,
+  ExperimentOutline,
+  HistoryOutline,
+  HomeOutline,
+  PlusOutline,
+  ReadOutline,
+  SettingOutline,
+  SyncOutline,
+} from '@ant-design/icons-angular/icons';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NzIconModule],
   templateUrl: './app.html',
   styleUrl: './app.css',
   encapsulation: ViewEncapsulation.None
 })
 export class App {
   private platformId = inject(PLATFORM_ID);
+  private iconService = inject(NzIconService);
+  protected readonly perfil = inject(PerfilService);
 
   protected readonly title = signal('rfx-estudos-front');
   modoEscuro = false;
+  menuAberto = false;
+  seletorAberto = false;
+  menuRecolhido = false;
+
+  constructor() {
+    this.iconService.addIcon(
+      AimOutline,
+      AppstoreOutline,
+      BankOutline,
+      BarChartOutline,
+      BookOutline,
+      CalendarOutline,
+      DeploymentUnitOutline,
+      ExperimentOutline,
+      HistoryOutline,
+      HomeOutline,
+      PlusOutline,
+      ReadOutline,
+      SettingOutline,
+      SyncOutline,
+    );
+
+    effect(() => {
+      const cor = this.perfil.categoriaAtiva()?.cor || '#2563EB';
+      if (this.estaNoBrowser()) {
+        document.documentElement.style.setProperty('--accent', cor);
+      }
+    });
+  }
 
   ngOnInit(): void {
+    this.perfil.inicializar();
     if (!this.estaNoBrowser()) return;
 
     const preferenciaSalva = localStorage.getItem('rfx-theme');
     this.modoEscuro = preferenciaSalva
       ? preferenciaSalva === 'dark'
       : window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+    this.menuRecolhido = localStorage.getItem('rfx-sidebar-collapsed') === 'true';
 
     this.aplicarTema();
   }
@@ -29,6 +80,56 @@ export class App {
   alternarTema(): void {
     this.modoEscuro = !this.modoEscuro;
     this.aplicarTema();
+  }
+
+  alternarMenu(): void {
+    this.menuAberto = !this.menuAberto;
+  }
+
+  fecharMenu(): void {
+    this.menuAberto = false;
+    this.seletorAberto = false;
+  }
+
+  alternarMenuRecolhido(): void {
+    this.menuRecolhido = !this.menuRecolhido;
+    this.seletorAberto = false;
+    if (this.estaNoBrowser()) {
+      localStorage.setItem('rfx-sidebar-collapsed', String(this.menuRecolhido));
+    }
+  }
+
+  alternarSeletor(): void {
+    if (!this.perfil.pronto()) return;
+    if (this.menuRecolhido) {
+      this.menuRecolhido = false;
+      if (this.estaNoBrowser()) {
+        localStorage.setItem('rfx-sidebar-collapsed', 'false');
+      }
+      this.seletorAberto = true;
+      return;
+    }
+    this.seletorAberto = !this.seletorAberto;
+  }
+
+  selecionarPerfil(valor: string): void {
+    this.seletorAberto = false;
+    this.alterarPerfil(valor);
+  }
+
+  alterarPerfil(valor: string): void {
+    if (!this.perfil.selecionar(valor) || !this.estaNoBrowser()) return;
+    window.location.reload();
+  }
+
+  @HostListener('document:click')
+  fecharSeletor(): void {
+    this.seletorAberto = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  fecharSeletorComEscape(): void {
+    this.seletorAberto = false;
   }
 
   private aplicarTema(): void {

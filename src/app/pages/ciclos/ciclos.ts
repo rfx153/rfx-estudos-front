@@ -14,6 +14,7 @@ import {
   PlanejamentoGrupoMateria,
   PlanejamentoService,
 } from '../../services/planejamento.service';
+import { PerfilService } from '../../services/perfil.service';
 
 type CicloItemTipo = 'MATERIA' | 'GRUPO';
 
@@ -37,6 +38,7 @@ export class CiclosComponent implements OnInit {
   private readonly message = inject(NzMessageService);
   private readonly modal = inject(NzModalService);
   private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly perfil = inject(PerfilService);
 
   ciclos: Ciclo[] = [];
   materias: Materia[] = [];
@@ -56,6 +58,7 @@ export class CiclosComponent implements OnInit {
     nome: ['', [Validators.required, Validators.maxLength(150)]],
     observacoes: [''],
     ativo: [true],
+    categoriaId: [null as number | null],
   });
 
   readonly itemForm = this.fb.group({
@@ -96,7 +99,12 @@ export class CiclosComponent implements OnInit {
     this.modoNovo = true;
     this.cicloSelecionado = undefined;
     this.itensDoCiclo = [];
-    this.cicloForm.reset({ nome: '', observacoes: '', ativo: true });
+    this.cicloForm.reset({
+      nome: '',
+      observacoes: '',
+      ativo: true,
+      categoriaId: this.perfil.categoriaId,
+    });
   }
 
   selecionarCiclo(ciclo: Ciclo): void {
@@ -108,11 +116,20 @@ export class CiclosComponent implements OnInit {
       nome: ciclo.nome,
       observacoes: ciclo.observacoes || '',
       ativo: ciclo.ativo,
+      categoriaId: ciclo.categoria?.id ?? null,
     });
     this.carregarItens(ciclo.id);
   }
 
   salvarCiclo(): void {
+    const categoriaId = this.cicloForm.controls.categoriaId.value
+      ?? this.perfil.categoriaId;
+    if (this.modoNovo && categoriaId == null) {
+      this.cicloForm.controls.categoriaId.setErrors({ required: true });
+      this.cicloForm.controls.categoriaId.markAsTouched();
+      this.message.warning('Escolha em qual categoria o ciclo será salvo.');
+      return;
+    }
     if (this.cicloForm.invalid) {
       this.cicloForm.markAllAsTouched();
       return;
@@ -122,6 +139,9 @@ export class CiclosComponent implements OnInit {
       nome: this.cicloForm.controls.nome.value!.trim(),
       observacoes: this.cicloForm.controls.observacoes.value?.trim() || null,
       ativo: Boolean(this.cicloForm.controls.ativo.value),
+      categoria: categoriaId == null
+        ? undefined
+        : { id: categoriaId, nome: '', ativo: true, cor: '#64748B' },
     };
 
     if (!dados.nome) {

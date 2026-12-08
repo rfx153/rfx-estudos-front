@@ -105,7 +105,7 @@
         <ng-template #materiaLivre>
           <div nz-col [nzSpan]="6">
             <nz-form-item>
-              <nz-form-label nzRequired>Matéria</nz-form-label>
+            <nz-form-label [nzRequired]="materiaObrigatoria">Matéria</nz-form-label>
               <nz-form-control nzErrorTip="Selecione ou cadastre a matéria">
                 <nz-select formControlName="materia" nzShowSearch nzAllowClear nzPlaceHolder="Selecione" [nzDropdownRender]="renderMateriaTemplate">
                   <nz-option *ngFor="let m of listaMaterias" [nzLabel]="m.nome" [nzValue]="m.id"></nz-option>
@@ -123,7 +123,7 @@
 
         <div nz-col [nzSpan]="6" *ngIf="validateForm.get('planejamento')?.value; else assuntoLivre">
           <nz-form-item>
-            <nz-form-label nzRequired>Assunto</nz-form-label>
+            <nz-form-label [nzRequired]="materiaObrigatoria">Assunto</nz-form-label>
             <nz-form-control nzErrorTip="Selecione o assunto">
               <nz-select formControlName="planejamentoGrupoAssuntoItem" nzShowSearch nzPlaceHolder="Selecione">
                 <nz-option *ngFor="let item of listaAssuntosPlanejamento" [nzValue]="item.itemId" [nzLabel]="rotuloAssuntoPlanejado(item)"></nz-option>

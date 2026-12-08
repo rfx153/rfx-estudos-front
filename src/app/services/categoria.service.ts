@@ -7,6 +7,8 @@ import { environment } from '../../environments/environment.development';
 export interface Categoria {
   id: number;
   nome: string;
+  ativo: boolean;
+  cor: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -15,7 +17,13 @@ export class CategoriaService {
   private apiUrl = `${environment.apiUrl}/categorias`;
   private categoriasCache$?: Observable<Categoria[]>;
 
-  listarTodas(): Observable<Categoria[]> {
+  listarTodas(incluirInativas = false): Observable<Categoria[]> {
+    if (incluirInativas) {
+      return this.http.get<Categoria[]>(this.apiUrl, {
+        params: { incluirInativas: true }
+      });
+    }
+
     if (!this.categoriasCache$) {
       this.categoriasCache$ = this.http.get<Categoria[]>(this.apiUrl).pipe(shareReplay(1));
     }

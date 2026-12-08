@@ -41,11 +41,11 @@
 
 .study-timer-display .timer-persistence-note {
   margin-top: 4px;
-  color: #1677ff;
+  color: var(--accent, #1677ff);
 }
 
 :host-context(.dark-theme) .study-timer-display .timer-persistence-note {
-  color: #93c5fd;
+  color: color-mix(in srgb, var(--accent, #1677ff) 48%, var(--surface, #fff));
 }
 
 .study-timer-display strong {
@@ -91,10 +91,10 @@
 
 .timer-alarm-current {
   padding: 12px 14px;
-  border: 1px solid rgba(22, 119, 255, .25);
+  border: 1px solid color-mix(in srgb, var(--accent, #1677ff) 25%, transparent);
   border-radius: 8px;
-  background: rgba(22, 119, 255, .08);
-  color: #1677ff;
+  background: color-mix(in srgb, var(--accent, #1677ff) 8%, transparent);
+  color: var(--accent, #1677ff);
 }
 
 .timer-alarm-modal > small {
@@ -118,8 +118,8 @@
 }
 
 .recent-activities-action button {
-  border-color: rgba(22, 119, 255, .3);
-  color: #1677ff;
+  border-color: color-mix(in srgb, var(--accent, #1677ff) 30%, transparent);
+  color: var(--accent, #1677ff);
   font-weight: 750;
 }
 
@@ -151,9 +151,9 @@ nz-form-label {
 .discursive-register-fields {
   margin: 4px 0 18px;
   padding: 16px 18px 0;
-  border: 1px solid rgba(22, 119, 255, .2);
+  border: 1px solid color-mix(in srgb, var(--accent, #1677ff) 20%, transparent);
   border-radius: 10px;
-  background: rgba(22, 119, 255, .035);
+  background: color-mix(in srgb, var(--accent, #1677ff) 4%, transparent);
 }
 
 .discursive-mode-heading {

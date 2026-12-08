@@ -1,20 +1,29 @@
 /* Importação dos temas base do NG-ZORRO */
 @import "ng-zorro-antd/ng-zorro-antd.css";
 
-/* Reset básico para melhorar o aspecto do dashboard */
-html, body {
+/* Tema da categoria ativa. Deve ficar apenas na raiz para o body não
+   sobrescrever a cor definida dinamicamente pelo App. */
+:root {
+  --accent: #2563eb;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-muted: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 32%, transparent);
   --surface: #fff;
   --surface-soft: #f8fafc;
   --surface-muted: #fbfdff;
   --text: #0f172a;
   --text-muted: #64748b;
   --border: #e5e7eb;
+}
+
+/* Reset básico para melhorar o aspecto do dashboard */
+html, body {
   margin: 0;
   padding: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: #111827;
   background:
-    radial-gradient(circle at top left, rgba(22, 119, 255, 0.11), transparent 34rem),
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 11%, transparent), transparent 34rem),
     linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
   min-height: 100%;
 }
@@ -30,8 +39,61 @@ html.dark-theme body {
   color-scheme: dark;
   color: #e5e7eb;
   background:
-    radial-gradient(circle at top left, rgba(56, 189, 248, 0.14), transparent 34rem),
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 14%, transparent), transparent 34rem),
     linear-gradient(180deg, #0f172a 0%, #020617 100%);
+}
+
+/* Faz os controles do NG-ZORRO acompanharem a categoria ativa. */
+.ant-btn-primary,
+.ant-btn-primary:focus {
+  border-color: var(--accent) !important;
+  background: var(--accent) !important;
+}
+
+.ant-btn-primary:hover {
+  border-color: color-mix(in srgb, var(--accent) 82%, #000) !important;
+  background: color-mix(in srgb, var(--accent) 82%, #000) !important;
+}
+
+.ant-btn-link:not(.ant-btn-dangerous),
+.ant-picker-now-btn,
+.ant-tabs-tab:hover,
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--accent) !important;
+}
+
+.ant-tabs-ink-bar,
+.ant-switch-checked,
+.ant-progress-bg {
+  background: var(--accent) !important;
+}
+
+.ant-checkbox-checked .ant-checkbox-inner,
+.ant-checkbox-indeterminate .ant-checkbox-inner::after {
+  border-color: var(--accent) !important;
+  background-color: var(--accent) !important;
+}
+
+.ant-radio-checked .ant-radio-inner,
+.ant-pagination-item-active {
+  border-color: var(--accent) !important;
+}
+
+.ant-radio-inner::after {
+  background-color: var(--accent) !important;
+}
+
+.ant-pagination-item-active a {
+  color: var(--accent) !important;
+}
+
+.ant-select-focused .ant-select-selector,
+.ant-input:focus,
+.ant-input-focused,
+.ant-picker-focused,
+.ant-input-number-focused {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft) !important;
 }
 
 * {
@@ -93,7 +155,7 @@ body {
   margin-top: 4px;
   padding: 9px 14px;
   border-radius: 7px;
-  background: #1677ff;
+  background: var(--accent, #1677ff);
   color: #fff;
   font-size: 13px;
   font-weight: 800;
@@ -306,7 +368,7 @@ body {
 }
 
 .dark-theme .main-nav a:hover {
-  color: #60a5fa;
+  color: color-mix(in srgb, var(--accent) 64%, #fff);
 }
 
 .dark-theme .main-nav a.active-link,
@@ -528,9 +590,9 @@ body {
 }
 
 .dark-theme .ant-tag {
-  border-color: rgba(96, 165, 250, 0.24);
-  background: rgba(37, 99, 235, 0.16);
-  color: #bfdbfe;
+  border-color: var(--accent-border);
+  background: var(--accent-muted);
+  color: color-mix(in srgb, var(--accent) 45%, #fff);
 }
 
 .dark-theme .ant-btn-default {
@@ -540,5 +602,5 @@ body {
 }
 
 .dark-theme .ant-btn-link {
-  color: #60a5fa;
+  color: color-mix(in srgb, var(--accent) 64%, #fff);
 }

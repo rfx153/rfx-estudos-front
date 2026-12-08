@@ -25,6 +25,18 @@
     ><nz-form-control nzErrorTip="Informe um nome de até 150 caracteres."
       ><input nz-input formControlName="nome" maxlength="150" /></nz-form-control
   ></nz-form-item>
+  <nz-form-item *ngIf="exibirCategoria">
+    <nz-form-label nzRequired>Categoria</nz-form-label>
+    <nz-form-control nzErrorTip="Escolha em qual categoria o planejamento será salvo.">
+      <nz-select formControlName="categoriaId" nzPlaceHolder="Escolha a categoria">
+        <nz-option
+          *ngFor="let categoria of categorias"
+          [nzValue]="categoria.id"
+          [nzLabel]="categoria.nome"
+        ></nz-option>
+      </nz-select>
+    </nz-form-control>
+  </nz-form-item>
   <nz-form-item
     ><nz-form-label>Descrição</nz-form-label
     ><nz-form-control>

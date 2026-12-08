@@ -1,4 +1,127 @@
-<section class="home-page">
+<section class="general-dashboard" *ngIf="perfil.geral">
+  <header class="general-hero">
+    <span class="general-date">{{ dataPainelGeral }}</span>
+    <h1>Painel de desenvolvimento</h1>
+    <p>Seu progresso em todas as áreas de conhecimento.</p>
+  </header>
+
+  <nz-spin [nzSpinning]="carregando || carregandoPainelGeral">
+    <section class="general-stats" aria-label="Indicadores gerais">
+      <article class="general-stat-card">
+        <div class="general-stat-heading">
+          <span>Estudo hoje</span>
+          <span class="general-stat-icon" aria-hidden="true">◷</span>
+        </div>
+        <strong>{{ horasEstudadasHoje }}</strong>
+        <small *ngIf="metaDiariaHoje as meta; else semMetaDia">
+          Meta diária: {{ formatarMinutos(meta.metaMinutos) }}
+        </small>
+        <ng-template #semMetaDia><small>Sem meta diária definida</small></ng-template>
+      </article>
+
+      <article class="general-stat-card">
+        <div class="general-stat-heading">
+          <span>Nesta semana</span>
+          <span class="general-stat-icon" aria-hidden="true">▤</span>
+        </div>
+        <strong>{{ formatarMinutos(minutosSemanaGeral) }}</strong>
+        <small>{{ metaSemanaGeral ? 'Meta semanal: ' + formatarMinutos(metaSemanaGeral) : 'Sem meta semanal definida' }}</small>
+      </article>
+
+      <article class="general-stat-card">
+        <div class="general-stat-heading">
+          <span>Neste mês</span>
+          <span class="general-stat-icon" aria-hidden="true">▥</span>
+        </div>
+        <strong>{{ formatarMinutos(minutosMesGeral) }}</strong>
+        <small>{{ metaMesGeral ? 'Meta mensal: ' + formatarMinutos(metaMesGeral) : 'Sem meta mensal definida' }}</small>
+      </article>
+
+      <article class="general-stat-card">
+        <div class="general-stat-heading">
+          <span>Metas atingidas</span>
+          <span class="general-stat-icon" aria-hidden="true">◎</span>
+        </div>
+        <strong>{{ metasAtingidasGeral }}/{{ totalMetasGeral }}</strong>
+        <small>Metas semanais e mensais</small>
+      </article>
+    </section>
+
+    <section class="development-section" aria-labelledby="development-title">
+      <div class="general-section-heading">
+        <div>
+          <span class="general-kicker">Visão consolidada</span>
+          <h2 id="development-title">Áreas de desenvolvimento</h2>
+        </div>
+        <span>{{ areasDesenvolvimento.length }} áreas</span>
+      </div>
+
+      <div class="development-list" *ngIf="areasDesenvolvimento.length; else semAreas">
+        <button
+          class="development-card"
+          type="button"
+          *ngFor="let area of areasDesenvolvimento"
+          [disabled]="!area.ativo"
+          [style.--area-color]="area.cor"
+          (click)="abrirCategoria(area)">
+          <span class="development-icon">{{ area.icone }}</span>
+          <span class="development-content">
+            <span class="development-title-row">
+              <span>
+                <strong>{{ area.nome }}</strong>
+                <small>{{ area.descricao }}</small>
+              </span>
+              <span class="development-arrow" aria-hidden="true">{{ area.ativo ? '›' : 'Inativa' }}</span>
+            </span>
+            <span class="development-progress-row">
+              <small>Progresso semanal</small>
+              <small>
+                {{ formatarMinutos(area.minutosSemana) }}
+                <ng-container *ngIf="area.metaSemanaMinutos"> / {{ formatarMinutos(area.metaSemanaMinutos) }}</ng-container>
+              </small>
+            </span>
+            <span class="development-track">
+              <span [style.width.%]="area.percentualMeta" [class.without-goal]="!area.metaSemanaMinutos"></span>
+            </span>
+          </span>
+        </button>
+      </div>
+      <ng-template #semAreas>
+        <div class="general-empty">Nenhuma categoria disponível para exibição.</div>
+      </ng-template>
+    </section>
+
+    <section class="distribution-card" aria-labelledby="distribution-title">
+      <div class="general-section-heading">
+        <div>
+          <span class="general-kicker">Semana atual</span>
+          <h2 id="distribution-title">Distribuição do tempo de estudo</h2>
+        </div>
+      </div>
+
+      <div class="distribution-content">
+        <div class="distribution-chart" [style.background]="distribuicaoGradiente">
+          <div class="distribution-chart-center">
+            <strong>{{ tempoResumido(minutosSemanaGeral) }}</strong>
+            <small>semana</small>
+          </div>
+        </div>
+        <div class="distribution-legend">
+          <div class="distribution-item" *ngFor="let area of areasDesenvolvimento">
+            <span class="distribution-label">
+              <i [style.background]="area.cor"></i>
+              {{ area.nome }}
+            </span>
+            <strong>{{ area.percentualDistribuicao | number:'1.0-1' }}%</strong>
+          </div>
+          <p *ngIf="!minutosSemanaGeral">Os estudos da semana aparecerão distribuídos aqui.</p>
+        </div>
+      </div>
+    </section>
+  </nz-spin>
+</section>
+
+<section class="home-page" *ngIf="!perfil.geral">
   <header class="home-heading">
     <div>
       <span class="eyebrow">Hoje</span>

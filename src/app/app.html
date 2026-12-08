@@ -1,41 +1,151 @@
-<header class="app-header">
-  <a class="brand" routerLink="/" aria-label="RFX Estudos">
-    <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" role="img">
-        <path d="M13.6 2 5 14.7h5.8L9.4 22 19 9.3h-6.1L13.6 2Z" />
-      </svg>
-    </span>
-    <span>
+<div class="app-layout" [class.sidebar-collapsed]="menuRecolhido">
+  <header class="mobile-topbar">
+    <a class="brand compact" routerLink="/" aria-label="RFX Estudos">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img"><path d="M13.6 2 5 14.7h5.8L9.4 22 19 9.3h-6.1L13.6 2Z" /></svg>
+      </span>
       <strong>RFX Estudos</strong>
-      <small>Painel de acompanhamento</small>
-    </span>
-  </a>
+    </a>
+    <button class="mobile-menu-button" type="button" (click)="alternarMenu()" aria-label="Abrir menu" [attr.aria-expanded]="menuAberto">
+      <span></span><span></span><span></span>
+    </button>
+  </header>
 
-  <div class="header-actions">
-    <nav class="main-nav" aria-label="Navegação principal">
-      <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Início</a>
-      <a routerLink="/novo-registro" routerLinkActive="active-link">Novo registro</a>
-      <a routerLink="/visualizar-registros" routerLinkActive="active-link">Histórico</a>
-      <a routerLink="/planejamento" routerLinkActive="active-link">Planejamento</a>
-      <a routerLink="/metas" routerLinkActive="active-link">Metas</a>
-      <a routerLink="/ciclos" routerLinkActive="active-link">Ciclos</a>
-      <a routerLink="/caminho" routerLinkActive="active-link">Caminho</a>
-      <a routerLink="/acompanhamento" routerLinkActive="active-link">Acompanhamento</a>
-      <a routerLink="/metodologia" routerLinkActive="active-link">Metodologia</a>
-      <a routerLink="/materias" routerLinkActive="active-link">Gerenciador de dados</a>
-      <a routerLink="/materiais" routerLinkActive="active-link">Biblioteca</a>
-    </nav>
+  <aside
+    class="app-sidebar"
+    [class.open]="menuAberto"
+    [style.--profile-color]="perfil.categoriaAtiva()?.cor || '#3B82F6'">
+    <div class="sidebar-main">
+      <a class="brand" routerLink="/" aria-label="RFX Estudos" (click)="fecharMenu()">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" role="img"><path d="M13.6 2 5 14.7h5.8L9.4 22 19 9.3h-6.1L13.6 2Z" /></svg>
+        </span>
+        <span><strong>RFX Estudos</strong><small>Central de desenvolvimento</small></span>
+      </a>
+
+      <div class="profile-selector" [class.open]="seletorAberto" (click)="$event.stopPropagation()">
+        <button
+          class="profile-selector-trigger"
+          type="button"
+          [disabled]="!perfil.pronto()"
+          aria-label="Selecionar categoria"
+          aria-haspopup="listbox"
+          [attr.aria-expanded]="seletorAberto"
+          (click)="alternarSeletor()">
+          <span class="profile-selector-icon" aria-hidden="true">
+            @if (perfil.geral) { <span nz-icon nzType="appstore"></span> } @else { <span nz-icon nzType="bank"></span> }
+          </span>
+          <span class="profile-selector-copy">
+            <strong>{{ perfil.categoriaAtiva()?.nome || 'Geral' }}</strong>
+            <small>{{ perfil.geral ? 'Visão de todas as áreas' : 'Ambiente de estudo' }}</small>
+          </span>
+          <span class="profile-selector-chevron" aria-hidden="true">⌄</span>
+        </button>
+
+        @if (seletorAberto) {
+          <div class="profile-options" role="listbox" aria-label="Categorias disponíveis">
+            <button
+              class="profile-option"
+              type="button"
+              role="option"
+              [class.active]="perfil.geral"
+              [attr.aria-selected]="perfil.geral"
+              style="--option-color: #3b82f6"
+              (click)="selecionarPerfil('GERAL')">
+              <span class="profile-option-icon"><span nz-icon nzType="appstore"></span></span>
+              <span class="profile-option-copy"><strong>Geral</strong><small>Todas as categorias</small></span>
+              @if (perfil.geral) { <span class="profile-option-check" aria-hidden="true">✓</span> }
+            </button>
+
+            <span class="profile-options-title">Categorias</span>
+            @for (categoria of perfil.categorias(); track categoria.id) {
+              <button
+                class="profile-option"
+                type="button"
+                role="option"
+                [class.active]="perfil.categoriaAtiva()?.id === categoria.id"
+                [attr.aria-selected]="perfil.categoriaAtiva()?.id === categoria.id"
+                [style.--option-color]="categoria.cor"
+                (click)="selecionarPerfil(categoria.id.toString())">
+                <span class="profile-option-icon"><span nz-icon nzType="bank"></span></span>
+                <span class="profile-option-copy">
+                  <strong>{{ categoria.nome }}</strong>
+                  <small>{{ categoria.nome === 'SEM CATEGORIA' ? 'Itens não classificados' : 'Ambiente de estudo' }}</small>
+                </span>
+                @if (perfil.categoriaAtiva()?.id === categoria.id) { <span class="profile-option-check" aria-hidden="true">✓</span> }
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (!perfil.geral) {
+        <a class="new-record-button" routerLink="/novo-registro" routerLinkActive="active" (click)="fecharMenu()">
+          <span nz-icon nzType="plus" aria-hidden="true"></span> Novo registro
+        </a>
+      }
+
+      <nav class="sidebar-nav" aria-label="Navegação principal">
+        @if (perfil.geral) {
+          <span class="nav-section-title">Visão global</span>
+          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="fecharMenu()"><span nz-icon nzType="appstore" class="nav-icon"></span>Visão geral</a>
+          <a routerLink="/visualizar-registros" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="history" class="nav-icon"></span>Histórico</a>
+          <a routerLink="/planejamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="calendar" class="nav-icon"></span>Planejamentos</a>
+          <a routerLink="/metas" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="aim" class="nav-icon"></span>Metas</a>
+          <a routerLink="/ciclos" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="sync" class="nav-icon"></span>Ciclos</a>
+          <a routerLink="/caminho" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Caminho</a>
+          <a routerLink="/acompanhamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="bar-chart" class="nav-icon"></span>Estatísticas</a>
+
+          <div class="nav-divider"></div>
+          <span class="nav-section-title">Configurações</span>
+          <a routerLink="/materiais" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="read" class="nav-icon"></span>Biblioteca</a>
+          <a routerLink="/materias" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="setting" class="nav-icon"></span>Configurações</a>
+        } @else {
+          <span class="nav-section-title">Ambiente de estudo</span>
+          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="fecharMenu()"><span nz-icon nzType="home" class="nav-icon"></span>Início</a>
+          <a routerLink="/visualizar-registros" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="history" class="nav-icon"></span>Histórico</a>
+          <a routerLink="/planejamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="calendar" class="nav-icon"></span>Planejamento</a>
+          <a routerLink="/metas" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="aim" class="nav-icon"></span>Metas</a>
+          <a routerLink="/ciclos" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="sync" class="nav-icon"></span>Ciclos</a>
+          <a routerLink="/caminho" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Caminho</a>
+          <a routerLink="/acompanhamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="bar-chart" class="nav-icon"></span>Acompanhamento</a>
+          <a routerLink="/metodologia" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="experiment" class="nav-icon"></span>Metodologia</a>
+          <a routerLink="/materiais" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="book" class="nav-icon"></span>Materiais</a>
+        }
+      </nav>
+    </div>
 
     <button
+      class="sidebar-collapse-button"
       type="button"
-      class="theme-toggle"
-      (click)="alternarTema()"
-      [attr.aria-label]="modoEscuro ? 'Ativar modo claro' : 'Ativar modo escuro'">
-      <span aria-hidden="true">{{ modoEscuro ? '☀' : '☾' }}</span>
+      (click)="alternarMenuRecolhido()"
+      [attr.aria-label]="menuRecolhido ? 'Expandir menu' : 'Recolher menu'"
+      [attr.title]="menuRecolhido ? 'Expandir menu' : 'Recolher menu'">
+      <span aria-hidden="true">{{ menuRecolhido ? '›' : '‹' }}</span>
     </button>
-  </div>
-</header>
 
-<main class="app-shell">
-  <router-outlet></router-outlet>
-</main>
+    <div class="sidebar-footer">
+      <button type="button" class="theme-toggle" (click)="alternarTema()" [attr.aria-label]="modoEscuro ? 'Ativar modo claro' : 'Ativar modo escuro'">
+        <span aria-hidden="true">{{ modoEscuro ? '☀' : '☾' }}</span>
+        {{ modoEscuro ? 'Tema claro' : 'Tema escuro' }}
+      </button>
+    </div>
+  </aside>
+
+  @if (menuAberto) {
+    <button class="sidebar-backdrop" type="button" (click)="fecharMenu()" aria-label="Fechar menu"></button>
+  }
+
+  <div class="app-content">
+    <main class="app-shell">
+      @if (perfil.erro()) {
+        <p class="profile-error">{{ perfil.erro() }}</p>
+      }
+      @if (perfil.pronto()) {
+        <router-outlet></router-outlet>
+      } @else {
+        <p class="profile-loading">Carregando perfil...</p>
+      }
+    </main>
+  </div>
+</div>

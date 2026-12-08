@@ -1,10 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { Registro, RegistroService } from '../../services/registro.service';
 import { MetaDiariaResumo, MetaDiariaService } from '../../services/meta-diaria.service';
+import { MetaSemanalService } from '../../services/meta-semanal.service';
+import { MetaMensalService } from '../../services/meta-mensal.service';
+import { Categoria, CategoriaService } from '../../services/categoria.service';
+import { PerfilService } from '../../services/perfil.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { classeDesempenho } from '../../shared/desempenho';
 
@@ -37,6 +43,19 @@ interface ResumoDiaEstudo {
   hoje: boolean;
 }
 
+interface AreaDesenvolvimento {
+  id: number;
+  nome: string;
+  descricao: string;
+  icone: string;
+  cor: string;
+  ativo: boolean;
+  minutosSemana: number;
+  metaSemanaMinutos: number;
+  percentualMeta: number;
+  percentualDistribuicao: number;
+}
+
 @Component({
   selector: 'app-inicio',
   standalone: true,
@@ -47,6 +66,10 @@ interface ResumoDiaEstudo {
 export class InicioComponent implements OnInit {
   private registroService = inject(RegistroService);
   private metaDiariaService = inject(MetaDiariaService);
+  private metaSemanalService = inject(MetaSemanalService);
+  private metaMensalService = inject(MetaMensalService);
+  private categoriaService = inject(CategoriaService);
+  protected readonly perfil = inject(PerfilService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
   readonly classeDesempenho = classeDesempenho;
@@ -67,6 +90,16 @@ export class InicioComponent implements OnInit {
   possuiEstudosResumoSemanal = false;
   resumoSemanalVisivel = false;
   resumoUltimosSeteDias: ResumoDiaEstudo[] = [];
+  carregandoPainelGeral = false;
+  dataPainelGeral = '';
+  minutosSemanaGeral = 0;
+  metaSemanaGeral = 0;
+  minutosMesGeral = 0;
+  metaMesGeral = 0;
+  metasAtingidasGeral = 0;
+  totalMetasGeral = 0;
+  areasDesenvolvimento: AreaDesenvolvimento[] = [];
+  distribuicaoGradiente = 'conic-gradient(#e2e8f0 0 100%)';
   atalhosEstudo: AtalhoEstudo[] = [
     {
       nome: 'Estratégia novo',
@@ -90,9 +123,23 @@ export class InicioComponent implements OnInit {
 
   ngOnInit(): void {
     this.definirSaudacao();
+    this.dataPainelGeral = this.formatarDataExtenso(new Date());
     this.resumoUltimosSeteDias = this.criarResumoUltimosSeteDias();
     this.carregarResumoDeHoje();
     this.carregarMetaDiariaDeHoje();
+    if (this.perfil.geral) {
+      this.carregarPainelGeral();
+    }
+  }
+
+  abrirCategoria(area: AreaDesenvolvimento): void {
+    if (!area.ativo || !this.perfil.selecionar(String(area.id))) return;
+    window.location.reload();
+  }
+
+  percentual(valor: number, meta: number): number {
+    if (!meta) return 0;
+    return Math.min(Math.round((valor / meta) * 100), 100);
   }
 
   alternarPerfil(): void {
@@ -147,15 +194,199 @@ export class InicioComponent implements OnInit {
 
         this.carregando = false;
         this.cdr.detectChanges();
-        this.carregarResumoSemanalEmSegundoPlano();
+        if (!this.perfil.geral) {
+          this.carregarResumoSemanalEmSegundoPlano();
+        }
       },
       error: erro => {
         console.error('Erro ao carregar resumo de hoje:', erro);
         this.carregando = false;
         this.cdr.detectChanges();
-        this.carregarResumoSemanalEmSegundoPlano();
+        if (!this.perfil.geral) {
+          this.carregarResumoSemanalEmSegundoPlano();
+        }
       }
     });
+  }
+
+  private carregarPainelGeral(): void {
+    this.carregandoPainelGeral = true;
+    const hoje = new Date();
+    const inicioSemana = this.inicioDaSemana(hoje);
+    const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+
+    forkJoin({
+      categorias: this.categoriaService.listarTodas(true).pipe(catchError(() => of([] as Categoria[]))),
+      registros: this.registroService.listarTodos().pipe(catchError(() => of([] as Registro[]))),
+      metasSemanais: this.metaSemanalService
+        .resumir(this.formatarDataLocal(inicioSemana))
+        .pipe(catchError(() => of([]))),
+      metasMensais: this.metaMensalService
+        .resumir(this.formatarDataLocal(inicioMes))
+        .pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ categorias, registros, metasSemanais, metasMensais }) => {
+        const inicioSemanaTexto = this.formatarDataLocal(inicioSemana);
+        const inicioMesTexto = this.formatarDataLocal(inicioMes);
+        const registrosSemana = registros.filter(registro =>
+          (registro.dataEstudo?.substring(0, 10) ?? '') >= inicioSemanaTexto
+        );
+        const registrosMes = registros.filter(registro =>
+          (registro.dataEstudo?.substring(0, 10) ?? '') >= inicioMesTexto
+        );
+
+        this.minutosSemanaGeral = this.somarMinutos(registrosSemana);
+        this.minutosMesGeral = this.somarMinutos(registrosMes);
+        this.metaSemanaGeral = metasSemanais.reduce((total, meta) => total + meta.metaMinutos, 0);
+        this.metaMesGeral = metasMensais.reduce((total, meta) => total + meta.metaMinutos, 0);
+        this.totalMetasGeral = metasSemanais.length + metasMensais.length;
+        this.metasAtingidasGeral = [
+          ...metasSemanais,
+          ...metasMensais,
+        ].filter(meta => meta.tempoRealizadoMinutos >= meta.metaMinutos).length;
+
+        this.areasDesenvolvimento = this.criarAreasDesenvolvimento(
+          categorias,
+          registrosSemana,
+          metasSemanais,
+        );
+        this.distribuicaoGradiente = this.criarGradienteDistribuicao(this.areasDesenvolvimento);
+        this.carregandoPainelGeral = false;
+        this.cdr.detectChanges();
+      },
+      error: erro => {
+        console.error('Erro ao carregar painel Geral:', erro);
+        this.carregandoPainelGeral = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  private criarAreasDesenvolvimento(
+    categorias: Categoria[],
+    registrosSemana: Registro[],
+    metasSemanais: Array<{
+      categoriaId: number;
+      categoriaNome: string;
+      metaMinutos: number;
+      tempoRealizadoMinutos: number;
+    }>,
+  ): AreaDesenvolvimento[] {
+    const categoriasPorId = new Map(categorias.map(categoria => [categoria.id, categoria]));
+    registrosSemana.forEach(registro => {
+      const categoria = registro.categoria;
+      if (categoria?.id && !categoriasPorId.has(categoria.id)) {
+        categoriasPorId.set(categoria.id, categoria);
+      }
+    });
+    metasSemanais.forEach(meta => {
+      if (!categoriasPorId.has(meta.categoriaId)) {
+        categoriasPorId.set(meta.categoriaId, {
+          id: meta.categoriaId,
+          nome: meta.categoriaNome,
+          ativo: false,
+          cor: '#64748B',
+        });
+      }
+    });
+
+    const minutosPorCategoria = new Map<number, number>();
+    registrosSemana.forEach(registro => {
+      const categoriaId = registro.categoria?.id;
+      if (categoriaId == null) return;
+      minutosPorCategoria.set(
+        categoriaId,
+        (minutosPorCategoria.get(categoriaId) ?? 0) + this.tempoParaMinutos(registro.tempoEstudado),
+      );
+    });
+    const metaPorCategoria = new Map(
+      metasSemanais.map(meta => [meta.categoriaId, meta.metaMinutos]),
+    );
+    const totalDistribuido = Array.from(minutosPorCategoria.values())
+      .reduce((total, minutos) => total + minutos, 0);
+    return Array.from(categoriasPorId.values())
+      .filter(categoria => categoria.ativo
+        || (minutosPorCategoria.get(categoria.id) ?? 0) > 0
+        || metaPorCategoria.has(categoria.id))
+      .sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome))
+      .map((categoria) => {
+        const minutosSemana = minutosPorCategoria.get(categoria.id) ?? 0;
+        const metaSemanaMinutos = metaPorCategoria.get(categoria.id) ?? 0;
+        return {
+          id: categoria.id,
+          nome: categoria.nome,
+          descricao: this.descricaoCategoria(categoria.nome),
+          icone: this.iconeCategoria(categoria.nome),
+          cor: categoria.cor || '#64748B',
+          ativo: categoria.ativo,
+          minutosSemana,
+          metaSemanaMinutos,
+          percentualMeta: this.percentual(minutosSemana, metaSemanaMinutos),
+          percentualDistribuicao: totalDistribuido
+            ? Math.round((minutosSemana / totalDistribuido) * 1000) / 10
+            : 0,
+        };
+      });
+  }
+
+  private criarGradienteDistribuicao(areas: AreaDesenvolvimento[]): string {
+    const comTempo = areas.filter(area => area.percentualDistribuicao > 0);
+    if (!comTempo.length) return 'conic-gradient(#e2e8f0 0 100%)';
+
+    let inicio = 0;
+    const faixas = comTempo.map((area, indice) => {
+      const fim = indice === comTempo.length - 1
+        ? 100
+        : Math.min(100, inicio + area.percentualDistribuicao);
+      const faixa = `${area.cor} ${inicio}% ${fim}%`;
+      inicio = fim;
+      return faixa;
+    });
+    return `conic-gradient(${faixas.join(', ')})`;
+  }
+
+  private somarMinutos(registros: Registro[]): number {
+    return registros.reduce(
+      (total, registro) => total + this.tempoParaMinutos(registro.tempoEstudado),
+      0,
+    );
+  }
+
+  private inicioDaSemana(data: Date): Date {
+    const inicio = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+    const dia = inicio.getDay();
+    inicio.setDate(inicio.getDate() - (dia === 0 ? 6 : dia - 1));
+    return inicio;
+  }
+
+  private descricaoCategoria(nome: string): string {
+    const descricoes: Record<string, string> = {
+      CONCURSO: 'Preparação para concursos públicos',
+      BASE: 'Fundamentos e formação geral',
+      TECNOLOGIA: 'Desenvolvimento e especialização técnica',
+      TRABALHO: 'Desenvolvimento profissional e projetos',
+      'SEM CATEGORIA': 'Atividades ainda não organizadas',
+    };
+    return descricoes[nome.toUpperCase()] ?? 'Área de estudo e desenvolvimento';
+  }
+
+  private iconeCategoria(nome: string): string {
+    const icones: Record<string, string> = {
+      CONCURSO: '▣',
+      BASE: '◎',
+      TECNOLOGIA: '</>',
+      TRABALHO: '▦',
+      'SEM CATEGORIA': '—',
+    };
+    return icones[nome.toUpperCase()] ?? '•';
+  }
+
+  private formatarDataExtenso(data: Date): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    }).format(data).toUpperCase();
   }
 
   private carregarResumoSemanalEmSegundoPlano(): void {
@@ -250,7 +481,18 @@ export class InicioComponent implements OnInit {
     const hoje = this.formatarDataLocal(new Date());
     this.metaDiariaService.resumir(hoje, hoje).subscribe({
       next: metas => {
-        this.metaDiariaHoje = metas[0] ?? null;
+        this.metaDiariaHoje = metas.length
+          ? {
+              ...metas[0],
+              categoriaId: metas.length === 1 ? metas[0].categoriaId : 0,
+              categoriaNome: metas.length === 1 ? metas[0].categoriaNome : 'GERAL',
+              metaMinutos: metas.reduce((total, meta) => total + meta.metaMinutos, 0),
+              tempoRealizadoMinutos: metas.reduce(
+                (total, meta) => total + meta.tempoRealizadoMinutos,
+                0,
+              ),
+            }
+          : null;
         this.cdr.detectChanges();
       },
       error: erro => {

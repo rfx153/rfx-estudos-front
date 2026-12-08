@@ -45,7 +45,7 @@
   border: 1px solid var(--border, #d9d9d9);
   border-radius: 6px;
   background: var(--surface, #fff);
-  color: #1677ff;
+  color: var(--accent, #1677ff);
   cursor: pointer;
   font: inherit;
   font-weight: 600;
@@ -53,7 +53,7 @@
 }
 
 .materia-edit-button:hover {
-  border-color: #1677ff;
+  border-color: var(--accent, #1677ff);
 }
 
 .materia-edit-panel {
@@ -106,8 +106,8 @@
 }
 
 .materia-edit-actions .primary {
-  border-color: #1677ff;
-  background: #1677ff;
+  border-color: var(--accent, #1677ff);
+  background: var(--accent, #1677ff);
   color: #fff;
 }
 
@@ -134,7 +134,7 @@
   padding: 2px 7px;
   border-radius: 999px;
   background: #e6f4ff;
-  color: #0958d9;
+  color: color-mix(in srgb, var(--accent, #1677ff) 82%, #000);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -160,7 +160,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #1677ff;
+  background: var(--accent, #1677ff);
 }
 
 .item-progress.block > span {
@@ -254,7 +254,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #1677ff;
+  background: var(--accent, #1677ff);
 }
 
 .assunto-identificacao .inline-progress {
@@ -316,7 +316,7 @@
   border-color: #91caff;
 }
 .etapa-status select:focus-visible {
-  outline: 2px solid #1677ff;
+  outline: 2px solid var(--accent, #1677ff);
   outline-offset: 1px;
 }
 .etapa-status select:disabled {
@@ -424,8 +424,8 @@
 .discursiva-overview-tags span {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(22, 119, 255, .1);
-  color: #1677ff;
+  background: color-mix(in srgb, var(--accent, #1677ff) 10%, transparent);
+  color: var(--accent, #1677ff);
   font-size: 11px;
   font-weight: 750;
 }
@@ -433,9 +433,9 @@
 .discursiva-overview-card button {
   justify-self: start;
   padding: 7px 11px;
-  border: 1px solid #1677ff;
+  border: 1px solid var(--accent, #1677ff);
   border-radius: 7px;
-  background: #1677ff;
+  background: var(--accent, #1677ff);
   color: #fff;
   cursor: pointer;
   font-weight: 750;
@@ -449,7 +449,7 @@
 
 .discursiva-overview-card button.secondary {
   background: transparent;
-  color: #1677ff;
+  color: var(--accent, #1677ff);
 }
 
 @media (max-width: 600px) {

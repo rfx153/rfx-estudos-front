@@ -1,22 +1,23 @@
 <section class="metas-page">
   <header class="page-heading">
     <div>
-      <p class="eyebrow">Acompanhamento</p>
       <h1>Metas de estudo</h1>
-      <p>O progresso é calculado automaticamente a partir dos registros salvos.</p>
+      <p>{{ perfilGeral ? 'Acompanhamento consolidado das metas por categoria.' : 'O progresso é calculado automaticamente a partir dos registros salvos.' }}</p>
     </div>
-    <button *ngIf="tipoMeta === 'DIARIA'" class="primary nova-meta" type="button" (click)="abrirCriacaoDiaria()">+ Nova meta diária</button>
-    <button *ngIf="tipoMeta === 'SEMANAL' && !metaSemanal" class="primary nova-meta" type="button" (click)="abrirCriacaoSemanal()">+ Nova meta semanal</button>
-    <button *ngIf="tipoMeta === 'POR_MATERIA'" class="primary nova-meta" type="button" (click)="abrirCriacao()">+ Nova meta semanal</button>
+    <button *ngIf="!perfilGeral && tipoMeta === 'DIARIA'" class="primary nova-meta" type="button" (click)="abrirCriacaoDiaria()">+ Nova meta diária</button>
+    <button *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !metaSemanal" class="primary nova-meta" type="button" (click)="abrirCriacaoSemanal()">+ Nova meta semanal</button>
+    <button *ngIf="!perfilGeral && tipoMeta === 'MENSAL' && !metasMensais.length" class="primary nova-meta" type="button" (click)="abrirCriacaoMensal()">+ Nova meta mensal</button>
+    <button *ngIf="!perfilGeral && tipoMeta === 'POR_MATERIA'" class="primary nova-meta" type="button" (click)="abrirCriacao()">+ Nova meta semanal</button>
   </header>
 
   <nav class="tipo-meta-seletor" aria-label="Tipo de meta">
     <button type="button" [class.ativo]="tipoMeta === 'DIARIA'" (click)="mudarTipoMeta('DIARIA')">Metas diárias</button>
     <button type="button" [class.ativo]="tipoMeta === 'SEMANAL'" (click)="mudarTipoMeta('SEMANAL')">Metas semanais</button>
-    <button type="button" [class.ativo]="tipoMeta === 'POR_MATERIA'" (click)="mudarTipoMeta('POR_MATERIA')">Metas por matéria</button>
+    <button type="button" [class.ativo]="tipoMeta === 'MENSAL'" (click)="mudarTipoMeta('MENSAL')">Metas mensais</button>
+    <button *ngIf="!perfilGeral" type="button" [class.ativo]="tipoMeta === 'POR_MATERIA'" (click)="mudarTipoMeta('POR_MATERIA')">Metas por matéria</button>
   </nav>
 
-  <section *ngIf="tipoMeta === 'DIARIA'" class="periodo-card" aria-label="Semana das metas diárias">
+  <section *ngIf="!perfilGeral && tipoMeta === 'DIARIA'" class="periodo-card" aria-label="Semana das metas diárias">
     <div class="periodo-controles">
       <button type="button" (click)="navegarDiarias(-1)" aria-label="Semana anterior">‹</button>
       <div>
@@ -27,7 +28,7 @@
     </div>
   </section>
 
-  <section *ngIf="tipoMeta === 'SEMANAL'" class="periodo-card" aria-label="Semana da meta de horas">
+  <section *ngIf="!perfilGeral && tipoMeta === 'SEMANAL'" class="periodo-card" aria-label="Semana da meta de horas">
     <div class="periodo-controles">
       <button type="button" (click)="navegarSemanal(-1)" aria-label="Semana anterior">‹</button>
       <div>
@@ -38,7 +39,18 @@
     </div>
   </section>
 
-  <section *ngIf="tipoMeta === 'POR_MATERIA'" class="periodo-card" aria-label="Período das metas">
+  <section *ngIf="!perfilGeral && tipoMeta === 'MENSAL'" class="periodo-card" aria-label="Mês da meta de horas">
+    <div class="periodo-controles">
+      <button type="button" (click)="navegarMensal(-1)" aria-label="Mês anterior">‹</button>
+      <div>
+        <p class="eyebrow">Meta mensal por categoria</p>
+        <h2>{{ tituloMesReferencia }}</h2>
+      </div>
+      <button type="button" (click)="navegarMensal(1)" aria-label="Próximo mês">›</button>
+    </div>
+  </section>
+
+  <section *ngIf="!perfilGeral && tipoMeta === 'POR_MATERIA'" class="periodo-card" aria-label="Período das metas">
     <div class="periodo-controles">
       <button type="button" (click)="navegar(-1)" aria-label="Período anterior">‹</button>
       <div>
@@ -56,15 +68,53 @@
   <p *ngIf="tipoMeta === 'POR_MATERIA' && carregando" class="mensagem">Carregando metas...</p>
   <p *ngIf="tipoMeta === 'DIARIA' && carregandoDiarias" class="mensagem">Carregando metas diárias...</p>
   <p *ngIf="tipoMeta === 'SEMANAL' && carregandoSemanal" class="mensagem">Carregando meta semanal...</p>
+  <p *ngIf="tipoMeta === 'MENSAL' && carregandoMensal" class="mensagem">Carregando metas mensais...</p>
 
-  <section *ngIf="tipoMeta === 'DIARIA' && !carregandoDiarias" class="metas-lista">
-    <article *ngFor="let meta of metasDiarias" class="meta-item meta-diaria-item">
+  <section class="general-goals-view" *ngIf="perfilGeral && !carregandoGeral">
+    <article class="global-goal-card" *ngIf="metasResumoGeral.length; else semMetasGerais">
+      <span class="global-goal-period">{{ tituloResumoGeral }}</span>
+      <div class="global-goal-heading">
+        <div>
+          <span>{{ rotuloMetaGlobal }}</span>
+          <strong>{{ formatarDuracao(realizadoGeral) }} <small>/ {{ formatarDuracao(metaGeral) }}</small></strong>
+          <small>Faltam {{ formatarDuracao(restanteGeral) }}</small>
+        </div>
+        <strong>{{ porcentagemGeral | number:'1.0-0' }}%</strong>
+      </div>
+      <div class="global-goal-track" role="progressbar" aria-label="Progresso global" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemGeral">
+        <span [style.width.%]="porcentagemGeral"></span>
+      </div>
+    </article>
+
+    <ng-template #semMetasGerais>
+      <div class="vazio general-goals-empty">Nenhuma meta cadastrada para este período.</div>
+    </ng-template>
+
+    <section class="category-goals" *ngIf="metasResumoGeral.length">
+      <h2>Metas por categoria</h2>
+      <article
+        class="category-goal-row"
+        *ngFor="let meta of metasResumoGeral"
+        [style.--category-color]="categoriaCor(meta.categoriaId)">
+        <div class="category-goal-heading">
+          <strong><i aria-hidden="true"></i>{{ meta.categoriaNome }}</strong>
+          <span>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} / {{ formatarDuracao(meta.metaMinutos) }}</span>
+        </div>
+        <div class="category-goal-track" role="progressbar" [attr.aria-label]="'Progresso de ' + meta.categoriaNome" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemResumoGeral(meta)">
+          <span [style.width.%]="porcentagemResumoGeral(meta)"></span>
+        </div>
+      </article>
+    </section>
+  </section>
+
+  <ng-template #metaDiariaCard let-meta>
+    <article class="meta-item meta-diaria-item">
       <div class="meta-cabecalho">
         <div>
           <h2>{{ formatarData(meta.data) }}</h2>
           <p><strong>Falta: {{ formatarDuracao(restanteDiaria(meta)) }}</strong> · Meta: {{ formatarDuracao(meta.metaMinutos) }}</p>
         </div>
-        <div class="acoes">
+        <div class="acoes" *ngIf="!perfilGeral">
           <a routerLink="/novo-registro">Iniciar</a>
           <button type="button" (click)="editarDiaria(meta)">Editar</button>
           <button type="button" class="remover" (click)="excluirDiaria(meta)">Remover</button>
@@ -76,17 +126,16 @@
       </div>
       <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} estudados no dia</small>
     </article>
-    <p *ngIf="!metasDiarias.length" class="vazio">Nenhuma meta diária cadastrada nesta semana.</p>
-  </section>
+  </ng-template>
 
-  <section *ngIf="tipoMeta === 'SEMANAL' && !carregandoSemanal" class="metas-lista">
-    <article *ngIf="metaSemanal as meta" class="meta-item">
+  <ng-template #metaSemanalCard let-meta>
+    <article class="meta-item">
       <div class="meta-cabecalho">
         <div>
           <h2>Total de estudo da semana</h2>
           <p><strong>Falta: {{ formatarDuracao(restanteSemanal(meta)) }}</strong> · Meta: {{ formatarDuracao(meta.metaMinutos) }}</p>
         </div>
-        <div class="acoes">
+        <div class="acoes" *ngIf="!perfilGeral">
           <a routerLink="/novo-registro">Iniciar</a>
           <button type="button" (click)="editarSemanal(meta)">Editar</button>
           <button type="button" class="remover" (click)="excluirSemanal(meta)">Remover</button>
@@ -98,17 +147,37 @@
       </div>
       <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} estudados na semana, considerando todas as matérias</small>
     </article>
-    <p *ngIf="!metaSemanal" class="vazio">Nenhuma meta de horas cadastrada para esta semana.</p>
-  </section>
+  </ng-template>
 
-  <section *ngIf="tipoMeta === 'POR_MATERIA' && !carregando" class="metas-lista">
-    <article *ngFor="let meta of resumo" class="meta-item">
+  <ng-template #metaMensalCard let-meta>
+    <article class="meta-item">
+      <div class="meta-cabecalho">
+        <div>
+          <h2>Meta mensal</h2>
+          <p><strong>Falta: {{ formatarDuracao(restanteMensal(meta)) }}</strong> · Meta: {{ formatarDuracao(meta.metaMinutos) }}</p>
+        </div>
+        <div class="acoes" *ngIf="!perfilGeral">
+          <a routerLink="/novo-registro">Iniciar</a>
+          <button type="button" (click)="editarMensal(meta)">Editar</button>
+          <button type="button" class="remover" (click)="excluirMensal(meta)">Remover</button>
+        </div>
+      </div>
+      <div class="barra" [attr.aria-label]="porcentagemMensal(meta).toFixed(1) + '% concluído'">
+        <span [style.width.%]="porcentagemMensal(meta)"></span>
+        <strong>{{ porcentagemMensal(meta) | number:'1.0-1' }}%</strong>
+      </div>
+      <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} registrados no mês</small>
+    </article>
+  </ng-template>
+
+  <ng-template #metaMateriaCard let-meta>
+    <article class="meta-item">
       <div class="meta-cabecalho">
         <div>
           <h2>{{ meta.materiaNome }}</h2>
           <p><strong>Falta: {{ formatarDuracao(restante(meta)) }}</strong> · Meta definida: {{ formatarDuracao(meta.metaPeriodoMinutos) }}</p>
         </div>
-        <div class="acoes">
+        <div class="acoes" *ngIf="!perfilGeral">
           <a routerLink="/novo-registro">Iniciar</a>
           <button type="button" (click)="editar(meta)">Editar</button>
           <button type="button" class="remover" (click)="excluir(meta)">Remover</button>
@@ -120,8 +189,51 @@
       </div>
       <small>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} estudados no período</small>
     </article>
+  </ng-template>
+
+  <ng-container *ngIf="!perfilGeral && tipoMeta === 'DIARIA' && !carregandoDiarias">
+    <section class="metas-categorias" *ngIf="perfilGeral; else diariasSemAgrupamento">
+      <section class="metas-categoria" *ngFor="let grupo of metasDiariasPorCategoria" [style.--category-color]="grupo.categoriaCor">
+        <header class="metas-categoria-cabecalho"><h2>{{ grupo.categoriaNome }}</h2><span>{{ grupo.itens.length }} meta(s)</span></header>
+        <div class="metas-lista"><ng-container *ngFor="let meta of grupo.itens"><ng-container *ngTemplateOutlet="metaDiariaCard; context: { $implicit: meta }"></ng-container></ng-container></div>
+      </section>
+    </section>
+    <ng-template #diariasSemAgrupamento><section class="metas-lista"><ng-container *ngFor="let meta of metasDiarias"><ng-container *ngTemplateOutlet="metaDiariaCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
+    <p *ngIf="!metasDiarias.length" class="vazio">Nenhuma meta diária cadastrada nesta semana.</p>
+  </ng-container>
+
+  <ng-container *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !carregandoSemanal">
+    <section class="metas-categorias" *ngIf="perfilGeral; else semanalSemAgrupamento">
+      <section class="metas-categoria" *ngFor="let grupo of metasSemanaisPorCategoria" [style.--category-color]="grupo.categoriaCor">
+        <header class="metas-categoria-cabecalho"><h2>{{ grupo.categoriaNome }}</h2><span>{{ grupo.itens.length }} meta(s)</span></header>
+        <div class="metas-lista"><ng-container *ngFor="let meta of grupo.itens"><ng-container *ngTemplateOutlet="metaSemanalCard; context: { $implicit: meta }"></ng-container></ng-container></div>
+      </section>
+    </section>
+    <ng-template #semanalSemAgrupamento><section class="metas-lista"><ng-container *ngIf="metaSemanal as meta"><ng-container *ngTemplateOutlet="metaSemanalCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
+    <p *ngIf="!metasSemanais.length" class="vazio">Nenhuma meta de horas cadastrada para esta semana.</p>
+  </ng-container>
+
+  <ng-container *ngIf="!perfilGeral && tipoMeta === 'MENSAL' && !carregandoMensal">
+    <section class="metas-categorias" *ngIf="perfilGeral; else mensaisSemAgrupamento">
+      <section class="metas-categoria" *ngFor="let grupo of metasMensaisPorCategoria" [style.--category-color]="grupo.categoriaCor">
+        <header class="metas-categoria-cabecalho"><h2>{{ grupo.categoriaNome }}</h2><span>{{ grupo.itens.length }} meta(s)</span></header>
+        <div class="metas-lista"><ng-container *ngFor="let meta of grupo.itens"><ng-container *ngTemplateOutlet="metaMensalCard; context: { $implicit: meta }"></ng-container></ng-container></div>
+      </section>
+    </section>
+    <ng-template #mensaisSemAgrupamento><section class="metas-lista"><ng-container *ngFor="let meta of metasMensais"><ng-container *ngTemplateOutlet="metaMensalCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
+    <p *ngIf="!metasMensais.length" class="vazio">Nenhuma meta mensal cadastrada para este mês.</p>
+  </ng-container>
+
+  <ng-container *ngIf="!perfilGeral && tipoMeta === 'POR_MATERIA' && !carregando">
+    <section class="metas-categorias" *ngIf="perfilGeral; else materiasSemAgrupamento">
+      <section class="metas-categoria" *ngFor="let grupo of metasMateriaPorCategoria" [style.--category-color]="grupo.categoriaCor">
+        <header class="metas-categoria-cabecalho"><h2>{{ grupo.categoriaNome }}</h2><span>{{ grupo.itens.length }} meta(s)</span></header>
+        <div class="metas-lista"><ng-container *ngFor="let meta of grupo.itens"><ng-container *ngTemplateOutlet="metaMateriaCard; context: { $implicit: meta }"></ng-container></ng-container></div>
+      </section>
+    </section>
+    <ng-template #materiasSemAgrupamento><section class="metas-lista"><ng-container *ngFor="let meta of resumo"><ng-container *ngTemplateOutlet="metaMateriaCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
     <p *ngIf="!resumo.length" class="vazio">Nenhuma meta cadastrada. Adicione uma meta semanal para começar.</p>
-  </section>
+  </ng-container>
 
   <div *ngIf="modalDiariaAberto" class="modal-fundo" (click)="cancelarEdicaoDiaria()">
     <form class="modal" (ngSubmit)="salvarDiaria()" (click)="$event.stopPropagation()">
@@ -132,6 +244,12 @@
         </div>
         <button type="button" class="fechar" (click)="cancelarEdicaoDiaria()" aria-label="Fechar">×</button>
       </header>
+      <label *ngIf="perfilGeral && !metaDiariaEmEdicao">Categoria
+        <select name="categoriaMetaDiaria" [(ngModel)]="categoriaCriacaoId" required>
+          <option [ngValue]="null">Escolha a categoria</option>
+          <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
+        </select>
+      </label>
       <label>Data
         <input type="date" name="dataMetaDiaria" [(ngModel)]="formularioDiario.data" required />
       </label>
@@ -155,12 +273,44 @@
         <button type="button" class="fechar" (click)="cancelarEdicaoSemanal()" aria-label="Fechar">×</button>
       </header>
       <p class="modal-ajuda">Semana de {{ tituloPeriodoSemanal }}. A meta considera o total de todas as matérias.</p>
+      <label *ngIf="perfilGeral && !metaSemanalEmEdicao">Categoria
+        <select name="categoriaMetaSemanal" [(ngModel)]="categoriaCriacaoId" required>
+          <option [ngValue]="null">Escolha a categoria</option>
+          <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
+        </select>
+      </label>
       <label>Horas de estudo
         <input type="number" name="horasMetaSemanal" min="0.25" step="0.25" [(ngModel)]="horasMetaSemanal" required />
       </label>
       <footer>
         <button type="button" (click)="cancelarEdicaoSemanal()">Cancelar</button>
         <button class="primary" type="submit" [disabled]="salvandoSemanal">{{ salvandoSemanal ? 'Salvando...' : 'Salvar meta' }}</button>
+      </footer>
+    </form>
+  </div>
+
+  <div *ngIf="modalMensalAberto" class="modal-fundo" (click)="cancelarEdicaoMensal()">
+    <form class="modal" (ngSubmit)="salvarMensal()" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <p class="eyebrow">Meta mensal</p>
+          <h2>{{ metaMensalEmEdicao ? 'Editar meta mensal' : 'Nova meta mensal' }}</h2>
+        </div>
+        <button type="button" class="fechar" (click)="cancelarEdicaoMensal()" aria-label="Fechar">×</button>
+      </header>
+      <p class="modal-ajuda">{{ tituloMesReferencia }}<ng-container *ngIf="metaMensalEmEdicao?.categoriaNome || categoriaCriacaoNome || perfil.categoriaAtiva()?.nome"> · {{ metaMensalEmEdicao?.categoriaNome || categoriaCriacaoNome || perfil.categoriaAtiva()?.nome }}</ng-container></p>
+      <label *ngIf="perfilGeral && !metaMensalEmEdicao">Categoria
+        <select name="categoriaMetaMensal" [(ngModel)]="categoriaCriacaoId" required>
+          <option [ngValue]="null">Escolha a categoria</option>
+          <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
+        </select>
+      </label>
+      <label>Horas no mês
+        <input type="number" name="horasMetaMensal" min="0.25" step="0.25" [(ngModel)]="horasMetaMensal" required />
+      </label>
+      <footer>
+        <button type="button" (click)="cancelarEdicaoMensal()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="salvandoMensal">{{ salvandoMensal ? 'Salvando...' : 'Salvar meta' }}</button>
       </footer>
     </form>
   </div>
@@ -174,6 +324,12 @@
         </div>
         <button type="button" class="fechar" (click)="cancelarEdicao()" aria-label="Fechar">×</button>
       </header>
+      <label *ngIf="perfilGeral && !metaEmEdicao">Categoria
+        <select name="categoriaMetaMateria" [(ngModel)]="categoriaCriacaoId" required>
+          <option [ngValue]="null">Escolha a categoria</option>
+          <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
+        </select>
+      </label>
       <label>Matéria
         <select name="materia" [(ngModel)]="formulario.materiaId" required>
           <option [ngValue]="null">Selecione a matéria</option>

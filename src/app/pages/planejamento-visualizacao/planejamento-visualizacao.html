@@ -6,10 +6,10 @@
         {{ planejamento.descricao || 'Acompanhe as matérias, os assuntos e as etapas.' }}
       </p>
       <p *ngIf="!planejamento && !carregando">
-        Escolha um planejamento para visualizar ou editar.
+        {{ perfil.geral ? 'Consulte os planejamentos organizados por categoria.' : 'Escolha um planejamento para visualizar ou editar.' }}
       </p>
     </div>
-    <div class="heading-actions">
+    <div class="heading-actions" *ngIf="!perfil.geral">
       <a class="edit-link" routerLink="/planejamentos/novo" *ngIf="!planejamento"
         >Novo planejamento</a
       >
@@ -36,12 +36,8 @@
   <p class="empty-state" *ngIf="!carregando && !erro && !planejamento && !planejamentos.length">
     Nenhum planejamento cadastrado.
   </p>
-  <section
-    class="planejamentos-lista"
-    *ngIf="!carregando && !erro && !planejamento && planejamentos.length"
-    aria-label="Planejamentos disponíveis"
-  >
-    <article class="planejamento-item" *ngFor="let item of planejamentos">
+  <ng-template #planejamentoCard let-item>
+    <article class="planejamento-item">
       <a class="planejamento-link" [routerLink]="['/planejamento', item.id]">
         <span>
           <strong>{{ item.nome }}</strong>
@@ -49,7 +45,7 @@
         </span>
         <span class="item-arrow" aria-hidden="true">›</span>
       </a>
-      <div class="item-actions">
+      <div class="item-actions" *ngIf="!perfil.geral">
         <a class="item-edit-link" [routerLink]="['/planejamentos', item.id]">Editar</a>
         <button
           class="item-disable-button"
@@ -61,7 +57,41 @@
         </button>
       </div>
     </article>
+  </ng-template>
+  <section
+    class="planejamentos-categorias"
+    *ngIf="!carregando && !erro && !planejamento && planejamentos.length && perfil.geral; else planejamentosSemAgrupamento"
+    aria-label="Planejamentos disponíveis por categoria"
+  >
+    <section
+      class="categoria-grupo"
+      *ngFor="let grupo of planejamentosPorCategoria"
+      [style.--category-color]="grupo.categoriaCor">
+      <header class="categoria-grupo-cabecalho">
+        <div>
+          <span>Categoria</span>
+          <h3>{{ grupo.categoriaNome }}</h3>
+        </div>
+        <strong>{{ grupo.itens.length }} planejamento(s)</strong>
+      </header>
+      <div class="planejamentos-lista">
+        <ng-container *ngFor="let item of grupo.itens">
+          <ng-container *ngTemplateOutlet="planejamentoCard; context: { $implicit: item }"></ng-container>
+        </ng-container>
+      </div>
+    </section>
   </section>
+  <ng-template #planejamentosSemAgrupamento>
+    <section
+      class="planejamentos-lista"
+      *ngIf="!carregando && !erro && !planejamento && planejamentos.length"
+      aria-label="Planejamentos disponíveis"
+    >
+      <ng-container *ngFor="let item of planejamentos">
+        <ng-container *ngTemplateOutlet="planejamentoCard; context: { $implicit: item }"></ng-container>
+      </ng-container>
+    </section>
+  </ng-template>
   <p
     class="empty-state"
     *ngIf="!carregando && !erro && planejamento && !materias.length && !blocosMaterias.length && !discursivas.length"

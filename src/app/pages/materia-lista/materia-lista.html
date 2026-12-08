@@ -13,13 +13,22 @@
         <h3>Categorias</h3>
         <p>Organize disciplinas por grupos de estudo.</p>
       </div>
-      <nz-tag nzColor="blue">{{ listaCategorias.length }} categoria(s)</nz-tag>
+      <nz-tag nzColor="blue">{{ categoriasAtivas.length }} ativa(s) de {{ listaCategorias.length }}</nz-tag>
     </div>
 
     <form class="data-manager-form" nz-form [nzLayout]="'inline'" [formGroup]="categoriaForm" (ngSubmit)="submitCategoria()">
       <nz-form-item class="form-field">
         <nz-form-control nzErrorTip="Por favor, digite o nome da categoria!">
           <input type="text" nz-input formControlName="nome" placeholder="Ex: Tribunais, Fiscal, Tecnologia" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item class="color-form-item">
+        <nz-form-control nzErrorTip="Escolha uma cor válida.">
+          <label class="color-picker-label">
+            <span>Cor</span>
+            <input type="color" formControlName="cor" aria-label="Cor da categoria" />
+          </label>
         </nz-form-control>
       </nz-form-item>
 
@@ -40,10 +49,12 @@
         Todas
       </button>
       <button
-        *ngFor="let categoria of listaCategorias"
+        *ngFor="let categoria of categoriasAtivas"
         nz-button
         [nzType]="categoriaSelecionadaId === categoria.id ? 'primary' : 'default'"
+        [style.border-color]="categoria.cor"
         (click)="selecionarCategoria(categoria.id)">
+        <span class="category-color-dot" [style.background]="categoria.cor"></span>
         {{ categoria.nome }}
       </button>
     </div>
@@ -51,14 +62,34 @@
     <div class="manager-list">
       <article class="manager-item" *ngFor="let categoria of listaCategorias">
         <ng-container *ngIf="categoriaEditandoId !== categoria.id; else editarCategoria">
-          <span>{{ categoria.nome }}</span>
+          <div class="manager-item-title">
+            <span class="category-color-dot" [style.background]="categoria.cor"></span>
+            <span>{{ categoria.nome }}</span>
+            <nz-tag [nzColor]="categoria.ativo ? 'green' : 'default'">
+              {{ categoria.ativo ? 'Ativa' : 'Inativa' }}
+            </nz-tag>
+          </div>
           <div class="manager-actions">
+            <button
+              nz-button
+              nzType="link"
+              nzSize="small"
+              [nzLoading]="alterandoCategoriaId === categoria.id"
+              (click)="alternarCategoria(categoria)">
+              {{ categoria.ativo ? 'Desativar' : 'Ativar' }}
+            </button>
             <button nz-button nzType="link" nzSize="small" (click)="iniciarEdicaoCategoria(categoria)">Editar</button>
             <button nz-button nzDanger nzType="link" nzSize="small" [disabled]="excluindo" (click)="excluirCategoria(categoria)">Apagar</button>
           </div>
         </ng-container>
         <ng-template #editarCategoria>
           <input nz-input [(ngModel)]="nomeCategoriaEdicao" [ngModelOptions]="{standalone: true}" />
+          <input
+            class="category-color-input"
+            type="color"
+            [(ngModel)]="corCategoriaEdicao"
+            [ngModelOptions]="{standalone: true}"
+            aria-label="Cor da categoria" />
           <div class="manager-actions">
             <button nz-button nzType="primary" nzSize="small" (click)="salvarEdicaoCategoria(categoria)">Salvar</button>
             <button nz-button nzType="link" nzSize="small" (click)="cancelarEdicaoGerenciador()">Cancelar</button>
@@ -134,7 +165,7 @@
       <nz-form-item class="form-field">
         <nz-form-control nzErrorTip="Selecione ao menos uma categoria!">
           <nz-select formControlName="categorias" nzMode="multiple" nzPlaceHolder="Selecione as categorias">
-            <nz-option *ngFor="let categoria of listaCategorias" [nzValue]="categoria.id" [nzLabel]="categoria.nome"></nz-option>
+            <nz-option *ngFor="let categoria of categoriasAtivas" [nzValue]="categoria.id" [nzLabel]="categoria.nome"></nz-option>
           </nz-select>
         </nz-form-control>
       </nz-form-item>
@@ -180,12 +211,17 @@
             </ng-template>
 
             <div class="disciplina-tags" *ngIf="editandoId !== data.id; else editarCategorias">
-              <nz-tag *ngFor="let tag of converterCategorias(data.categorias)" nzColor="blue">{{ tag }}</nz-tag>
+              <nz-tag *ngFor="let categoria of data.categorias" [nzColor]="categoria.cor">{{ categoria.nome }}</nz-tag>
               <span *ngIf="!data.categorias?.length" class="empty-value">Sem categorias</span>
             </div>
             <ng-template #editarCategorias>
               <nz-select class="categoria-edit-select" [(ngModel)]="formularioEdicao.categorias" [ngModelOptions]="{standalone: true}" nzMode="multiple" nzPlaceHolder="Selecione as categorias">
-                <nz-option *ngFor="let categoria of listaCategorias" [nzValue]="categoria.id" [nzLabel]="categoria.nome"></nz-option>
+                <nz-option
+                  *ngFor="let categoria of listaCategorias"
+                  [nzValue]="categoria.id"
+                  [nzLabel]="categoria.nome + (categoria.ativo ? '' : ' (inativa)')"
+                  [nzDisabled]="!categoria.ativo">
+                </nz-option>
               </nz-select>
             </ng-template>
           </div>

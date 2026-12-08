@@ -6,6 +6,7 @@ import { Materia } from './materia.service';
 import { Assunto } from './registro.service';
 import { TipoRegistro } from './registro.service';
 import { Material } from './material.service';
+import { Categoria } from './categoria.service';
 
 export interface Planejamento {
   id?: number;
@@ -14,6 +15,7 @@ export interface Planejamento {
   dataFimPrevista?: string | null;
   ativo?: boolean;
   modoAcompanhamento?: PlanejamentoModoAcompanhamento;
+  categoria?: Categoria;
 }
 
 export type PlanejamentoModoAcompanhamento = 'ASSUNTOS' | 'MATERIAIS' | 'HIBRIDO';

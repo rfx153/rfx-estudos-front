@@ -5,6 +5,8 @@ import { environment } from '../../environments/environment.development';
 
 export interface MetaSemanal {
   id: number;
+  categoriaId: number;
+  categoriaNome: string;
   inicioSemana: string;
   metaMinutos: number;
 }
@@ -14,6 +16,7 @@ export interface MetaSemanalResumo extends MetaSemanal {
 }
 
 export interface MetaSemanalPayload {
+  categoriaId?: number;
   inicioSemana: string;
   metaMinutos: number;
 }

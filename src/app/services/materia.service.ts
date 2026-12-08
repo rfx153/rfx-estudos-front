@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import { shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment.development';
 import { Categoria } from './categoria.service';
+import { PerfilService } from './perfil.service';
 
 // Interface para tipar os dados que vêm do Java
 export interface Materia {
@@ -22,7 +23,10 @@ export class MateriaService {
   private apiUrl = `${environment.apiUrl}/materias`;
   private materiasCache$?: Observable<Materia[]>;
 
-  constructor(private http: HttpClient) { }
+  constructor(
+    private http: HttpClient,
+    private perfil: PerfilService,
+  ) { }
 
   // Busca todas as matérias do banco
   listarTodas(recarregar = false): Observable<Materia[]> {
@@ -45,6 +49,9 @@ export class MateriaService {
 
   // Envia uma nova matéria para salvar no banco
   criar(materia: Materia): Observable<Materia> {
+    if (!materia.categorias?.length && this.perfil.geral) {
+      return throwError(() => new Error('Selecione uma categoria antes de criar a matéria.'));
+    }
     return this.http.post<Materia>(this.apiUrl, materia).pipe(tap(() => this.limparCache()));
   }
 

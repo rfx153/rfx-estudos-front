@@ -28,6 +28,7 @@ import {
 } from '../../services/material.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
+import { PerfilService } from '../../services/perfil.service';
 
 // Módulos do NG-ZORRO necessários para o formulário denso de registros
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -94,6 +95,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private modal = inject(NzModalService);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
+  protected readonly perfil = inject(PerfilService);
   readonly classeDesempenho = classeDesempenho;
 
   listaMaterias: Materia[] = [];
@@ -200,6 +202,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const minutos = Math.floor((this.cronometroSegundos % 3600) / 60);
     const segundos = this.cronometroSegundos % 60;
     return [horas, minutos, segundos].map(valor => String(valor).padStart(2, '0')).join(':');
+  }
+
+  get materiaObrigatoria(): boolean {
+    return this.perfil.geral || this.perfil.categoriaAtiva()?.nome === 'CONCURSO';
   }
 
   get alarmeDuracaoValida(): boolean {
@@ -312,9 +318,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   inicializarFormulario(): void {
+    const validadoresConteudo = this.materiaObrigatoria ? [Validators.required] : [];
     this.validateForm = this.fb.group({
-      materia: [null, [Validators.required]],
-      assunto: [null, [Validators.required]],
+      materia: [null, validadoresConteudo],
+      assunto: [null, validadoresConteudo],
       planejamento: [null],
       planejamentoMateria: [null],
       planejamentoGrupoAssuntoItem: [null],
@@ -576,6 +583,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   submitForm(): void {
+    if (this.perfilGeralSemEdicao()) {
+      this.message.warning('Selecione uma categoria no cabeçalho antes de criar um registro.');
+      return;
+    }
     if (this.validateForm.valid) {
       this.salvando = true;
       const formValue = this.validateForm.getRawValue();
@@ -748,6 +759,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       });
       this.message.warning('Preencha os campos obrigatórios antes de salvar.');
     }
+  }
+
+  private perfilGeralSemEdicao(): boolean {
+    return this.perfil.pronto() && this.perfil.geral && !this.modoEdicao;
   }
 
   confirmarDestinoRegistro(): void {
@@ -1036,8 +1051,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         }
       }
     } else {
-      materia?.setValidators(Validators.required);
-      assunto?.setValidators(Validators.required);
+      const exigeConteudo = this.materiaObrigatoria || possuiPlanejamento;
+      materia?.setValidators(exigeConteudo ? Validators.required : null);
+      assunto?.setValidators(exigeConteudo ? Validators.required : null);
       questaoDiscursiva?.clearValidators();
       tipoDiscursiva?.clearValidators();
       temaDiscursiva?.clearValidators();

@@ -5,6 +5,8 @@ import { environment } from '../../environments/environment.development';
 
 export interface MetaDiaria {
   id: number;
+  categoriaId: number;
+  categoriaNome: string;
   data: string;
   metaMinutos: number;
 }
@@ -14,6 +16,7 @@ export interface MetaDiariaResumo extends MetaDiaria {
 }
 
 export interface MetaDiariaPayload {
+  categoriaId?: number;
   data: string;
   metaMinutos: number;
 }

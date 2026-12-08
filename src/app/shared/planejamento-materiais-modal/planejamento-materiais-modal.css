@@ -1,5 +1,5 @@
 .context { color: var(--text-secondary, #667085); }
-.mode-note { padding: 10px 12px; border-radius: 8px; background: #f0f5ff; color: #1d4ed8; }
+.mode-note { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent, #1677ff) 8%, var(--surface, #fff)); color: var(--accent, #1d4ed8); }
 .mode-label { color: var(--text-secondary, #667085); font-size: 12px; font-weight: 600; }
 h4 { display: flex; align-items: center; gap: 8px; margin: 18px 0 10px; }
 h4 span { min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #eef2ff; text-align: center; font-size: 12px; }
@@ -11,7 +11,7 @@ h4 span { min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #
 .linked-item small, .empty, .loading { color: var(--text-secondary, #667085); }
 .material-stages { display: grid; gap: 8px; padding: 12px; border-radius: 8px; background: var(--surface-soft, #f8fafc); }
 .material-progress-bar { height: 6px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
-.material-progress-bar span { display: block; height: 100%; background: #1677ff; }
+.material-progress-bar span { display: block; height: 100%; background: var(--accent, #1677ff); }
 .material-stage { min-height: 34px; padding: 4px 8px; border-radius: 6px; background: var(--surface, #fff); }
 .material-stage .done { color: #15803d; text-decoration: line-through; }
 .new-stage-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }

@@ -4,6 +4,8 @@
     [form]="form"
     [carregando]="carregando"
     [salvando]="salvando"
+    [categorias]="perfil.categorias()"
+    [exibirCategoria]="!id && perfil.geral"
     (salvarSolicitado)="salvar()"
     (voltarSolicitado)="voltar()"
   />

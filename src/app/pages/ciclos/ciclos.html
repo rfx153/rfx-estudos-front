@@ -26,7 +26,9 @@
         <span class="cycle-option-mark" aria-hidden="true"></span>
         <span class="cycle-option-copy">
           <strong>{{ ciclo.nome }}</strong>
-          <small>{{ ciclo.ativo ? 'Ativo' : 'Pausado' }}</small>
+          <small>
+            {{ ciclo.ativo ? 'Ativo' : 'Pausado' }}<ng-container *ngIf="perfil.geral && ciclo.categoria"> · {{ ciclo.categoria.nome }}</ng-container>
+          </small>
         </span>
         <span class="cycle-option-arrow" aria-hidden="true">›</span>
       </button>
@@ -55,6 +57,19 @@
             <input formControlName="nome" maxlength="150" placeholder="Ex.: PT / Matemática" />
             <small class="field-error" *ngIf="cicloForm.controls.nome.touched && cicloForm.controls.nome.invalid">
               Informe um nome para o ciclo.
+            </small>
+          </label>
+
+          <label class="field field-category" *ngIf="modoNovo && perfil.geral">
+            <span>Categoria</span>
+            <select formControlName="categoriaId">
+              <option [ngValue]="null">Escolha a categoria</option>
+              <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">
+                {{ categoria.nome }}
+              </option>
+            </select>
+            <small class="field-error" *ngIf="cicloForm.controls.categoriaId.touched && cicloForm.controls.categoriaId.invalid">
+              Escolha em qual categoria o ciclo será salvo.
             </small>
           </label>
 
