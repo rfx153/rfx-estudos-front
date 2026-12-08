@@ -13,8 +13,8 @@
       <article class="registro-detail" *ngFor="let registro of registros">
         <header>
           <div>
-            <strong>{{ registro.discursiva?.tema || registro.materia?.nome || 'Registro de estudo' }}</strong>
-            <span>{{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.assunto?.nome || 'Assunto não informado') }}</span>
+            <strong>{{ registro.discursiva?.tema || registro.planejamentoTarefa?.titulo || registro.materia?.nome || 'Registro de estudo' }}</strong>
+            <span>{{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.planejamentoProjetoEtapa?.nome || registro.assunto?.nome || 'Assunto não informado') }}</span>
           </div>
           <div class="detail-actions">
             <nz-tag nzColor="blue">{{ registro.dataEstudo | date: 'dd/MM/yyyy' }}</nz-tag>

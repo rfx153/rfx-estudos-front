@@ -1,0 +1,34 @@
+<section class="project-roadmap">
+  <header class="roadmap-header">
+    <div class="roadmap-title"><span>◎</span><div><small>PLANEJAMENTO ORIENTADO A PROJETO</small><h3>{{ projetoNome }}</h3><p>Organize a entrega em etapas e tarefas objetivas.</p></div></div>
+    <div class="roadmap-progress"><strong>{{ progressoGeral }}%</strong><span><i [style.width.%]="progressoGeral"></i></span><small>progresso das tarefas</small></div>
+  </header>
+
+  <form class="stage-creator" (ngSubmit)="salvarEtapa()">
+    <div><strong>{{ etapaEditandoId ? 'Editar etapa' : 'Nova etapa' }}</strong><small>Uma fase importante para concluir o projeto.</small></div>
+    <input name="etapaNomeProjeto" [(ngModel)]="etapaForm.nome" maxlength="180" placeholder="Nome da etapa">
+    <input name="etapaDescricaoProjeto" [(ngModel)]="etapaForm.descricao" placeholder="Descrição opcional">
+    <input type="date" name="etapaDataProjeto" [(ngModel)]="etapaForm.dataFim">
+    <select name="etapaStatusProjeto" [(ngModel)]="etapaForm.status"><option value="NAO_INICIADA">Não iniciada</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option></select>
+    <button class="roadmap-primary" [disabled]="salvandoEtapa">{{ salvandoEtapa ? 'Salvando...' : (etapaEditandoId ? 'Atualizar' : 'Adicionar') }}</button>
+    <button type="button" *ngIf="etapaEditandoId" (click)="cancelarEdicaoEtapa()">Cancelar</button>
+  </form>
+
+  <p class="roadmap-loading" *ngIf="carregando">Carregando etapas...</p>
+  <div class="roadmap-empty" *ngIf="!carregando && !etapas.length"><span>◇</span><strong>Nenhuma etapa cadastrada</strong><p>Crie a primeira etapa e depois adicione as tarefas necessárias.</p></div>
+
+  <div class="stage-board" *ngIf="!carregando && etapas.length">
+    <article class="roadmap-stage" *ngFor="let etapa of etapas; let indice = index" [class.completed]="etapa.status === 'CONCLUIDA'">
+      <header><span class="stage-number">{{ numeroEtapa(indice) }}</span><div><strong>{{ etapa.nome }}</strong><p>{{ etapa.descricao || (etapa.tarefas.length + ' tarefa(s) nesta etapa') }}</p></div><span class="stage-percent">{{ progressoEtapa(etapa) }}%</span><div class="stage-actions"><button type="button" (click)="editarEtapa(etapa)">Editar</button><button type="button" class="danger" (click)="excluirEtapa(etapa)">Excluir</button></div></header>
+      <div class="stage-progress"><i [style.width.%]="progressoEtapa(etapa)"></i></div>
+      <div class="task-list">
+        <div class="task-row" *ngFor="let tarefa of etapa.tarefas" [class.done]="tarefa.concluida">
+          <button type="button" class="task-check" (click)="alternarTarefa(etapa, tarefa)">{{ tarefa.concluida ? '✓' : '' }}</button>
+          <div><strong>{{ tarefa.titulo }}</strong><small *ngIf="tarefa.dataFim">Até {{ tarefa.dataFim | date:'dd/MM/yyyy' }}</small></div>
+          <button type="button" class="task-delete" (click)="excluirTarefa(etapa, tarefa)">×</button>
+        </div>
+      </div>
+      <form class="task-creator" (ngSubmit)="adicionarTarefa(etapa)"><input [name]="'novaTarefa' + etapa.id" [(ngModel)]="tarefasNovas[etapa.id]" maxlength="180" placeholder="Adicionar uma tarefa nesta etapa..."><button [disabled]="salvandoTarefaId === etapa.id">+</button></form>
+    </article>
+  </div>
+</section>

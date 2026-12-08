@@ -85,9 +85,9 @@
       <div class="history-main">
         <div class="history-title-row">
           <div>
-            <h3>{{ registro.discursiva?.tema || registro.materia?.nome || 'Matéria não informada' }}</h3>
+            <h3>{{ registro.discursiva?.tema || registro.planejamentoTarefa?.titulo || registro.materia?.nome || 'Registro sem matéria' }}</h3>
             <p>
-              {{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.assunto?.nome || 'Assunto não informado') }}
+              {{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.planejamentoProjetoEtapa?.nome || registro.assunto?.nome || 'Assunto não informado') }}
               <ng-container *ngIf="registro.discursiva && registro.materia"> · {{ registro.materia.nome }}</ng-container>
             </p>
           </div>
@@ -103,6 +103,7 @@
           <nz-tag nzColor="purple">{{ registro.tipoRegistro?.nome || 'Registro' }}</nz-tag>
           <span class="meta-pill">Material: {{ registro.material?.nome || 'Não informado' }}</span>
           <span class="meta-pill">Planejamento: {{ registro.planejamento?.nome || 'Não informado' }}</span>
+          <span class="meta-pill" *ngIf="registro.projeto">Projeto: {{ registro.projeto.nome }}</span>
         </div>
 
         <div class="history-stats">

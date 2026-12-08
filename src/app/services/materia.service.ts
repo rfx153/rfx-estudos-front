@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment.development';
@@ -44,6 +44,12 @@ export class MateriaService {
   listarTodasIncluindoInativas(): Observable<Materia[]> {
     return this.http.get<Materia[]>(this.apiUrl, {
       params: { incluirInativas: true }
+    });
+  }
+
+  listarPorCategoria(categoriaId: number): Observable<Materia[]> {
+    return this.http.get<Materia[]>(this.apiUrl, {
+      params: new HttpParams().set('categoriaId', categoriaId),
     });
   }
 

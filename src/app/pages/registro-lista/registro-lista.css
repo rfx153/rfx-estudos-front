@@ -148,7 +148,8 @@ nz-form-label {
   background: var(--border, #e5e7eb);
 }
 
-.discursive-register-fields {
+.discursive-register-fields,
+.project-task-register-fields {
   margin: 4px 0 18px;
   padding: 16px 18px 0;
   border: 1px solid color-mix(in srgb, var(--accent, #1677ff) 20%, transparent);
@@ -175,8 +176,33 @@ nz-form-label {
 }
 
 .discursive-mode-heading small,
-.discursive-register-fields nz-form-control > small {
+.discursive-register-fields nz-form-control > small,
+.project-task-register-fields nz-form-control > small {
   color: var(--text-muted, #64748b);
+}
+
+.linked-project-summary {
+  display: grid;
+  gap: 2px;
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent, #1677ff) 24%, var(--border, #e5e7eb));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent, #1677ff) 7%, var(--surface, #fff));
+}
+
+.linked-project-summary span {
+  color: var(--text, #0f172a);
+  font-weight: 750;
+}
+
+.linked-project-summary small {
+  color: var(--text-muted, #64748b);
+}
+
+.linked-project-summary.empty {
+  border-style: dashed;
+  background: var(--surface-soft, #f8fafc);
 }
 
 .create-discursive-button {

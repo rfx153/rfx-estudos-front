@@ -1,0 +1,114 @@
+<section class="project-detail">
+  <a class="back-link" routerLink="/projetos">← Voltar aos projetos</a>
+  @if (carregando) { <div class="loading-card">Carregando projeto...</div> } @else {
+    <header class="detail-header"><div><span class="eyebrow">{{ projeto ? 'Gerenciar projeto' : 'Novo projeto' }}</span><h1>{{ projeto?.nome || 'Criar projeto' }}</h1><p>{{ projeto ? 'Atualize o plano e acompanhe cada avanço.' : 'Defina a entrega e depois divida o trabalho em etapas.' }}</p></div>@if (projeto){<div class="header-actions"><a class="primary" routerLink="/novo-registro" [queryParams]="{projetoId: projeto.id}">+ Registrar estudo</a><span class="category-pill" [style.--category-color]="projeto.categoria.cor">{{ projeto.categoria.nome }}</span></div>}</header>
+
+    <form
+      class="project-form panel"
+      [style.--project-accent]="categoriaSelecionada?.cor || 'var(--accent)'"
+      (ngSubmit)="salvar()">
+      <div class="form-hero">
+        <div class="form-hero-icon" aria-hidden="true">◇</div>
+        <div>
+          <span class="eyebrow">Configuração do projeto</span>
+          <h2>{{ projeto ? 'Mantenha o projeto organizado' : 'Comece pelo essencial' }}</h2>
+          <p>Defina o resultado esperado e conecte somente o que ajuda nesta entrega.</p>
+        </div>
+        <span class="form-state"><i></i>{{ projeto ? 'Projeto ativo' : 'Novo projeto' }}</span>
+      </div>
+
+      <div class="project-form-layout">
+        <section class="form-section main-information">
+          <div class="form-section-title"><span>01</span><div><h3>Dados principais</h3><p>O que será entregue e em qual período?</p></div></div>
+          <div class="main-fields">
+            <label class="project-name"><span>Nome do projeto *</span><input name="nome" [(ngModel)]="form.nome" maxlength="180" placeholder="Ex.: Portfólio de desenvolvimento"></label>
+            <label class="project-objective"><span>Objetivo ou descrição</span><textarea name="objetivo" [(ngModel)]="form.objetivo" rows="4" placeholder="Descreva o resultado que você quer alcançar..."></textarea></label>
+            <div class="date-fields">
+              <label><span>Data de início</span><input type="date" name="inicio" [(ngModel)]="form.dataInicio"></label>
+              <span class="date-arrow" aria-hidden="true">→</span>
+              <label><span>Data final</span><input type="date" name="fim" [(ngModel)]="form.dataFim"></label>
+            </div>
+          </div>
+        </section>
+
+        <aside class="form-section organization-section">
+          <div class="form-section-title"><span>02</span><div><h3>Organização</h3><p>Classificação e andamento.</p></div></div>
+          <div class="organization-fields">
+            <label><span>Categoria *</span><select name="categoria" [(ngModel)]="form.categoriaId" (ngModelChange)="categoriaAlterada()" [disabled]="!perfil.geral && !!projeto"><option [ngValue]="null">Selecione uma categoria</option>@for(c of categorias;track c.id){<option [ngValue]="c.id">{{c.nome}}</option>}</select></label>
+            <label><span>Status</span><select name="status" [(ngModel)]="form.status"><option value="NAO_INICIADO">Não iniciado</option><option value="EM_ANDAMENTO">Em andamento</option><option value="PAUSADO">Pausado</option><option value="CONCLUIDO">Concluído</option><option value="CANCELADO">Cancelado</option></select></label>
+            <label><span>Prioridade</span><select name="prioridade" [(ngModel)]="form.prioridade"><option value="BAIXA">Baixa prioridade</option><option value="MEDIA">Média prioridade</option><option value="ALTA">Alta prioridade</option></select></label>
+          </div>
+          <div class="organization-tip"><span>✦</span><p>A categoria define as matérias e os planejamentos que podem ser relacionados.</p></div>
+        </aside>
+      </div>
+
+      <section class="form-section connections-section">
+        <div class="form-section-title"><span>03</span><div><h3>Conexões do projeto</h3><p>Selecione os itens relacionados. Você pode marcar mais de um.</p></div></div>
+        <div class="connection-grid">
+          <article class="connection-card">
+            <button type="button" class="connection-card-header" [attr.aria-expanded]="conexoesAbertas.materias" (click)="alternarConexao('materias')"><span class="connection-icon">▤</span><div><h4>Matérias</h4><p>Conteúdos envolvidos</p></div><strong>{{ form.materiaIds.length }}</strong><i class="connection-toggle">{{ conexoesAbertas.materias ? '−' : '+' }}</i></button>
+            @if (conexoesAbertas.materias) {
+              <div class="choice-list">
+                @if (carregandoConexoes.materias) { <p class="choice-empty">Carregando matérias...</p> }
+                @else { @for(m of materiasFiltradas;track m.id){
+                  <button type="button" class="choice-item" [class.selected]="vinculado('materiaIds', m.id!)" [attr.aria-pressed]="vinculado('materiaIds', m.id!)" (click)="alternarVinculo('materiaIds', m.id!)"><i>{{ vinculado('materiaIds', m.id!) ? '✓' : '' }}</i><span>{{m.nome}}</span></button>
+                } @empty { <p class="choice-empty">Nenhuma matéria disponível nesta categoria.</p> } }
+              </div>
+            } @else { <p class="connection-collapsed">{{ form.materiaIds.length ? form.materiaIds.length + ' selecionada(s)' : 'Clique para carregar e selecionar' }}</p> }
+          </article>
+
+          <article class="connection-card">
+            <button type="button" class="connection-card-header" [attr.aria-expanded]="conexoesAbertas.planejamentos" (click)="alternarConexao('planejamentos')"><span class="connection-icon">▣</span><div><h4>Planejamentos</h4><p>Planos de estudo conectados</p></div><strong>{{ form.planejamentoIds.length }}</strong><i class="connection-toggle">{{ conexoesAbertas.planejamentos ? '−' : '+' }}</i></button>
+            @if (conexoesAbertas.planejamentos) {
+              <div class="choice-list">
+                @if (carregandoConexoes.planejamentos) { <p class="choice-empty">Carregando planejamentos...</p> }
+                @else { @for(item of planejamentosFiltrados;track item.id){
+                  <button type="button" class="choice-item" [class.selected]="vinculado('planejamentoIds', item.id!)" [attr.aria-pressed]="vinculado('planejamentoIds', item.id!)" (click)="alternarVinculo('planejamentoIds', item.id!)"><i>{{ vinculado('planejamentoIds', item.id!) ? '✓' : '' }}</i><span>{{item.nome}}</span></button>
+                } @empty { <p class="choice-empty">Nenhum planejamento disponível nesta categoria.</p> } }
+              </div>
+            } @else { <p class="connection-collapsed">{{ form.planejamentoIds.length ? form.planejamentoIds.length + ' selecionado(s)' : 'Clique para carregar e selecionar' }}</p> }
+          </article>
+
+          <article class="connection-card">
+            <button type="button" class="connection-card-header" [attr.aria-expanded]="conexoesAbertas.materiais" (click)="alternarConexao('materiais')"><span class="connection-icon">↗</span><div><h4>Materiais</h4><p>Referências da biblioteca</p></div><strong>{{ form.materialIds.length }}</strong><i class="connection-toggle">{{ conexoesAbertas.materiais ? '−' : '+' }}</i></button>
+            @if (conexoesAbertas.materiais) {
+              <div class="choice-list">
+                @if (carregandoConexoes.materiais) { <p class="choice-empty">Carregando materiais...</p> }
+                @else { @for(m of materiais;track m.id){
+                  <button type="button" class="choice-item" [class.selected]="vinculado('materialIds', m.id!)" [attr.aria-pressed]="vinculado('materialIds', m.id!)" (click)="alternarVinculo('materialIds', m.id!)"><i>{{ vinculado('materialIds', m.id!) ? '✓' : '' }}</i><span>{{m.nome}}</span></button>
+                } @empty { <p class="choice-empty">Nenhum material cadastrado na biblioteca.</p> } }
+              </div>
+            } @else { <p class="connection-collapsed">{{ form.materialIds.length ? form.materialIds.length + ' selecionado(s)' : 'Clique para carregar e selecionar' }}</p> }
+          </article>
+        </div>
+      </section>
+
+      <div class="form-footer"><div><strong>{{ form.nome || 'Projeto sem nome' }}</strong><span>{{ form.materiaIds.length + form.planejamentoIds.length + form.materialIds.length }} vínculo(s) selecionado(s)</span></div><button class="primary save-project" type="submit" [disabled]="salvando"><span>{{ salvando ? 'Salvando...' : (projeto ? 'Salvar alterações' : 'Criar projeto') }}</span><i aria-hidden="true">→</i></button></div>
+    </form>
+
+    @if (projeto) {
+      <section class="summary-grid"><article><span>Progresso</span><strong>{{projeto.progresso}}%</strong><div class="progress"><i [style.width.%]="projeto.progresso"></i></div></article><article><span>Tempo registrado</span><strong>{{formatarMinutos(projeto.totalMinutos)}}</strong><small>{{formatarMinutos(projeto.minutosRegistros)}} via estudos · {{formatarMinutos(projeto.totalMinutos-projeto.minutosRegistros)}} manual</small></article><article><span>Etapas</span><strong>{{projeto.etapas.length}}</strong><small>{{historico.length}} conclusão(ões)</small></article><article><span>Data final</span><strong>{{projeto.dataFim ? (projeto.dataFim|date:'dd/MM/yyyy') : 'Sem data'}}</strong><small>Prazo do projeto</small></article></section>
+
+      <div class="detail-columns related-columns">
+        <section class="panel"><div class="section-heading"><div><h2>Planejamentos relacionados</h2><p>Planos de estudo conectados a este projeto.</p></div></div><div class="related-plans">@for(item of projeto.planejamentos;track item.id){<a [routerLink]="['/planejamento',item.id]"><span>▤</span><div><strong>{{item.nome}}</strong><small>{{item.dataFimPrevista ? ('Até '+(item.dataFimPrevista|date:'dd/MM/yyyy')) : 'Sem data prevista'}}</small></div><i>→</i></a>}@empty{<p class="empty-small">Nenhum planejamento relacionado.</p>}</div></section>
+        <section class="panel"><div class="section-heading"><div><h2>Registros vinculados</h2><p>O tempo destes estudos entra automaticamente no projeto.</p></div></div><div class="linked-records">@for(item of projeto.registros.slice(0,8);track item.id){<article><div><strong>{{item.materia?.nome || item.tipoRegistro?.nome || 'Estudo'}}</strong><small>{{item.dataEstudo|date:'dd/MM/yyyy'}} · {{tempoRegistro(item.tempoEstudado)}}@if(item.projetoEtapa){ · {{item.projetoEtapa.nome}}}</small></div><a routerLink="/novo-registro" [state]="{registroParaEditar:item}">Editar</a></article>}@empty{<p class="empty-small">Nenhum registro vinculado.</p>}</div></section>
+      </div>
+
+      <section class="panel stages-panel">
+        <div class="section-heading"><div><h2>Etapas do projeto</h2><p>Cadastre quantas precisar e arraste para reordenar.</p></div></div>
+        <form class="inline-form stage-form" (ngSubmit)="salvarEtapa()"><input name="etapaNome" [(ngModel)]="etapa.nome" placeholder="Nome da etapa"><input name="etapaDescricao" [(ngModel)]="etapa.descricao" placeholder="Descrição opcional"><input type="date" name="etapaFim" [(ngModel)]="etapa.dataFim"><input type="number" min="0.25" step="0.25" name="estimativa" [(ngModel)]="etapa.estimativaHoras" placeholder="Horas"><select name="etapaStatus" [(ngModel)]="etapa.status"><option value="NAO_INICIADA">Não iniciada</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option></select><button class="primary" type="submit">{{etapa.id?'Atualizar':'Adicionar'}}</button>@if(etapa.id){<button type="button" (click)="etapa = novaEtapa()">Cancelar</button>}</form>
+        <div class="stage-list">@for(item of projeto.etapas;track item.id;let i=$index){<article class="stage-item" draggable="true" (dragstart)="iniciarArraste(i)" (dragover)="$event.preventDefault()" (drop)="soltarEtapa(i)" [class.done]="item.status==='CONCLUIDA'"><span class="drag" title="Arrastar">⋮⋮</span><button class="stage-check" type="button" (click)="alternarConclusao(item)">{{item.status==='CONCLUIDA'?'✓':''}}</button><div><strong>{{item.nome}}</strong><p>{{item.descricao||statusEtapa(item.status)}}</p><small>@if(item.dataFim){Prazo {{item.dataFim|date:'dd/MM/yyyy'}} · }@if(item.estimativaMinutos){Estimativa {{formatarMinutos(item.estimativaMinutos)}}}</small></div><span class="stage-status">{{statusEtapa(item.status)}}</span><div class="row-actions"><button type="button" (click)="editarEtapa(item)">Editar</button><button class="danger" type="button" (click)="excluirEtapa(item)">Excluir</button></div></article>}@empty{<p class="empty-small">Nenhuma etapa cadastrada.</p>}</div>
+      </section>
+
+      <div class="detail-columns">
+        <section class="panel"><div class="section-heading"><div><h2>Horas investidas</h2><p>Registre o tempo dedicado ao projeto.</p></div></div><form class="resource-form" (ngSubmit)="adicionarHora()"><input type="date" name="horaData" [(ngModel)]="hora.data"><input type="number" name="horaQtd" [(ngModel)]="hora.horas" min="0.25" step="0.25" placeholder="Horas"><input name="horaDescricao" [(ngModel)]="hora.descricao" placeholder="Atividade realizada"><button class="primary">Registrar</button></form><div class="resource-list">@for(item of projeto.horas;track item.id){<article><div><strong>{{formatarMinutos(item.minutos)}}</strong><p>{{item.descricao||'Tempo de projeto'}}</p></div><span>{{item.data|date:'dd/MM/yyyy'}}</span><button (click)="excluirHora(item.id)">×</button></article>}@empty{<p class="empty-small">Nenhuma hora registrada.</p>}</div></section>
+        <section class="panel"><div class="section-heading"><div><h2>Links úteis</h2><p>Referências externas do projeto.</p></div></div><form class="resource-form links-form" (ngSubmit)="adicionarLink()"><input name="linkTitulo" [(ngModel)]="link.titulo" placeholder="Título"><input name="linkUrl" [(ngModel)]="link.url" placeholder="https://..."><button class="primary">Adicionar</button></form><div class="resource-list">@for(item of projeto.links;track item.id){<article><a [href]="item.url" target="_blank" rel="noopener"><strong>{{item.titulo}}</strong><p>{{item.url}}</p></a><button (click)="excluirLink(item.id)">×</button></article>}@empty{<p class="empty-small">Nenhum link adicionado.</p>}</div></section>
+      </div>
+
+      <div class="detail-columns">
+        <section class="panel"><div class="section-heading"><div><h2>Observações</h2><p>Anotações e decisões importantes.</p></div></div><form class="note-form" (ngSubmit)="adicionarObservacao()"><textarea name="observacao" [(ngModel)]="observacao" rows="3" placeholder="Escreva uma observação..."></textarea><button class="primary">Adicionar observação</button></form><div class="notes-list">@for(item of projeto.observacoes;track item.id){<article><p>{{item.texto}}</p><footer><span>{{item.criadoEm|date:'dd/MM/yyyy HH:mm'}}</span><button (click)="excluirObservacao(item.id)">Excluir</button></footer></article>}@empty{<p class="empty-small">Nenhuma observação.</p>}</div></section>
+        <section class="panel"><div class="section-heading"><div><h2>Histórico de conclusão</h2><p>Preservado mesmo quando uma etapa é reaberta.</p></div></div><div class="history-list">@for(item of historico;track item.id){<article><span>✓</span><div><strong>{{item.etapaNome}}</strong><small>Concluída em {{item.concluidaEm|date:'dd/MM/yyyy HH:mm'}}</small></div></article>}@empty{<p class="empty-small">Conclua uma etapa para iniciar o histórico.</p>}</div></section>
+      </div>
+    }
+  }
+</section>

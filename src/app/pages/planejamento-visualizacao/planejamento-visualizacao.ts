@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { forkJoin, of } from 'rxjs';
+import { EMPTY, forkJoin, of } from 'rxjs';
 import { catchError, finalize, map, switchMap, timeout } from 'rxjs/operators';
 import { Registro, RegistroService, TipoRegistro } from '../../services/registro.service';
 import {
@@ -31,6 +31,8 @@ import {
 } from './planejamento-visualizacao.models';
 import { PlanejamentoVisualizacaoConteudoComponent } from './planejamento-visualizacao-conteudo';
 import { PerfilService } from '../../services/perfil.service';
+import { Projeto, ProjetoService } from '../../services/projeto.service';
+import { PlanejamentoProjetoEtapasComponent } from '../planejamento-detalhe/planejamento-projeto-etapas';
 
 interface PlanejamentosPorCategoria {
   categoriaId: number;
@@ -42,13 +44,14 @@ interface PlanejamentosPorCategoria {
 @Component({
   selector: 'app-planejamento-visualizacao',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PlanejamentoVisualizacaoConteudoComponent],
+  imports: [CommonModule, FormsModule, RouterLink, PlanejamentoVisualizacaoConteudoComponent, PlanejamentoProjetoEtapasComponent],
   templateUrl: './planejamento-visualizacao.html',
   styleUrl: './planejamento-visualizacao.css',
 })
 export class PlanejamentoVisualizacaoComponent implements OnInit {
   private readonly service = inject(PlanejamentoService);
   private readonly registroService = inject(RegistroService);
+  private readonly projetoService = inject(ProjetoService);
   private readonly message = inject(NzMessageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -75,6 +78,7 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   excluindoPlanejamentoId: number | null = null;
   erro = false;
   tiposRegistro: TipoRegistro[] = [];
+  projetosRelacionados: Projeto[] = [];
 
   get planejamentosPorCategoria(): PlanejamentosPorCategoria[] {
     const grupos = new Map<number, PlanejamentosPorCategoria>();
@@ -120,11 +124,13 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
   }
 
   get acompanhaAssuntos(): boolean {
-    return (this.planejamento?.modoAcompanhamento || 'ASSUNTOS') !== 'MATERIAIS';
+    const modo = this.planejamento?.modoAcompanhamento || 'ASSUNTOS';
+    return modo === 'ASSUNTOS' || modo === 'HIBRIDO';
   }
 
   get acompanhaMateriais(): boolean {
-    return (this.planejamento?.modoAcompanhamento || 'ASSUNTOS') !== 'ASSUNTOS';
+    const modo = this.planejamento?.modoAcompanhamento || 'ASSUNTOS';
+    return modo === 'MATERIAIS' || modo === 'HIBRIDO';
   }
 
   get rotuloModoAcompanhamento(): string {
@@ -132,6 +138,7 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
       ASSUNTOS: 'Acompanhamento por assuntos',
       MATERIAIS: 'Acompanhamento por materiais',
       HIBRIDO: 'Acompanhamento híbrido',
+      PROJETO: 'Acompanhamento orientado a projeto',
     }[this.planejamento?.modoAcompanhamento || 'ASSUNTOS'];
   }
 
@@ -342,6 +349,10 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
         timeout(this.tempoLimiteConsulta),
         switchMap((planejamento) => {
           this.planejamento = planejamento;
+          if (planejamento.modoAcompanhamento === 'PROJETO') {
+            return EMPTY;
+          }
+          this.carregarProjetosRelacionados(id);
           return forkJoin({
             gruposMaterias: this.service.listarGruposMaterias(id).pipe(timeout(this.tempoLimiteConsulta)),
             materias: this.service.listarMaterias(id).pipe(timeout(this.tempoLimiteConsulta)),
@@ -396,6 +407,17 @@ export class PlanejamentoVisualizacaoComponent implements OnInit {
 
   recarregarPlanejamento(): void {
     if (this.planejamento?.id) this.carregarPlanejamento(this.planejamento.id);
+  }
+
+  private carregarProjetosRelacionados(planejamentoId: number): void {
+    this.projetoService.listar().subscribe({
+      next: projetos => {
+        this.projetosRelacionados = projetos.filter(projeto =>
+          projeto.planejamentos.some(item => item.id === planejamentoId));
+        this.cdr.detectChanges();
+      },
+      error: erro => console.error('Erro ao carregar projetos relacionados:', erro),
+    });
   }
 
   private todasAsMaterias(): MateriaVisualizacao[] {

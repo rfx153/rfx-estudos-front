@@ -37,6 +37,8 @@ import { PlanejamentoDadosFormComponent } from './planejamento-dados-form';
 import { PlanejamentoDetalheOrdenacao } from './planejamento-detalhe-ordenacao';
 import { PlanejamentoCadastroModaisComponent } from './planejamento-cadastro-modais';
 import { PerfilService } from '../../services/perfil.service';
+import { Projeto, ProjetoOpcao, ProjetoService } from '../../services/projeto.service';
+import { PlanejamentoProjetoEtapasComponent } from './planejamento-projeto-etapas';
 
 type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
 
@@ -54,6 +56,7 @@ type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
     PlanejamentoEtapasModaisComponent,
     PlanejamentoDadosFormComponent,
     PlanejamentoCadastroModaisComponent,
+    PlanejamentoProjetoEtapasComponent,
   ],
   templateUrl: './planejamento-detalhe.html',
   styleUrl: './planejamento-detalhe.css',
@@ -68,6 +71,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
   private readonly registroService = inject(RegistroService);
   private readonly message = inject(NzMessageService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly projetoService = inject(ProjetoService);
   protected readonly perfil = inject(PerfilService);
   readonly ordenacao = inject(PlanejamentoDetalheOrdenacao);
 
@@ -77,6 +81,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
     dataFimPrevista: [null as string | null],
     modoAcompanhamento: ['ASSUNTOS' as PlanejamentoModoAcompanhamento, Validators.required],
     categoriaId: [null as number | null],
+    projetoId: [null as number | null],
   });
   readonly materiaForm = this.fb.group({
     tipo: ['MATERIA' as 'MATERIA' | 'BLOCO', Validators.required],
@@ -121,6 +126,9 @@ export class PlanejamentoDetalheComponent implements OnInit {
 
   id?: number;
   planejamento?: Planejamento;
+  projetos: ProjetoOpcao[] = [];
+  carregandoProjetos = false;
+  projetosCategoriaCarregada?: number;
   carregando = false;
   salvando = false;
   carregandoMaterias = false;
@@ -187,6 +195,9 @@ export class PlanejamentoDetalheComponent implements OnInit {
     }
 
     this.carregar();
+  }
+
+  private carregarConteudoTradicional(): void {
     this.carregarGruposMaterias();
     this.carregarMaterias();
     this.carregarEstrutura();
@@ -212,6 +223,13 @@ export class PlanejamentoDetalheComponent implements OnInit {
       this.message.warning('Escolha em qual categoria o planejamento será salvo.');
       return;
     }
+    const modo = this.form.controls.modoAcompanhamento.value!;
+    if (modo === 'PROJETO' && this.form.controls.projetoId.value == null) {
+      this.form.controls.projetoId.setErrors({ required: true });
+      this.form.controls.projetoId.markAsTouched();
+      this.message.warning('Escolha o projeto que orientará este planejamento.');
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -221,12 +239,16 @@ export class PlanejamentoDetalheComponent implements OnInit {
       nome: this.form.controls.nome.value!.trim(),
       descricao: this.form.controls.descricao.value?.trim() || null,
       dataFimPrevista: this.form.controls.dataFimPrevista.value || null,
-      modoAcompanhamento: this.form.controls.modoAcompanhamento.value!,
+      modoAcompanhamento: modo,
       categoria: categoriaId == null
         ? undefined
         : { id: categoriaId, nome: '', ativo: true, cor: '#64748B' },
+      projeto: modo !== 'PROJETO' || this.form.controls.projetoId.value == null
+        ? null
+        : ({ id: this.form.controls.projetoId.value } as Projeto),
     };
 
+    const modoAnterior = this.planejamento?.modoAcompanhamento;
     this.salvando = true;
     const requisicao$ = this.id
       ? this.service.atualizar(this.id, planejamento)
@@ -242,6 +264,9 @@ export class PlanejamentoDetalheComponent implements OnInit {
       .subscribe({
         next: (salvo) => {
           this.planejamento = salvo;
+          if (modoAnterior === 'PROJETO' && salvo.modoAcompanhamento !== 'PROJETO') {
+            this.carregarConteudoTradicional();
+          }
           this.message.success(`Planejamento ${this.id ? 'atualizado' : 'criado'} com sucesso.`);
           this.router.navigate(['/planejamentos', salvo.id]);
         },
@@ -256,6 +281,39 @@ export class PlanejamentoDetalheComponent implements OnInit {
     this.router.navigate(['/planejamento']);
   }
 
+  carregarProjetos(): void {
+    const categoriaId = this.form.controls.categoriaId.value ?? this.perfil.categoriaId;
+    if (categoriaId == null) {
+      this.message.warning('Escolha a categoria antes de selecionar um projeto.');
+      return;
+    }
+    if (this.projetosCategoriaCarregada === categoriaId || this.carregandoProjetos) return;
+    this.carregandoProjetos = true;
+    this.projetoService.listarOpcoes(categoriaId).pipe(finalize(() => {
+      this.carregandoProjetos = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: projetos => {
+        this.projetos = projetos;
+        this.projetosCategoriaCarregada = categoriaId;
+      },
+      error: () => this.message.error('Não foi possível carregar os projetos.'),
+    });
+  }
+
+  categoriaPlanejamentoAlterada(): void {
+    this.form.controls.projetoId.setValue(null);
+    this.projetos = [];
+    this.projetosCategoriaCarregada = undefined;
+  }
+
+  modoAcompanhamentoAlterado(): void {
+    if (this.form.controls.modoAcompanhamento.value !== 'PROJETO') {
+      this.form.controls.projetoId.setValue(null);
+      this.form.controls.projetoId.setErrors(null);
+    }
+  }
+
   rotuloDificuldade(valor?: number | null): string {
     return ['Não informada', 'Muito fácil', 'Fácil', 'Média', 'Difícil', 'Muito difícil'][
       valor ?? 0
@@ -263,7 +321,8 @@ export class PlanejamentoDetalheComponent implements OnInit {
   }
 
   get acompanhaEtapasDeAssuntos(): boolean {
-    return (this.planejamento?.modoAcompanhamento || 'ASSUNTOS') !== 'MATERIAIS';
+    const modo = this.planejamento?.modoAcompanhamento || 'ASSUNTOS';
+    return modo === 'ASSUNTOS' || modo === 'HIBRIDO';
   }
 
   quantidadeMateriaisMateria(materia: PlanejamentoMateria): number {
@@ -1287,7 +1346,14 @@ export class PlanejamentoDetalheComponent implements OnInit {
             dataFimPrevista: planejamento.dataFimPrevista || null,
             modoAcompanhamento: planejamento.modoAcompanhamento || 'ASSUNTOS',
             categoriaId: planejamento.categoria?.id ?? null,
+            projetoId: planejamento.projeto?.id ?? null,
           });
+          this.projetos = planejamento.projeto
+            ? [{ id: planejamento.projeto.id, nome: planejamento.projeto.nome, categoriaId: planejamento.projeto.categoria.id }]
+            : [];
+          if (planejamento.modoAcompanhamento !== 'PROJETO') {
+            this.carregarConteudoTradicional();
+          }
           this.cdr.detectChanges();
         },
         error: (erro) => {

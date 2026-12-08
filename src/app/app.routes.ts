@@ -13,6 +13,8 @@ import { CiclosComponent } from './pages/ciclos/ciclos';
 import { CicloVisualizacaoComponent } from './pages/ciclo-visualizacao/ciclo-visualizacao';
 import { AcompanhamentoComponent } from './pages/acompanhamento/acompanhamento';
 import { MaterialListaComponent } from './pages/material-lista/material-lista';
+import { ProjetoListaComponent } from './pages/projeto-lista/projeto-lista';
+import { ProjetoDetalheComponent } from './pages/projeto-detalhe/projeto-detalhe';
 
 export const routes: Routes = [
   { path: '', component: InicioComponent },
@@ -32,5 +34,8 @@ export const routes: Routes = [
   { path: 'materias', component: MateriaListaComponent },
   { path: 'materiais', component: MaterialListaComponent },
   { path: 'acompanhamento', component: AcompanhamentoComponent },
+  { path: 'projetos', component: ProjetoListaComponent },
+  { path: 'projetos/novo', component: ProjetoDetalheComponent },
+  { path: 'projetos/:id', component: ProjetoDetalheComponent },
   { path: '**', redirectTo: '' } // Rota coringa para evitar erros 404
 ];

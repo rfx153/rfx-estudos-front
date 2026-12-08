@@ -1,0 +1,6 @@
+<section class="project-summary">
+  <header><div><span>Projetos</span><h2>Próximas entregas</h2></div><a routerLink="/projetos">Ver todos →</a></header>
+  @if (carregando) { <p class="summary-empty">Carregando projetos...</p> }
+  @else if (!projetos.length) { <p class="summary-empty">Nenhum projeto com data final cadastrado.</p> }
+  @else { <div class="summary-grid">@for(projeto of projetos;track projeto.id){<a class="summary-card" [routerLink]="['/projetos',projeto.id]" [style.--project-color]="projeto.categoria.cor"><span class="date"><strong>{{projeto.dataFim|date:'dd'}}</strong><small>{{projeto.dataFim|date:'MMM'}}</small></span><span class="copy"><small>{{projeto.categoria.nome}}</small><strong>{{projeto.nome}}</strong><i><span [style.width.%]="projeto.progresso"></span></i><em>{{projeto.progresso}}% · {{projeto.etapas.length}} etapas</em></span></a>}</div> }
+</section>

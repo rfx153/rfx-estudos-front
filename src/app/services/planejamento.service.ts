@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 import { Materia } from './materia.service';
@@ -7,6 +7,7 @@ import { Assunto } from './registro.service';
 import { TipoRegistro } from './registro.service';
 import { Material } from './material.service';
 import { Categoria } from './categoria.service';
+import type { Projeto } from './projeto.service';
 
 export interface Planejamento {
   id?: number;
@@ -16,9 +17,34 @@ export interface Planejamento {
   ativo?: boolean;
   modoAcompanhamento?: PlanejamentoModoAcompanhamento;
   categoria?: Categoria;
+  projeto?: Projeto | null;
 }
 
-export type PlanejamentoModoAcompanhamento = 'ASSUNTOS' | 'MATERIAIS' | 'HIBRIDO';
+export type PlanejamentoProjetoEtapaStatus = 'NAO_INICIADA' | 'EM_ANDAMENTO' | 'CONCLUIDA';
+
+export interface PlanejamentoProjetoTarefa {
+  id: number;
+  titulo: string;
+  descricao?: string | null;
+  ordem: number;
+  dataFim?: string | null;
+  concluida: boolean;
+  concluidaEm?: string | null;
+  criadoEm: string;
+}
+
+export interface PlanejamentoProjetoEtapa {
+  id: number;
+  nome: string;
+  descricao?: string | null;
+  ordem: number;
+  dataFim?: string | null;
+  status: PlanejamentoProjetoEtapaStatus;
+  criadoEm: string;
+  tarefas: PlanejamentoProjetoTarefa[];
+}
+
+export type PlanejamentoModoAcompanhamento = 'ASSUNTOS' | 'MATERIAIS' | 'HIBRIDO' | 'PROJETO';
 
 export interface PlanejamentoMateria {
   id?: number;
@@ -253,6 +279,12 @@ export class PlanejamentoService {
     return this.cache$;
   }
 
+  listarPorCategoria(categoriaId: number): Observable<Planejamento[]> {
+    return this.http.get<Planejamento[]>(this.apiUrl, {
+      params: new HttpParams().set('categoriaId', categoriaId),
+    });
+  }
+
   buscarPorId(id: number): Observable<Planejamento> {
     return this.http.get<Planejamento>(`${this.apiUrl}/${id}`);
   }
@@ -283,6 +315,34 @@ export class PlanejamentoService {
 
   excluir(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(tap(() => this.limparCache()));
+  }
+
+  listarEtapasProjeto(planejamentoId: number): Observable<PlanejamentoProjetoEtapa[]> {
+    return this.http.get<PlanejamentoProjetoEtapa[]>(`${this.apiUrl}/${planejamentoId}/etapas-projeto`);
+  }
+
+  adicionarEtapaProjeto(planejamentoId: number, dados: Partial<PlanejamentoProjetoEtapa>): Observable<PlanejamentoProjetoEtapa> {
+    return this.http.post<PlanejamentoProjetoEtapa>(`${this.apiUrl}/${planejamentoId}/etapas-projeto`, dados);
+  }
+
+  atualizarEtapaProjeto(planejamentoId: number, etapaId: number, dados: Partial<PlanejamentoProjetoEtapa>): Observable<PlanejamentoProjetoEtapa> {
+    return this.http.put<PlanejamentoProjetoEtapa>(`${this.apiUrl}/${planejamentoId}/etapas-projeto/${etapaId}`, dados);
+  }
+
+  excluirEtapaProjeto(planejamentoId: number, etapaId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${planejamentoId}/etapas-projeto/${etapaId}`);
+  }
+
+  adicionarTarefaProjeto(planejamentoId: number, etapaId: number, dados: Partial<PlanejamentoProjetoTarefa>): Observable<PlanejamentoProjetoEtapa> {
+    return this.http.post<PlanejamentoProjetoEtapa>(`${this.apiUrl}/${planejamentoId}/etapas-projeto/${etapaId}/tarefas`, dados);
+  }
+
+  atualizarTarefaProjeto(planejamentoId: number, etapaId: number, tarefaId: number, dados: Partial<PlanejamentoProjetoTarefa>): Observable<PlanejamentoProjetoEtapa> {
+    return this.http.put<PlanejamentoProjetoEtapa>(`${this.apiUrl}/${planejamentoId}/etapas-projeto/${etapaId}/tarefas/${tarefaId}`, dados);
+  }
+
+  excluirTarefaProjeto(planejamentoId: number, etapaId: number, tarefaId: number): Observable<PlanejamentoProjetoEtapa> {
+    return this.http.delete<PlanejamentoProjetoEtapa>(`${this.apiUrl}/${planejamentoId}/etapas-projeto/${etapaId}/tarefas/${tarefaId}`);
   }
 
   listarGruposMaterias(planejamentoId: number): Observable<PlanejamentoGrupoMateria[]> {

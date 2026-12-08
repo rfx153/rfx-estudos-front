@@ -28,7 +28,7 @@
   <nz-form-item *ngIf="exibirCategoria">
     <nz-form-label nzRequired>Categoria</nz-form-label>
     <nz-form-control nzErrorTip="Escolha em qual categoria o planejamento será salvo.">
-      <nz-select formControlName="categoriaId" nzPlaceHolder="Escolha a categoria">
+      <nz-select formControlName="categoriaId" nzPlaceHolder="Escolha a categoria" (ngModelChange)="categoriaAlterada.emit()">
         <nz-option
           *ngFor="let categoria of categorias"
           [nzValue]="categoria.id"
@@ -49,16 +49,37 @@
   <nz-form-item
     ><nz-form-label nzRequired>Forma de acompanhamento</nz-form-label
     ><nz-form-control>
-      <nz-select formControlName="modoAcompanhamento">
+      <nz-select formControlName="modoAcompanhamento" (ngModelChange)="modoAlterado.emit()">
         <nz-option nzValue="ASSUNTOS" nzLabel="Por assuntos"></nz-option>
         <nz-option nzValue="MATERIAIS" nzLabel="Por materiais"></nz-option>
         <nz-option nzValue="HIBRIDO" nzLabel="Híbrido"></nz-option>
+        <nz-option nzValue="PROJETO" nzLabel="Orientado a projeto"></nz-option>
       </nz-select>
         <small class="form-help" [ngSwitch]="form.controls['modoAcompanhamento'].value">
         <ng-container *ngSwitchCase="'MATERIAIS'">O progresso será calculado pelas etapas dos materiais.</ng-container>
         <ng-container *ngSwitchCase="'HIBRIDO'">Assuntos e materiais direcionados participarão do progresso.</ng-container>
+        <ng-container *ngSwitchCase="'PROJETO'">O progresso será organizado por etapas e tarefas do projeto selecionado.</ng-container>
         <ng-container *ngSwitchDefault>O progresso continuará sendo calculado pelas etapas dos assuntos.</ng-container>
       </small>
+    </nz-form-control>
+  </nz-form-item>
+  <nz-form-item *ngIf="form.controls['modoAcompanhamento'].value === 'PROJETO'">
+    <nz-form-label nzRequired>Projeto relacionado</nz-form-label>
+    <nz-form-control nzErrorTip="Escolha o projeto que orientará este planejamento.">
+      <nz-select
+        formControlName="projetoId"
+        nzPlaceHolder="Escolha o projeto"
+        nzAllowClear
+        nzShowSearch
+        [nzLoading]="carregandoProjetos"
+        (nzOpenChange)="$event && abrirProjetosSolicitado.emit()">
+        <nz-option
+          *ngFor="let projeto of projetos"
+          [nzValue]="projeto.id"
+          [nzLabel]="projeto.nome"
+        ></nz-option>
+      </nz-select>
+      <small class="form-help">As etapas e tarefas deste planejamento serão organizadas em função do projeto escolhido.</small>
     </nz-form-control>
   </nz-form-item>
   <div class="form-actions">

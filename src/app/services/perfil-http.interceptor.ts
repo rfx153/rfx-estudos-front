@@ -8,6 +8,7 @@ const rotasFiltraveis = [
   /\/api\/materias\/?$/,
   /\/api\/planejamentos\/?$/,
   /\/api\/ciclos\/?$/,
+  /\/api\/projetos\/?$/,
   /\/api\/registros\/?$/,
   /\/api\/registros\/(hoje|total|recentes)\/?$/,
   /\/api\/metas-(diarias|semanais|mensais)\/resumo\/?$/,
@@ -29,9 +30,9 @@ export const perfilHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) =>
     const categoria = perfil.categoriaAtiva();
 
     if (requisicao.method === 'GET' && rotasFiltraveis.some(rota => rota.test(requisicao.url))) {
-      const params = categoria
+      const params = categoria && !requisicao.params.has('categoriaId')
         ? requisicao.params.set('categoriaId', categoria.id)
-        : requisicao.params.delete('categoriaId');
+        : requisicao.params;
       return proximo(requisicao.clone({ params }));
     }
 

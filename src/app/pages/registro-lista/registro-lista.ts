@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, inject, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   RegistroService,
   Registro,
@@ -16,6 +16,8 @@ import {
   PlanejamentoMateria,
   PlanejamentoService,
   Planejamento,
+  PlanejamentoProjetoEtapa,
+  PlanejamentoProjetoTarefa,
   QuestaoDiscursiva,
   QuestaoDiscursivaDTO,
   TipoDiscursiva,
@@ -29,6 +31,7 @@ import {
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
 import { PerfilService } from '../../services/perfil.service';
+import { Projeto, ProjetoService } from '../../services/projeto.service';
 
 // Módulos do NG-ZORRO necessários para o formulário denso de registros
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -88,12 +91,14 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private materiaService = inject(MateriaService);
   private planejamentoService = inject(PlanejamentoService);
   private materialService = inject(MaterialService);
+  private projetoService = inject(ProjetoService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
   private iconService = inject(NzIconService);
   private message = inject(NzMessageService);
   private modal = inject(NzModalService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private platformId = inject(PLATFORM_ID);
   protected readonly perfil = inject(PerfilService);
   readonly classeDesempenho = classeDesempenho;
@@ -104,6 +109,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   listaAssuntosPlanejamento: PlanejamentoAssuntoOpcao[] = [];
   listaMateriais: Material[] = [];
   listaTiposMaterial: TipoMaterial[] = [];
+  listaProjetos: Projeto[] = [];
   private bibliotecaMateriais: Material[] = [];
 
   // Listas fictícias iniciais (ajuste conforme criar os services delas depois)
@@ -113,6 +119,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   carregandoDiscursivasPlanejamento = false;
   carregandoMateriasPlanejadas = false;
   modoDiscursiva = false;
+  modoTarefaProjeto = false;
+  etapasPlanejamentoProjeto: PlanejamentoProjetoEtapa[] = [];
+  carregandoEtapasPlanejamentoProjeto = false;
+  readonly novaTarefaProjetoId = -1;
   readonly discursivaAvulsaId = -1;
   modalNovaDiscursivaAberto = false;
   salvandoNovaDiscursiva = false;
@@ -181,6 +191,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.escutarMudancaDeMateria();
     this.escutarMudancaDeTipoRegistro();
     this.escutarMudancaDePlanejamento();
+    this.escutarMudancaDeEtapaProjeto();
+    this.escutarMudancaDeTarefaProjeto();
+    this.escutarMudancaDeProjeto();
     this.escutarMudancaDePlanejamentoMateria();
     this.escutarMudancaDeAssuntoPlanejado();
     this.escutarMudancaDeQuestaoDiscursiva();
@@ -323,6 +336,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       materia: [null, validadoresConteudo],
       assunto: [null, validadoresConteudo],
       planejamento: [null],
+      planejamentoProjetoEtapa: [null],
+      planejamentoTarefa: [null],
+      novaTarefaProjeto: [null as string | null],
+      projeto: [Number(this.route.snapshot.queryParamMap.get('projetoId')) || null],
+      projetoEtapa: [null],
       planejamentoMateria: [null],
       planejamentoGrupoAssuntoItem: [null],
       material: [null],
@@ -372,6 +390,17 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         console.error('Erro ao carregar planejamentos:', err);
       },
     });
+    this.projetoService.listar().subscribe({
+      next: projetos => {
+        this.listaProjetos = projetos;
+        const projetoId = Number(this.validateForm.get('projeto')?.value);
+        if (projetoId && !projetos.some(item => item.id === projetoId)) {
+          this.validateForm.patchValue({ projeto: null, projetoEtapa: null }, { emitEvent: false });
+        }
+        this.cdr.detectChanges();
+      },
+      error: err => console.error('Erro ao carregar projetos:', err),
+    });
     this.materialService.listar().subscribe({
       next: (materiais) => {
         this.bibliotecaMateriais = materiais;
@@ -405,14 +434,20 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   get tituloFormulario(): string {
     if (this.modoEdicao) {
-      return this.ehRegistroDiscursivo ? 'Editar registro de discursiva' : 'Editar registro de estudo';
+      if (this.ehRegistroDiscursivo) return 'Editar registro de discursiva';
+      if (this.ehRegistroTarefaProjeto) return 'Editar execução de tarefa';
+      return 'Editar registro de estudo';
     }
-    return this.ehRegistroDiscursivo ? 'Nova discursiva' : 'Novo registro de estudo';
+    if (this.ehRegistroDiscursivo) return 'Nova discursiva';
+    if (this.ehRegistroTarefaProjeto) return 'Nova execução de tarefa';
+    return 'Novo registro de estudo';
   }
 
   get textoBotaoSalvar(): string {
     if (this.modoEdicao) return 'Salvar alterações';
-    return this.ehRegistroDiscursivo ? 'Salvar discursiva' : 'Salvar Sessão de Estudo';
+    if (this.ehRegistroDiscursivo) return 'Salvar discursiva';
+    if (this.ehRegistroTarefaProjeto) return 'Registrar execução';
+    return 'Salvar Sessão de Estudo';
   }
 
   get materiasGlobaisDisponiveis(): Materia[] {
@@ -436,8 +471,48 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       : undefined;
   }
 
+  get projetosDisponiveis(): Projeto[] {
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    if (!planejamentoId) return this.listaProjetos;
+    return this.listaProjetos.filter(projeto => projeto.planejamentos.some(item => item.id === planejamentoId));
+  }
+
+  get planejamentosDisponiveis(): Planejamento[] {
+    const projetoId = Number(this.validateForm.get('projeto')?.value);
+    if (!projetoId) return this.listaPlanejamentos;
+    const idsRelacionados = new Set(
+      this.listaProjetos.find(item => item.id === projetoId)?.planejamentos.map(item => item.id) || [],
+    );
+    return this.listaPlanejamentos.filter(planejamento => idsRelacionados.has(planejamento.id));
+  }
+
+  get etapasProjetoSelecionado() {
+    const projetoId = Number(this.validateForm.get('projeto')?.value);
+    return this.listaProjetos.find(item => item.id === projetoId)?.etapas || [];
+  }
+
   get ehRegistroDiscursivo(): boolean {
     return this.modoDiscursiva;
+  }
+
+  get ehRegistroTarefaProjeto(): boolean {
+    return this.modoTarefaProjeto;
+  }
+
+  get planejamentosOrientadosAProjeto(): Planejamento[] {
+    return this.listaPlanejamentos.filter(item =>
+      item.modoAcompanhamento === 'PROJETO' && !!item.projeto,
+    );
+  }
+
+  get planejamentoProjetoSelecionado(): Planejamento | undefined {
+    const id = Number(this.validateForm.get('planejamento')?.value);
+    return this.listaPlanejamentos.find(item => item.id === id);
+  }
+
+  get etapaPlanejamentoProjetoSelecionada(): PlanejamentoProjetoEtapa | undefined {
+    const id = Number(this.validateForm.get('planejamentoProjetoEtapa')?.value);
+    return this.etapasPlanejamentoProjeto.find(item => item.id === id);
   }
 
   get discursivaPlanejadaSelecionada(): QuestaoDiscursiva | undefined {
@@ -578,8 +653,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   voltarParaSelecaoTipoRegistro(): void {
+    const eraTarefaProjeto = this.modoTarefaProjeto;
     this.modoDiscursiva = false;
-    this.validateForm.patchValue({ tipoRegistro: null });
+    this.modoTarefaProjeto = false;
+    this.validateForm.patchValue({
+      tipoRegistro: null,
+      ...(eraTarefaProjeto ? {
+        planejamento: null,
+        planejamentoProjetoEtapa: null,
+        planejamentoTarefa: null,
+        novaTarefaProjeto: null,
+      } : {}),
+    });
   }
 
   submitForm(): void {
@@ -602,6 +687,14 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         materia: formValue.materia ? ({ id: formValue.materia } as any) : null,
         assunto: formValue.assunto ? ({ id: formValue.assunto } as any) : null,
         planejamento: formValue.planejamento ? ({ id: formValue.planejamento } as any) : null,
+        planejamentoProjetoEtapa: formValue.planejamentoProjetoEtapa
+          ? ({ id: formValue.planejamentoProjetoEtapa } as any)
+          : null,
+        planejamentoTarefa: Number(formValue.planejamentoTarefa) > 0
+          ? ({ id: formValue.planejamentoTarefa } as any)
+          : null,
+        projeto: formValue.projeto ? ({ id: formValue.projeto } as any) : null,
+        projetoEtapa: formValue.projetoEtapa ? ({ id: formValue.projetoEtapa } as any) : null,
         planejamentoMateria: formValue.planejamentoMateria
           ? ({ id: formValue.planejamentoMateria } as any)
           : null,
@@ -641,6 +734,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           : null,
       };
       [
+        'novaTarefaProjeto',
         'questaoDiscursiva',
         'tipoDiscursiva',
         'temaDiscursiva',
@@ -649,6 +743,25 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         'feedbackCorrecao',
       ].forEach(campo => delete payloadBruto[campo]);
       const payload = payloadBruto as Partial<Registro>;
+
+      if (this.ehRegistroTarefaProjeto) {
+        const planejamento = this.planejamentoProjetoSelecionado;
+        payload.materia = null;
+        payload.assunto = null;
+        payload.material = null;
+        payload.planejamentoMateria = undefined;
+        payload.planejamentoGrupoAssuntoItem = undefined;
+        payload.planejamentoEtapa = undefined;
+        payload.projetoEtapa = null;
+        payload.projeto = planejamento?.projeto?.id ? { id: planejamento.projeto.id } as Projeto : null;
+
+        if (Number(formValue.planejamentoTarefa) === this.novaTarefaProjetoId) {
+          this.criarTarefaProjetoESalvar(payload, formValue);
+        } else {
+          this.salvarRegistro(payload);
+        }
+        return;
+      }
 
       if (this.ehRegistroDiscursivo) {
         this.salvarRegistro(payload);
@@ -762,7 +875,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   private perfilGeralSemEdicao(): boolean {
-    return this.perfil.pronto() && this.perfil.geral && !this.modoEdicao;
+    return this.perfil.pronto() && this.perfil.geral && !this.modoEdicao
+      && !this.validateForm.get('projeto')?.value;
   }
 
   confirmarDestinoRegistro(): void {
@@ -855,6 +969,45 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.tipoRegistroDestinoPendente = undefined;
   }
 
+  private criarTarefaProjetoESalvar(payload: Partial<Registro>, formValue: any): void {
+    const planejamentoId = Number(formValue.planejamento);
+    const etapaId = Number(formValue.planejamentoProjetoEtapa);
+    const titulo = String(formValue.novaTarefaProjeto || '').trim();
+    if (!planejamentoId || !etapaId || !titulo) {
+      this.salvando = false;
+      this.message.warning('Informe o planejamento, a etapa e o nome da nova tarefa.');
+      return;
+    }
+
+    this.planejamentoService.adicionarTarefaProjeto(
+      planejamentoId,
+      etapaId,
+      { titulo, concluida: false },
+    ).subscribe({
+      next: etapaAtualizada => {
+        this.etapasPlanejamentoProjeto = this.etapasPlanejamentoProjeto.map(etapa =>
+          etapa.id === etapaAtualizada.id ? etapaAtualizada : etapa,
+        );
+        const tarefaCriada = [...etapaAtualizada.tarefas]
+          .sort((a, b) => b.id - a.id)[0];
+        if (!tarefaCriada) {
+          this.salvando = false;
+          this.message.error('A tarefa foi criada, mas não foi possível vinculá-la ao registro.');
+          this.cdr.detectChanges();
+          return;
+        }
+        payload.planejamentoTarefa = { id: tarefaCriada.id };
+        this.salvarRegistro(payload);
+      },
+      error: erro => {
+        console.error('Erro ao cadastrar tarefa durante o registro:', erro);
+        this.salvando = false;
+        this.message.error('Não foi possível cadastrar a nova tarefa.');
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
   private salvarRegistro(payload: Partial<Registro>): void {
     const request$ =
       this.modoEdicao && this.registroEditandoId
@@ -882,6 +1035,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           tipoDiscursiva: null,
         });
         this.modoDiscursiva = false;
+        this.modoTarefaProjeto = false;
+        this.etapasPlanejamentoProjeto = [];
         this.listaDiscursivasPlanejamento = [];
         this.questoes = [];
         this.questoesAbaAberta = false;
@@ -1002,13 +1157,17 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private atualizarModoRegistro(): void {
     const tipoId = Number(this.validateForm.get('tipoRegistro')?.value);
     const tipo = this.listaTiposRegistro.find(item => item.id === tipoId);
-    if (tipo) {
-      this.modoDiscursiva = tipo.codigo === 'DISCURSIVA'
-        || tipo.nome.localeCompare('Discursiva', 'pt-BR', { sensitivity: 'base' }) === 0;
-    }
+    this.modoDiscursiva = !!tipo && (tipo.codigo === 'DISCURSIVA'
+      || tipo.nome.localeCompare('Discursiva', 'pt-BR', { sensitivity: 'base' }) === 0);
+    this.modoTarefaProjeto = !!tipo && (tipo.codigo === 'TAREFA_PROJETO'
+      || tipo.nome.localeCompare('Tarefa de projeto', 'pt-BR', { sensitivity: 'base' }) === 0);
 
     const materia = this.validateForm.get('materia');
     const assunto = this.validateForm.get('assunto');
+    const planejamento = this.validateForm.get('planejamento');
+    const etapaProjeto = this.validateForm.get('planejamentoProjetoEtapa');
+    const tarefaProjeto = this.validateForm.get('planejamentoTarefa');
+    const novaTarefaProjeto = this.validateForm.get('novaTarefaProjeto');
     const planejamentoMateria = this.validateForm.get('planejamentoMateria');
     const itemPlanejamento = this.validateForm.get('planejamentoGrupoAssuntoItem');
     const tipoDiscursiva = this.validateForm.get('tipoDiscursiva');
@@ -1018,7 +1177,54 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const temQuestaoPlanejada = questaoDiscursivaId > 0;
     const possuiPlanejamento = !!this.validateForm.get('planejamento')?.value;
 
-    if (this.modoDiscursiva) {
+    planejamento?.clearValidators();
+    etapaProjeto?.clearValidators();
+    tarefaProjeto?.clearValidators();
+    novaTarefaProjeto?.clearValidators();
+
+    if (this.modoTarefaProjeto) {
+      const planejamentoSelecionado = this.planejamentoProjetoSelecionado;
+      if (this.listaPlanejamentos.length
+          && planejamento?.value
+          && (planejamentoSelecionado?.modoAcompanhamento !== 'PROJETO'
+            || !planejamentoSelecionado.projeto)) {
+        planejamento?.setValue(null, { emitEvent: false });
+        this.etapasPlanejamentoProjeto = [];
+      }
+      materia?.clearValidators();
+      assunto?.clearValidators();
+      planejamentoMateria?.clearValidators();
+      itemPlanejamento?.clearValidators();
+      questaoDiscursiva?.clearValidators();
+      tipoDiscursiva?.clearValidators();
+      temaDiscursiva?.clearValidators();
+      planejamento?.setValidators(Validators.required);
+      etapaProjeto?.setValidators(Validators.required);
+      tarefaProjeto?.setValidators(Validators.required);
+      if (Number(tarefaProjeto?.value) === this.novaTarefaProjetoId) {
+        novaTarefaProjeto?.setValidators([Validators.required, Validators.maxLength(180)]);
+      }
+      this.validateForm.patchValue(
+        {
+          materia: null,
+          assunto: null,
+          planejamentoMateria: null,
+          planejamentoGrupoAssuntoItem: null,
+          material: null,
+          projeto: null,
+          projetoEtapa: null,
+          questaoDiscursiva: null,
+          tipoDiscursiva: null,
+          temaDiscursiva: null,
+        },
+        { emitEvent: false },
+      );
+      this.listaMateriais = this.bibliotecaMateriais;
+      const planejamentoId = Number(planejamento?.value);
+      if (planejamentoId && !this.etapasPlanejamentoProjeto.length) {
+        this.carregarEtapasPlanejamentoProjeto(planejamentoId);
+      }
+    } else if (this.modoDiscursiva) {
       materia?.clearValidators();
       assunto?.clearValidators();
       planejamentoMateria?.setValidators(possuiPlanejamento ? Validators.required : null);
@@ -1081,6 +1287,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     [
       materia,
       assunto,
+      planejamento,
+      etapaProjeto,
+      tarefaProjeto,
+      novaTarefaProjeto,
       planejamentoMateria,
       itemPlanejamento,
       questaoDiscursiva,
@@ -1095,7 +1305,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const possuiPlanejamento = !!this.validateForm.get('planejamento')?.value;
     const planejamentoMateria = this.validateForm.get('planejamentoMateria');
     const item = this.validateForm.get('planejamentoGrupoAssuntoItem');
-    if (possuiPlanejamento && !this.modoDiscursiva) {
+    if (possuiPlanejamento && !this.modoDiscursiva && !this.modoTarefaProjeto) {
       planejamentoMateria?.setValidators(Validators.required);
       item?.setValidators(Validators.required);
     } else {
@@ -1141,6 +1351,19 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   private escutarMudancaDePlanejamento(): void {
     this.validateForm.get('planejamento')?.valueChanges.subscribe((planejamentoId: number | null) => {
+      this.validateForm.patchValue(
+        {
+          planejamentoProjetoEtapa: null,
+          planejamentoTarefa: null,
+          novaTarefaProjeto: null,
+        },
+        { emitEvent: false },
+      );
+      this.etapasPlanejamentoProjeto = [];
+      const projetoId = Number(this.validateForm.get('projeto')?.value);
+      if (projetoId && !this.projetosDisponiveis.some(item => item.id === projetoId)) {
+        this.validateForm.patchValue({ projeto: null, projetoEtapa: null }, { emitEvent: false });
+      }
       const campoPlanejamentoMateria = this.validateForm.get('planejamentoMateria');
       const campoItem = this.validateForm.get('planejamentoGrupoAssuntoItem');
       this.atualizarValidadoresPlanejamentoComum();
@@ -1171,10 +1394,60 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         return;
       }
 
+      if (this.ehRegistroTarefaProjeto) {
+        this.carregarEtapasPlanejamentoProjeto(planejamentoId);
+        this.cdr.detectChanges();
+        return;
+      }
+
       if (this.ehRegistroDiscursivo) {
         this.cdr.detectChanges();
         return;
       }
+    });
+  }
+
+  private escutarMudancaDeEtapaProjeto(): void {
+    this.validateForm.get('planejamentoProjetoEtapa')?.valueChanges.subscribe(() => {
+      this.validateForm.patchValue(
+        { planejamentoTarefa: null, novaTarefaProjeto: null },
+        { emitEvent: false },
+      );
+      this.atualizarModoRegistro();
+    });
+  }
+
+  private escutarMudancaDeTarefaProjeto(): void {
+    this.validateForm.get('planejamentoTarefa')?.valueChanges.subscribe(() => {
+      this.validateForm.patchValue({ novaTarefaProjeto: null }, { emitEvent: false });
+      this.atualizarModoRegistro();
+    });
+  }
+
+  private carregarEtapasPlanejamentoProjeto(planejamentoId: number): void {
+    if (this.carregandoEtapasPlanejamentoProjeto) return;
+    this.carregandoEtapasPlanejamentoProjeto = true;
+    this.planejamentoService.listarEtapasProjeto(planejamentoId)
+      .pipe(finalize(() => {
+        this.carregandoEtapasPlanejamentoProjeto = false;
+        this.cdr.detectChanges();
+      }))
+      .subscribe({
+        next: etapas => {
+          this.etapasPlanejamentoProjeto = etapas;
+          this.cdr.detectChanges();
+        },
+        error: erro => {
+          console.error('Erro ao carregar etapas do planejamento de projeto:', erro);
+          this.message.error('Não foi possível carregar as etapas e tarefas do planejamento.');
+        },
+      });
+  }
+
+  private escutarMudancaDeProjeto(): void {
+    this.validateForm.get('projeto')?.valueChanges.subscribe(() => {
+      this.validateForm.patchValue({ projetoEtapa: null }, { emitEvent: false });
+      this.cdr.detectChanges();
     });
   }
 
@@ -1370,11 +1643,17 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.modoEdicao = true;
     this.registroEditandoId = registro.id;
     this.modoDiscursiva = !!registro.discursiva;
+    this.modoTarefaProjeto = registro.tipoRegistro?.codigo === 'TAREFA_PROJETO';
 
     this.validateForm.patchValue(
       {
         materia: registro.materia?.id ?? null,
         planejamento: registro.planejamento?.id ?? null,
+        planejamentoProjetoEtapa: registro.planejamentoProjetoEtapa?.id ?? null,
+        planejamentoTarefa: registro.planejamentoTarefa?.id ?? null,
+        novaTarefaProjeto: null,
+        projeto: registro.projeto?.id ?? null,
+        projetoEtapa: registro.projetoEtapa?.id ?? null,
         planejamentoMateria: registro.planejamentoMateria?.id ?? null,
         planejamentoGrupoAssuntoItem: registro.planejamentoGrupoAssuntoItem?.id ?? null,
         material: registro.material?.id ?? null,
@@ -1411,6 +1690,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           }]
         : [];
     this.atualizarModoRegistro();
+    if (registro.planejamento?.id && registro.planejamentoProjetoEtapa?.id) {
+      this.carregarEtapasPlanejamentoProjeto(registro.planejamento.id);
+    }
     if (registro.discursiva && registro.planejamento?.id) {
       this.carregarDiscursivasPlanejamento(registro.planejamento.id);
     }

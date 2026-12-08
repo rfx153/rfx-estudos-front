@@ -6,6 +6,8 @@ import { Materia } from './materia.service';
 import { Material } from './material.service';
 import type {
   Planejamento,
+  PlanejamentoProjetoEtapa,
+  PlanejamentoProjetoTarefa,
   PlanejamentoGrupoAssuntoItem,
   PlanejamentoMateria,
   QuestaoDiscursiva,
@@ -13,6 +15,7 @@ import type {
 } from './planejamento.service';
 import { environment } from '../../environments/environment.development';
 import { Categoria } from './categoria.service';
+import type { Projeto, ProjetoEtapa } from './projeto.service';
 
 // Interfaces espelhando o seu modelo Java
 export interface Assunto {
@@ -58,8 +61,12 @@ export interface Registro {
   tipoRegistro?: TipoRegistro;
   concluido?: boolean;
   planejamentoEtapa?: { id?: number };
+  planejamentoProjetoEtapa?: (Pick<PlanejamentoProjetoEtapa, 'id'> & Partial<PlanejamentoProjetoEtapa>) | null;
+  planejamentoTarefa?: (Pick<PlanejamentoProjetoTarefa, 'id'> & Partial<PlanejamentoProjetoTarefa>) | null;
   planejamento?: Planejamento;
-  material?: Material;
+  projeto?: Projeto | null;
+  projetoEtapa?: ProjetoEtapa | null;
+  material?: Material | null;
   planejamentoMateria?: PlanejamentoMateria;
   planejamentoGrupoAssuntoItem?: PlanejamentoGrupoAssuntoItem;
   questoesFeitas: number;

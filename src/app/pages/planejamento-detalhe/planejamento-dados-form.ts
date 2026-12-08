@@ -6,6 +6,7 @@ import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { Categoria } from '../../services/categoria.service';
+import { ProjetoOpcao } from '../../services/projeto.service';
 
 @Component({
   selector: 'app-planejamento-dados-form',
@@ -27,10 +28,15 @@ export class PlanejamentoDadosFormComponent {
   @Input() carregando = false;
   @Input() salvando = false;
   @Input() categorias: Categoria[] = [];
+  @Input() projetos: ProjetoOpcao[] = [];
+  @Input() carregandoProjetos = false;
   @Input() exibirCategoria = false;
 
   @Output() salvarSolicitado = new EventEmitter<void>();
   @Output() voltarSolicitado = new EventEmitter<void>();
+  @Output() abrirProjetosSolicitado = new EventEmitter<void>();
+  @Output() categoriaAlterada = new EventEmitter<void>();
+  @Output() modoAlterado = new EventEmitter<void>();
 
   salvar(): void {
     this.salvarSolicitado.emit();

@@ -94,7 +94,7 @@
   </ng-template>
   <p
     class="empty-state"
-    *ngIf="!carregando && !erro && planejamento && !materias.length && !blocosMaterias.length && !discursivas.length"
+    *ngIf="!carregando && !erro && planejamento && planejamento.modoAcompanhamento !== 'PROJETO' && !materias.length && !blocosMaterias.length && !discursivas.length"
   >
     Este planejamento ainda não possui matérias.
   </p>
@@ -102,7 +102,12 @@
   <a class="back-link" routerLink="/planejamento" *ngIf="!carregando && planejamento"
     >← Todos os planejamentos</a
   >
-  <section class="planning-overview" *ngIf="!carregando && planejamento">
+  <app-planejamento-projeto-etapas
+    *ngIf="!carregando && planejamento?.modoAcompanhamento === 'PROJETO' && planejamento?.projeto"
+    [planejamentoId]="planejamento!.id!"
+    [projetoNome]="planejamento!.projeto!.nome"
+  />
+  <section class="planning-overview" *ngIf="!carregando && planejamento && planejamento.modoAcompanhamento !== 'PROJETO'">
     <div class="overview-metrics">
       <article>
         <span>Matérias</span>
@@ -139,6 +144,16 @@
       Data prevista: {{ planejamento.dataFimPrevista | date: 'dd/MM/yyyy' }}
     </small>
     <small class="planning-mode">{{ rotuloModoAcompanhamento }}</small>
+  </section>
+  <section class="planning-projects" *ngIf="!carregando && planejamento && planejamento.modoAcompanhamento !== 'PROJETO' && projetosRelacionados.length">
+    <header><div><span>Projetos relacionados</span><strong>{{ projetosRelacionados.length }}</strong></div></header>
+    <div>
+      <a *ngFor="let projeto of projetosRelacionados" [routerLink]="['/projetos', projeto.id]" [style.--project-color]="projeto.categoria.cor">
+        <span class="planning-project-icon">◆</span>
+        <span><strong>{{ projeto.nome }}</strong><small>{{ projeto.progresso }}% concluído · {{ projeto.etapas.length }} etapas</small></span>
+        <i>→</i>
+      </a>
+    </div>
   </section>
   <app-planejamento-visualizacao-conteudo
     *ngIf="!carregando && planejamento && (materias.length || blocosMaterias.length)"

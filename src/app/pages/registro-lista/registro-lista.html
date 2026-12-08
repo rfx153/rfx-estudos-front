@@ -66,7 +66,7 @@
         </button>
       </ng-template>
 
-      <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo">
+      <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto">
         <div nz-col [nzSpan]="6">
           <nz-form-item>
             <nz-form-label nzRequired>Tipo do registro</nz-form-label>
@@ -82,7 +82,7 @@
             <nz-form-label>Planejamento</nz-form-label>
             <nz-form-control>
               <nz-select formControlName="planejamento" nzShowSearch nzAllowClear nzPlaceHolder="Sem planejamento">
-                <nz-option *ngFor="let planejamento of listaPlanejamentos" [nzLabel]="planejamento.nome" [nzValue]="planejamento.id"></nz-option>
+                <nz-option *ngFor="let planejamento of planejamentosDisponiveis" [nzLabel]="planejamento.nome" [nzValue]="planejamento.id"></nz-option>
               </nz-select>
               <small>Opcional. Deixe vazio para fazer um registro avulso.</small>
             </nz-form-control>
@@ -179,6 +179,92 @@
         </div>
       </div>
 
+      <section class="project-task-register-fields" *ngIf="ehRegistroTarefaProjeto">
+        <div class="discursive-mode-heading">
+          <div>
+            <strong>Execução de tarefa do projeto</strong>
+            <small>Vincule o tempo trabalhado a uma etapa e a uma tarefa do planejamento.</small>
+          </div>
+          <button nz-button nzType="link" type="button" (click)="voltarParaSelecaoTipoRegistro()">
+            Trocar tipo de registro
+          </button>
+        </div>
+
+        <div nz-row [nzGutter]="24">
+          <div nz-col [nzSpan]="8">
+            <nz-form-item>
+              <nz-form-label nzRequired>Planejamento de projeto</nz-form-label>
+              <nz-form-control nzErrorTip="Selecione um planejamento orientado a projeto">
+                <nz-select formControlName="planejamento" nzShowSearch nzPlaceHolder="Selecione o planejamento">
+                  <nz-option
+                    *ngFor="let planejamento of planejamentosOrientadosAProjeto"
+                    [nzLabel]="planejamento.nome"
+                    [nzValue]="planejamento.id">
+                  </nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="8">
+            <nz-form-item>
+              <nz-form-label>Projeto relacionado</nz-form-label>
+              <nz-form-control>
+                <div class="linked-project-summary" [class.empty]="!planejamentoProjetoSelecionado?.projeto">
+                  <span>{{ planejamentoProjetoSelecionado?.projeto?.nome || 'Selecione o planejamento' }}</span>
+                  <small>Definido pela forma de acompanhamento</small>
+                </div>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="8">
+            <nz-form-item>
+              <nz-form-label nzRequired>Etapa</nz-form-label>
+              <nz-form-control nzErrorTip="Selecione uma etapa">
+                <nz-select
+                  formControlName="planejamentoProjetoEtapa"
+                  nzShowSearch
+                  [nzLoading]="carregandoEtapasPlanejamentoProjeto"
+                  [nzDisabled]="!validateForm.get('planejamento')?.value"
+                  nzPlaceHolder="Selecione a etapa">
+                  <nz-option *ngFor="let etapa of etapasPlanejamentoProjeto" [nzLabel]="etapa.nome" [nzValue]="etapa.id"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="12">
+            <nz-form-item>
+              <nz-form-label nzRequired>Tarefa executada</nz-form-label>
+              <nz-form-control nzErrorTip="Selecione ou cadastre uma tarefa">
+                <nz-select
+                  formControlName="planejamentoTarefa"
+                  nzShowSearch
+                  [nzDisabled]="!validateForm.get('planejamentoProjetoEtapa')?.value"
+                  nzPlaceHolder="Selecione a tarefa">
+                  <nz-option
+                    *ngFor="let tarefa of etapaPlanejamentoProjetoSelecionada?.tarefas || []"
+                    [nzLabel]="tarefa.titulo + (tarefa.concluida ? ' · concluída' : '')"
+                    [nzValue]="tarefa.id">
+                  </nz-option>
+                  <nz-option nzLabel="+ Cadastrar nova tarefa" [nzValue]="novaTarefaProjetoId"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="12" *ngIf="validateForm.get('planejamentoTarefa')?.value === novaTarefaProjetoId">
+            <nz-form-item>
+              <nz-form-label nzRequired>Nome da nova tarefa</nz-form-label>
+              <nz-form-control nzErrorTip="Informe um nome com até 180 caracteres">
+                <input nz-input maxlength="180" formControlName="novaTarefaProjeto" placeholder="Ex: Revisar a primeira versão" />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+        </div>
+      </section>
+
       <section class="discursive-register-fields" *ngIf="ehRegistroDiscursivo">
         <div class="discursive-mode-heading">
           <div>
@@ -195,7 +281,7 @@
               <nz-form-label>Planejamento</nz-form-label>
               <nz-form-control>
                 <nz-select formControlName="planejamento" nzShowSearch nzAllowClear nzPlaceHolder="Sem planejamento">
-                  <nz-option *ngFor="let planejamento of listaPlanejamentos" [nzLabel]="planejamento.nome" [nzValue]="planejamento.id"></nz-option>
+                  <nz-option *ngFor="let planejamento of planejamentosDisponiveis" [nzLabel]="planejamento.nome" [nzValue]="planejamento.id"></nz-option>
                 </nz-select>
               </nz-form-control>
             </nz-form-item>
@@ -329,7 +415,7 @@
         </p>
       </section>
 
-      <div class="recent-activities-action" *ngIf="!ehRegistroDiscursivo && validateForm.get('materia')?.value">
+      <div class="recent-activities-action" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto && validateForm.get('materia')?.value">
         <button
           nz-button
           nzType="default"
@@ -349,6 +435,30 @@
         </button>
       </div>
 
+      <div nz-row [nzGutter]="24" class="project-link-fields" *ngIf="!ehRegistroTarefaProjeto">
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Projeto relacionado</nz-form-label>
+            <nz-form-control>
+              <nz-select formControlName="projeto" nzShowSearch nzAllowClear nzPlaceHolder="Sem projeto">
+                <nz-option *ngFor="let projeto of projetosDisponiveis" [nzLabel]="projeto.nome" [nzValue]="projeto.id"></nz-option>
+              </nz-select>
+              <small *ngIf="validateForm.get('planejamento')?.value">Exibe somente projetos vinculados ao planejamento selecionado.</small>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Etapa do projeto</nz-form-label>
+            <nz-form-control>
+              <nz-select formControlName="projetoEtapa" nzShowSearch nzAllowClear [nzDisabled]="!validateForm.get('projeto')?.value" nzPlaceHolder="Nenhuma etapa específica">
+                <nz-option *ngFor="let etapa of etapasProjetoSelecionado" [nzLabel]="etapa.nome" [nzValue]="etapa.id"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+
       <div nz-row [nzGutter]="24">
         <div nz-col [nzSpan]="6">
           <nz-form-item>
@@ -360,7 +470,10 @@
           <nz-form-item>
             <nz-form-label>Conclusão</nz-form-label>
             <nz-form-control>
-              <label><input type="checkbox" formControlName="concluido" /> Sessão concluída</label>
+              <label>
+                <input type="checkbox" formControlName="concluido" />
+                {{ ehRegistroTarefaProjeto ? 'Concluir tarefa com este registro' : 'Sessão concluída' }}
+              </label>
             </nz-form-control>
           </nz-form-item>
         </div>
@@ -382,7 +495,7 @@
         </div>
       </div>
 
-      <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo">
+      <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto">
         <div nz-col [nzSpan]="8">
           <nz-form-item>
             <nz-form-label>Questões Feitas</nz-form-label>

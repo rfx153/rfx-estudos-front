@@ -1,0 +1,41 @@
+<section class="projects-page">
+  <header class="projects-header">
+    <div><span class="eyebrow">Trabalho e projetos</span><h1>Projetos</h1><p>Organize entregas, matérias, etapas e tempo investido.</p></div>
+    <a class="primary-action" routerLink="/projetos/novo">+ Novo projeto</a>
+  </header>
+
+  <form class="filters-card" (ngSubmit)="carregar()">
+    <label><span>Buscar</span><input name="nome" [(ngModel)]="filtros.nome" placeholder="Nome do projeto"></label>
+    @if (perfil.geral) {
+      <label><span>Categoria</span><select name="categoria" [(ngModel)]="filtros.categoriaId" (ngModelChange)="filtros.materiaId = null">
+        <option [ngValue]="null">Todas</option>@for (categoria of categorias; track categoria.id) { <option [ngValue]="categoria.id">{{ categoria.nome }}</option> }
+      </select></label>
+    }
+    <label><span>Matéria</span><select name="materia" [(ngModel)]="filtros.materiaId"><option [ngValue]="null">Todas</option>@for (materia of materiasFiltradas; track materia.id) { <option [ngValue]="materia.id">{{ materia.nome }}</option> }</select></label>
+    <label><span>Status</span><select name="status" [(ngModel)]="filtros.status"><option value="">Todos</option><option value="NAO_INICIADO">Não iniciado</option><option value="EM_ANDAMENTO">Em andamento</option><option value="PAUSADO">Pausado</option><option value="CONCLUIDO">Concluído</option><option value="CANCELADO">Cancelado</option></select></label>
+    <label><span>Prazo até</span><input type="date" name="prazo" [(ngModel)]="filtros.prazoAte"></label>
+    <div class="filter-actions"><button type="button" (click)="limparFiltros()">Limpar</button><button class="primary" type="submit">Filtrar</button></div>
+  </form>
+
+  @if (carregando) { <div class="empty-state">Carregando projetos...</div> }
+  @else if (!projetos.length) { <div class="empty-state"><strong>Nenhum projeto encontrado</strong><span>Crie seu primeiro projeto ou ajuste os filtros.</span></div> }
+  @else {
+    @for (grupo of grupos; track grupo.categoria.id) {
+      <section class="category-group" [style.--category-color]="grupo.categoria.cor">
+        @if (perfil.geral) { <header class="category-heading"><span class="category-dot"></span><div><h2>{{ grupo.categoria.nome }}</h2><small>{{ grupo.projetos.length }} projeto(s)</small></div></header> }
+        <div class="projects-grid">
+          @for (projeto of grupo.projetos; track projeto.id) {
+            <article class="project-card">
+              <div class="card-top"><span class="status-badge">{{ statusLabel(projeto.status) }}</span><span class="priority" [attr.data-priority]="projeto.prioridade">{{ projeto.prioridade }}</span></div>
+              <h3>{{ projeto.nome }}</h3><p>{{ projeto.objetivo || 'Sem descrição.' }}</p>
+              <div class="chips">@for (materia of projeto.materias.slice(0, 3); track materia.id) { <span>{{ materia.nome }}</span> }@if (projeto.materias.length > 3) { <span>+{{ projeto.materias.length - 3 }}</span> }</div>
+              <div class="progress-heading"><span>Progresso</span><strong>{{ projeto.progresso }}%</strong></div><div class="progress-track"><span [style.width.%]="projeto.progresso"></span></div>
+              <div class="card-meta"><span><strong>{{ projeto.etapas.length }}</strong> etapas</span><span><strong>{{ formatarMinutos(projeto.totalMinutos) }}</strong> registrados</span><span><strong>{{ projeto.dataFim ? (projeto.dataFim | date:'dd/MM/yyyy') : '—' }}</strong> prazo</span></div>
+              <footer><a [routerLink]="['/projetos', projeto.id]">Abrir projeto →</a><button type="button" (click)="excluir(projeto)">Excluir</button></footer>
+            </article>
+          }
+        </div>
+      </section>
+    }
+  }
+</section>

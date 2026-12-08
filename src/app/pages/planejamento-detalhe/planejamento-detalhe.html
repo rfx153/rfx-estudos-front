@@ -5,12 +5,23 @@
     [carregando]="carregando"
     [salvando]="salvando"
     [categorias]="perfil.categorias()"
+    [projetos]="projetos"
+    [carregandoProjetos]="carregandoProjetos"
     [exibirCategoria]="!id && perfil.geral"
+    (abrirProjetosSolicitado)="carregarProjetos()"
+    (categoriaAlterada)="categoriaPlanejamentoAlterada()"
+    (modoAlterado)="modoAcompanhamentoAlterado()"
     (salvarSolicitado)="salvar()"
     (voltarSolicitado)="voltar()"
   />
 
-  <section class="workspace" *ngIf="id && !carregando">
+  <app-planejamento-projeto-etapas
+    *ngIf="id && !carregando && planejamento?.projeto"
+    [planejamentoId]="id"
+    [projetoNome]="planejamento!.projeto!.nome"
+  />
+
+  <section class="workspace" *ngIf="id && !carregando && planejamento?.modoAcompanhamento !== 'PROJETO'">
     <div class="workspace-heading">
       <div>
         <h3>Matérias</h3>
