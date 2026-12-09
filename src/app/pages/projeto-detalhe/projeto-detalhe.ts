@@ -2,14 +2,17 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, Observable } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { Categoria, CategoriaService } from '../../services/categoria.service';
 import { Material, MaterialService } from '../../services/material.service';
 import { Materia, MateriaService } from '../../services/materia.service';
 import { PerfilService } from '../../services/perfil.service';
 import { Planejamento, PlanejamentoService } from '../../services/planejamento.service';
-import { EtapaStatus, Projeto, ProjetoEtapa, ProjetoRequest, ProjetoService } from '../../services/projeto.service';
+import { EtapaStatus, Projeto, ProjetoEtapa, ProjetoRequest, ProjetoService, ProjetoTarefa } from '../../services/projeto.service';
+
+type AbaProjeto = 'visao-geral' | 'etapas' | 'conexoes' | 'registros';
+type ModalProjeto = 'projeto' | 'etapa' | 'tarefa' | 'hora' | 'observacao' | 'link' | null;
 
 @Component({
   selector: 'app-projeto-detalhe', standalone: true,
@@ -35,225 +38,352 @@ export class ProjetoDetalheComponent implements OnInit {
   planejamentos: Planejamento[] = [];
   carregando = true;
   salvando = false;
+  carregandoConexoes = false;
+  abaAtiva: AbaProjeto = 'visao-geral';
+  modalAtivo: ModalProjeto = null;
+  etapasExpandidas = new Set<number>();
   etapaArrastada?: number;
-  conexoesAbertas = { materias: false, planejamentos: false, materiais: false };
-  conexoesCarregadas = { materias: false, planejamentos: false, materiais: false };
-  carregandoConexoes = { materias: false, planejamentos: false, materiais: false };
 
-  form: ProjetoRequest = { categoriaId: null, nome: '', objetivo: '', dataInicio: '', dataFim: '', status: 'NAO_INICIADO', prioridade: 'MEDIA', materiaIds: [], materialIds: [], planejamentoIds: [] };
-  etapa = this.novaEtapa();
-  hora = { data: this.hoje(), horas: 1, descricao: '' };
-  link = { titulo: '', url: '' };
-  observacao = '';
+  form: ProjetoRequest = this.novoProjeto();
+  etapaForm = this.novaEtapa();
+  tarefaForm = this.novaTarefa();
+  etapaDaTarefaId?: number;
+  horaForm = { data: this.hoje(), horas: 1, descricao: '' };
+  observacaoForm = '';
+  linkForm = { titulo: '', url: '' };
+  buscaPlanejamento = '';
+  buscaMaterial = '';
+  planejamentoSelecionadoId: number | null = null;
+  materialSelecionadoId: number | null = null;
 
   ngOnInit(): void {
-    const parametro = this.route.snapshot.paramMap.get('id');
-    const id = parametro && parametro !== 'novo' ? Number(parametro) : null;
-    if (id) {
-      this.carregar(id);
-    } else {
-      this.form.categoriaId = this.perfil.categoriaId;
-      this.carregando = false;
-    }
-
+    this.route.queryParamMap.subscribe(parametros => {
+      const aba = parametros.get('aba');
+      this.abaAtiva = this.abaValida(aba) ? aba : 'visao-geral';
+      if (this.abaAtiva === 'conexoes' && this.projeto) this.carregarConexoes();
+    });
     this.categoriaService.listarTodas().subscribe({
       next: categorias => {
         this.categorias = categorias;
+        if (!this.projeto && this.form.categoriaId) this.carregarMateriasDaCategoria(false);
         this.cdr.markForCheck();
       },
-      error: () => {
-        this.message.error('Não foi possível carregar as categorias.');
-        this.cdr.markForCheck();
-      },
+      error: () => this.message.error('Não foi possível carregar as categorias.'),
     });
+    const parametro = this.route.snapshot.paramMap.get('id');
+    const id = parametro && parametro !== 'novo' ? Number(parametro) : null;
+    if (id) this.carregar(id);
+    else { this.form.categoriaId = this.perfil.categoriaId; this.carregando = false; }
   }
 
   carregar(id: number): void {
-    this.service.buscar(id).pipe(finalize(() => {
-      this.carregando = false;
-      this.cdr.markForCheck();
-    })).subscribe({
+    this.service.buscar(id).pipe(finalize(() => { this.carregando = false; this.cdr.markForCheck(); })).subscribe({
       next: projeto => {
-        this.projeto = projeto;
+        this.atualizarProjeto(projeto);
         this.materias = projeto.materias;
         this.materiais = projeto.materiais;
         this.planejamentos = projeto.planejamentos;
         this.preencherForm(projeto);
+        if (projeto.etapas[0]) this.etapasExpandidas.add(projeto.etapas[0].id);
+        if (this.abaAtiva === 'conexoes') this.carregarConexoes();
       },
       error: () => { this.message.error('Projeto não encontrado.'); this.router.navigate(['/projetos']); },
     });
   }
 
-  salvar(): void {
+  selecionarAba(aba: AbaProjeto): void {
+    this.abaAtiva = aba;
+    this.router.navigate([], { relativeTo: this.route, queryParams: aba === 'visao-geral' ? {} : { aba }, replaceUrl: true });
+    if (aba === 'conexoes') this.carregarConexoes();
+  }
+
+  abrirEdicaoProjeto(): void {
+    if (!this.projeto) return;
+    this.preencherForm(this.projeto);
+    this.carregarMateriasDaCategoria(false);
+    this.modalAtivo = 'projeto';
+  }
+
+  salvarProjeto(): void {
     if (!this.form.nome.trim()) { this.message.warning('Informe o nome do projeto.'); return; }
-    if (this.form.categoriaId == null) { this.message.warning('Escolha a categoria do projeto, inclusive Sem categoria quando necessário.'); return; }
-    if (this.form.dataInicio && this.form.dataFim && this.form.dataFim < this.form.dataInicio) { this.message.warning('A data final deve ser posterior à data inicial.'); return; }
-    const dados = { ...this.form, nome: this.form.nome.trim(), objetivo: this.form.objetivo?.trim() || null, dataInicio: this.form.dataInicio || null, dataFim: this.form.dataFim || null };
+    if (this.form.categoriaId == null) { this.message.warning('Escolha a categoria do projeto.'); return; }
+    if (this.form.dataInicio && this.form.dataFim && this.form.dataFim < this.form.dataInicio) {
+      this.message.warning('A previsão de conclusão deve ser posterior à data inicial.'); return;
+    }
     const criando = !this.projeto;
     this.salvando = true;
-    const req = criando ? this.service.criar(dados) : this.service.atualizar(this.projeto!.id, dados);
-    req.pipe(finalize(() => {
-      this.salvando = false;
-      this.cdr.markForCheck();
-    })).subscribe({
+    const requisicao = criando ? this.service.criar(this.dadosProjeto()) : this.service.atualizar(this.projeto!.id, this.dadosProjeto());
+    requisicao.pipe(finalize(() => { this.salvando = false; this.cdr.markForCheck(); })).subscribe({
       next: projeto => {
-        this.projeto = projeto; this.preencherForm(projeto); this.message.success('Projeto salvo.');
+        this.atualizarProjeto(projeto); this.preencherForm(projeto); this.fecharModal();
+        this.message.success(criando ? 'Projeto criado.' : 'Projeto atualizado.');
         if (criando) this.router.navigate(['/projetos', projeto.id], { replaceUrl: true });
       },
-      error: () => this.message.error('Não foi possível salvar. Confira categoria, matérias e datas.'),
+      error: () => this.message.error('Não foi possível salvar o projeto.'),
     });
   }
 
   categoriaAlterada(): void {
     this.form.materiaIds = [];
     this.form.planejamentoIds = [];
-    this.materias = [];
-    this.planejamentos = [];
-    this.conexoesAbertas.materias = false;
-    this.conexoesAbertas.planejamentos = false;
-    this.conexoesCarregadas.materias = false;
-    this.conexoesCarregadas.planejamentos = false;
+    this.carregarMateriasDaCategoria(true);
   }
 
-  get materiasFiltradas(): Materia[] {
-    if (!this.form.categoriaId) return [];
-    return this.materias.filter(m => m.categorias?.some(c => c.id === this.form.categoriaId));
-  }
-
-  get planejamentosFiltrados(): Planejamento[] {
-    return this.form.categoriaId ? this.planejamentos.filter(p => p.categoria?.id === this.form.categoriaId) : [];
-  }
-
-  get categoriaSelecionada(): Categoria | undefined {
-    return this.categorias.find(categoria => categoria.id === this.form.categoriaId);
-  }
-
-  vinculado(campo: 'materiaIds' | 'materialIds' | 'planejamentoIds', id: number): boolean {
-    return this.form[campo].includes(id);
-  }
-
-  alternarVinculo(campo: 'materiaIds' | 'materialIds' | 'planejamentoIds', id: number): void {
-    const selecionados = new Set(this.form[campo]);
-    if (selecionados.has(id)) selecionados.delete(id); else selecionados.add(id);
-    this.form[campo] = [...selecionados];
-  }
-
-  alternarConexao(tipo: 'materias' | 'planejamentos' | 'materiais'): void {
-    this.conexoesAbertas[tipo] = !this.conexoesAbertas[tipo];
-    if (this.conexoesAbertas[tipo] && !this.conexoesCarregadas[tipo]) {
-      this.carregarConexao(tipo);
-    }
-  }
-
-  private carregarConexao(tipo: 'materias' | 'planejamentos' | 'materiais'): void {
-    if ((tipo === 'materias' || tipo === 'planejamentos') && this.form.categoriaId == null) {
-      this.message.warning('Escolha uma categoria primeiro.');
-      this.conexoesAbertas[tipo] = false;
-      return;
-    }
-
-    this.carregandoConexoes[tipo] = true;
-    if (tipo === 'materias') {
-      this.carregarItensConexao(tipo, this.materiaService.listarPorCategoria(this.form.categoriaId!),
-        itens => this.materias = this.mesclarPorId(this.materias, itens));
-      return;
-    }
-    if (tipo === 'planejamentos') {
-      this.carregarItensConexao(tipo, this.planejamentoService.listarPorCategoria(this.form.categoriaId!),
-        itens => this.planejamentos = this.mesclarPorId(this.planejamentos, itens));
-      return;
-    }
-    this.carregarItensConexao(tipo, this.materialService.listar(),
-      itens => this.materiais = this.mesclarPorId(this.materiais, itens));
-  }
-
-  private carregarItensConexao<T extends { id?: number }>(
-    tipo: 'materias' | 'planejamentos' | 'materiais',
-    requisicao: Observable<T[]>,
-    atualizar: (itens: T[]) => void,
-  ): void {
-    requisicao.pipe(finalize(() => {
-      this.carregandoConexoes[tipo] = false;
-      this.cdr.markForCheck();
-    })).subscribe({
-      next: itens => {
-        atualizar(itens);
-        this.conexoesCarregadas[tipo] = true;
-      },
-      error: () => this.message.error(`Não foi possível carregar ${tipo}.`),
-    });
-  }
-
-  private mesclarPorId<T extends { id?: number }>(atuais: T[], novos: T[]): T[] {
-    const itens = new Map<number, T>();
-    [...atuais, ...novos].forEach(item => { if (item.id != null) itens.set(item.id, item); });
-    return [...itens.values()];
+  abrirEtapa(etapa?: ProjetoEtapa): void {
+    this.etapaForm = etapa ? {
+      id: etapa.id, nome: etapa.nome, descricao: etapa.descricao || '', dataFim: etapa.dataFim || '',
+      status: etapa.status, estimativaHoras: etapa.estimativaMinutos ? etapa.estimativaMinutos / 60 : null,
+    } : this.novaEtapa();
+    this.modalAtivo = 'etapa';
   }
 
   salvarEtapa(): void {
-    if (!this.projeto || !this.etapa.nome.trim()) { this.message.warning('Informe o nome da etapa.'); return; }
-    const dados: Partial<ProjetoEtapa> = { nome: this.etapa.nome.trim(), descricao: this.etapa.descricao.trim() || null, dataFim: this.etapa.dataFim || null, status: this.etapa.status, estimativaMinutos: this.etapa.estimativaHoras ? Math.round(this.etapa.estimativaHoras * 60) : null };
-    const req = this.etapa.id ? this.service.atualizarEtapa(this.projeto.id, this.etapa.id, dados) : this.service.adicionarEtapa(this.projeto.id, dados);
-    req.subscribe({ next: p => { this.atualizarProjeto(p); this.etapa = this.novaEtapa(); this.message.success('Etapa salva.'); }, error: () => this.message.error('Não foi possível salvar a etapa.') });
-  }
-
-  editarEtapa(etapa: ProjetoEtapa): void {
-    this.etapa = { id: etapa.id, nome: etapa.nome, descricao: etapa.descricao || '', dataFim: etapa.dataFim || '', status: etapa.status, estimativaHoras: etapa.estimativaMinutos ? etapa.estimativaMinutos / 60 : null };
-  }
-
-  alternarConclusao(etapa: ProjetoEtapa): void {
-    if (!this.projeto) return;
-    this.service.atualizarEtapa(this.projeto.id, etapa.id, { ...etapa, status: etapa.status === 'CONCLUIDA' ? 'NAO_INICIADA' : 'CONCLUIDA' }).subscribe({
-      next: p => this.atualizarProjeto(p), error: () => this.message.error('Não foi possível atualizar a etapa.'),
+    if (!this.projeto || !this.etapaForm.nome.trim()) { this.message.warning('Informe o nome da etapa.'); return; }
+    const dados: Partial<ProjetoEtapa> = {
+      nome: this.etapaForm.nome.trim(), descricao: this.etapaForm.descricao.trim() || null,
+      dataFim: this.etapaForm.dataFim || null, status: this.etapaForm.status,
+      estimativaMinutos: this.etapaForm.estimativaHoras ? Math.round(this.etapaForm.estimativaHoras * 60) : null,
+    };
+    this.salvando = true;
+    const requisicao = this.etapaForm.id
+      ? this.service.atualizarEtapa(this.projeto.id, this.etapaForm.id, dados)
+      : this.service.adicionarEtapa(this.projeto.id, dados);
+    requisicao.pipe(finalize(() => { this.salvando = false; this.cdr.markForCheck(); })).subscribe({
+      next: projeto => {
+        this.atualizarProjeto(projeto);
+        const criada = projeto.etapas.find(item => item.nome === dados.nome);
+        if (criada) this.etapasExpandidas.add(criada.id);
+        this.fecharModal(); this.message.success('Etapa salva.');
+      },
+      error: () => this.message.error('Não foi possível salvar a etapa.'),
     });
   }
 
   excluirEtapa(etapa: ProjetoEtapa): void {
-    if (!this.projeto || !confirm(`Excluir a etapa "${etapa.nome}"?`)) return;
-    this.service.excluirEtapa(this.projeto.id, etapa.id).subscribe({ next: p => this.atualizarProjeto(p), error: () => this.message.error('Não foi possível excluir.') });
+    if (!this.projeto || !confirm(`Excluir a etapa "${etapa.nome}" e suas tarefas?`)) return;
+    this.service.excluirEtapa(this.projeto.id, etapa.id).subscribe({
+      next: projeto => { this.atualizarProjeto(projeto); this.message.success('Etapa excluída.'); },
+      error: () => this.message.error('Não foi possível excluir a etapa.'),
+    });
+  }
+
+  alternarEtapa(etapa: ProjetoEtapa): void {
+    if (!this.projeto) return;
+    this.service.atualizarEtapa(this.projeto.id, etapa.id, {
+      nome: etapa.nome, descricao: etapa.descricao, dataFim: etapa.dataFim,
+      estimativaMinutos: etapa.estimativaMinutos,
+      status: etapa.status === 'CONCLUIDA' ? 'NAO_INICIADA' : 'CONCLUIDA',
+    }).subscribe({ next: projeto => this.atualizarProjeto(projeto), error: () => this.message.error('Não foi possível atualizar a etapa.') });
+  }
+
+  alternarExpansao(etapaId: number): void {
+    if (this.etapasExpandidas.has(etapaId)) this.etapasExpandidas.delete(etapaId);
+    else this.etapasExpandidas.add(etapaId);
+  }
+  etapaExpandida(etapaId: number): boolean { return this.etapasExpandidas.has(etapaId); }
+
+  abrirTarefa(etapa: ProjetoEtapa, tarefa?: ProjetoTarefa): void {
+    this.etapaDaTarefaId = etapa.id;
+    this.tarefaForm = tarefa ? {
+      id: tarefa.id, nome: tarefa.nome, descricao: tarefa.descricao || '', dataFim: tarefa.dataFim || '', status: tarefa.status,
+    } : this.novaTarefa();
+    this.modalAtivo = 'tarefa';
+  }
+
+  salvarTarefa(): void {
+    if (!this.projeto || !this.etapaDaTarefaId || !this.tarefaForm.nome.trim()) {
+      this.message.warning('Informe o nome da tarefa.'); return;
+    }
+    const dados: Partial<ProjetoTarefa> = {
+      nome: this.tarefaForm.nome.trim(), descricao: this.tarefaForm.descricao.trim() || null,
+      dataFim: this.tarefaForm.dataFim || null, status: this.tarefaForm.status,
+    };
+    this.salvando = true;
+    const requisicao = this.tarefaForm.id
+      ? this.service.atualizarTarefa(this.projeto.id, this.etapaDaTarefaId, this.tarefaForm.id, dados)
+      : this.service.adicionarTarefa(this.projeto.id, this.etapaDaTarefaId, dados);
+    requisicao.pipe(finalize(() => { this.salvando = false; this.cdr.markForCheck(); })).subscribe({
+      next: projeto => { this.atualizarProjeto(projeto); this.fecharModal(); this.message.success('Tarefa salva.'); },
+      error: () => this.message.error('Não foi possível salvar a tarefa.'),
+    });
+  }
+
+  alternarTarefa(etapa: ProjetoEtapa, tarefa: ProjetoTarefa): void {
+    if (!this.projeto) return;
+    this.service.atualizarTarefa(this.projeto.id, etapa.id, tarefa.id, {
+      nome: tarefa.nome, descricao: tarefa.descricao, dataFim: tarefa.dataFim,
+      status: tarefa.status === 'CONCLUIDA' ? 'NAO_INICIADA' : 'CONCLUIDA',
+    }).subscribe({ next: projeto => this.atualizarProjeto(projeto), error: () => this.message.error('Não foi possível atualizar a tarefa.') });
+  }
+
+  excluirTarefa(etapa: ProjetoEtapa, tarefa: ProjetoTarefa): void {
+    if (!this.projeto || !confirm(`Excluir a tarefa "${tarefa.nome}"?`)) return;
+    this.service.excluirTarefa(this.projeto.id, etapa.id, tarefa.id).subscribe({
+      next: projeto => this.atualizarProjeto(projeto), error: () => this.message.error('Não foi possível excluir a tarefa.'),
+    });
   }
 
   iniciarArraste(index: number): void { this.etapaArrastada = index; }
   soltarEtapa(indice: number): void {
     if (!this.projeto || this.etapaArrastada == null || this.etapaArrastada === indice) return;
-    const etapas = [...this.projeto.etapas]; const [movida] = etapas.splice(this.etapaArrastada, 1); etapas.splice(indice, 0, movida); this.etapaArrastada = undefined;
-    this.service.reordenarEtapas(this.projeto.id, etapas.map(e => e.id)).subscribe({ next: p => this.atualizarProjeto(p), error: () => this.message.error('Não foi possível reordenar.') });
+    const etapas = [...this.projeto.etapas];
+    const [movida] = etapas.splice(this.etapaArrastada, 1);
+    etapas.splice(indice, 0, movida);
+    this.etapaArrastada = undefined;
+    this.service.reordenarEtapas(this.projeto.id, etapas.map(item => item.id)).subscribe({
+      next: projeto => this.atualizarProjeto(projeto), error: () => this.message.error('Não foi possível reordenar as etapas.'),
+    });
+  }
+
+  tarefasConcluidas(etapa: ProjetoEtapa): number { return etapa.tarefas.filter(item => item.status === 'CONCLUIDA').length; }
+  progressoEtapa(etapa: ProjetoEtapa): number {
+    return etapa.tarefas.length ? Math.round(this.tarefasConcluidas(etapa) * 100 / etapa.tarefas.length) : 0;
+  }
+  proximaTarefa(etapa: ProjetoEtapa): ProjetoTarefa | undefined { return etapa.tarefas.find(item => item.status !== 'CONCLUIDA'); }
+
+  carregarConexoes(): void {
+    if (!this.projeto || this.carregandoConexoes) return;
+    this.carregandoConexoes = true;
+    forkJoin({
+      planejamentos: this.planejamentoService.listarPorCategoria(this.projeto.categoria.id),
+      materiais: this.materialService.listar(),
+    }).pipe(finalize(() => { this.carregandoConexoes = false; this.cdr.markForCheck(); })).subscribe({
+      next: ({ planejamentos, materiais }) => {
+        this.planejamentos = this.mesclarPorId(this.planejamentos, planejamentos);
+        this.materiais = this.mesclarPorId(this.materiais, materiais);
+      },
+      error: () => this.message.error('Não foi possível carregar as opções de conexão.'),
+    });
+  }
+
+  get planejamentosDisponiveis(): Planejamento[] {
+    const vinculados = new Set(this.projeto?.planejamentos.map(item => item.id));
+    const termo = this.buscaPlanejamento.trim().toLocaleLowerCase();
+    return this.planejamentos.filter(item => !vinculados.has(item.id) && (!termo || item.nome.toLocaleLowerCase().includes(termo)));
+  }
+  get materiaisDisponiveis(): Material[] {
+    const vinculados = new Set(this.projeto?.materiais.map(item => item.id));
+    const termo = this.buscaMaterial.trim().toLocaleLowerCase();
+    return this.materiais.filter(item => !vinculados.has(item.id) && (!termo || item.nome.toLocaleLowerCase().includes(termo)));
+  }
+
+  vincularPlanejamento(): void {
+    if (!this.planejamentoSelecionadoId) return;
+    this.atualizarVinculos({ planejamentoIds: [...this.form.planejamentoIds, this.planejamentoSelecionadoId] });
+    this.planejamentoSelecionadoId = null;
+  }
+  removerPlanejamento(id: number): void { this.atualizarVinculos({ planejamentoIds: this.form.planejamentoIds.filter(item => item !== id) }); }
+  vincularMaterial(): void {
+    if (!this.materialSelecionadoId) return;
+    this.atualizarVinculos({ materialIds: [...this.form.materialIds, this.materialSelecionadoId] });
+    this.materialSelecionadoId = null;
+  }
+  removerMaterial(id: number): void { this.atualizarVinculos({ materialIds: this.form.materialIds.filter(item => item !== id) }); }
+
+  abrirModal(modal: 'hora' | 'observacao' | 'link'): void {
+    if (modal === 'hora') this.horaForm = { data: this.hoje(), horas: 1, descricao: '' };
+    if (modal === 'observacao') this.observacaoForm = '';
+    if (modal === 'link') this.linkForm = { titulo: '', url: '' };
+    this.modalAtivo = modal;
   }
 
   adicionarHora(): void {
-    if (!this.projeto || !this.hora.data || this.hora.horas <= 0) return;
-    this.service.adicionarHora(this.projeto.id, { data: this.hora.data, minutos: Math.round(this.hora.horas * 60), descricao: this.hora.descricao.trim() || null }).subscribe({
-      next: p => { this.atualizarProjeto(p); this.hora = { data: this.hoje(), horas: 1, descricao: '' }; }, error: () => this.message.error('Não foi possível registrar as horas.'),
+    if (!this.projeto || !this.horaForm.data || this.horaForm.horas <= 0) return;
+    this.salvando = true;
+    this.service.adicionarHora(this.projeto.id, {
+      data: this.horaForm.data, minutos: Math.round(this.horaForm.horas * 60), descricao: this.horaForm.descricao.trim() || null,
+    }).pipe(finalize(() => { this.salvando = false; this.cdr.markForCheck(); })).subscribe({
+      next: projeto => { this.atualizarProjeto(projeto); this.fecharModal(); },
+      error: () => this.message.error('Não foi possível registrar as horas.'),
     });
   }
-  excluirHora(id: number): void { if (this.projeto) this.service.excluirHora(this.projeto.id, id).subscribe(p => this.atualizarProjeto(p)); }
-
-  adicionarLink(): void {
-    if (!this.projeto || !this.link.titulo.trim() || !/^https?:\/\//i.test(this.link.url)) { this.message.warning('Informe título e uma URL http(s) válida.'); return; }
-    this.service.adicionarLink(this.projeto.id, { titulo: this.link.titulo.trim(), url: this.link.url.trim() }).subscribe({ next: p => { this.atualizarProjeto(p); this.link = { titulo: '', url: '' }; }, error: () => this.message.error('Não foi possível adicionar o link.') });
-  }
-  excluirLink(id: number): void { if (this.projeto) this.service.excluirLink(this.projeto.id, id).subscribe(p => this.atualizarProjeto(p)); }
+  excluirHora(id: number): void { if (this.projeto) this.service.excluirHora(this.projeto.id, id).subscribe(projeto => this.atualizarProjeto(projeto)); }
 
   adicionarObservacao(): void {
-    if (!this.projeto || !this.observacao.trim()) return;
-    this.service.adicionarObservacao(this.projeto.id, this.observacao.trim()).subscribe({ next: p => { this.atualizarProjeto(p); this.observacao = ''; }, error: () => this.message.error('Não foi possível adicionar a observação.') });
+    if (!this.projeto || !this.observacaoForm.trim()) return;
+    this.salvando = true;
+    this.service.adicionarObservacao(this.projeto.id, this.observacaoForm.trim())
+      .pipe(finalize(() => { this.salvando = false; this.cdr.markForCheck(); }))
+      .subscribe({ next: projeto => { this.atualizarProjeto(projeto); this.fecharModal(); }, error: () => this.message.error('Não foi possível adicionar a observação.') });
   }
-  excluirObservacao(id: number): void { if (this.projeto) this.service.excluirObservacao(this.projeto.id, id).subscribe(p => this.atualizarProjeto(p)); }
+  excluirObservacao(id: number): void { if (this.projeto) this.service.excluirObservacao(this.projeto.id, id).subscribe(projeto => this.atualizarProjeto(projeto)); }
 
-  get historico() { return this.projeto?.historicoEtapas || []; }
-  formatarMinutos(minutos: number): string { const h = Math.floor(minutos / 60), m = minutos % 60; return h ? `${h}h${m ? ` ${m}min` : ''}` : `${m}min`; }
-  tempoRegistro(tempo?: string): string {
-    if (!tempo) return '0min';
-    const [h, m, s] = tempo.split(':').map(Number);
-    return this.formatarMinutos(h * 60 + m + (s >= 30 ? 1 : 0));
+  adicionarLink(): void {
+    if (!this.projeto || !this.linkForm.titulo.trim() || !/^https?:\/\//i.test(this.linkForm.url)) {
+      this.message.warning('Informe um título e uma URL http(s) válida.'); return;
+    }
+    this.salvando = true;
+    this.service.adicionarLink(this.projeto.id, { titulo: this.linkForm.titulo.trim(), url: this.linkForm.url.trim() })
+      .pipe(finalize(() => { this.salvando = false; this.cdr.markForCheck(); }))
+      .subscribe({ next: projeto => { this.atualizarProjeto(projeto); this.fecharModal(); }, error: () => this.message.error('Não foi possível adicionar o link.') });
+  }
+  excluirLink(id: number): void { if (this.projeto) this.service.excluirLink(this.projeto.id, id).subscribe(projeto => this.atualizarProjeto(projeto)); }
+
+  fecharModal(): void {
+    if (this.modalAtivo === 'projeto' && this.projeto) this.preencherForm(this.projeto);
+    this.modalAtivo = null;
+  }
+  statusProjeto(status: Projeto['status']): string {
+    return ({ NAO_INICIADO: 'Não iniciado', EM_ANDAMENTO: 'Em andamento', PAUSADO: 'Pausado', CONCLUIDO: 'Concluído', CANCELADO: 'Cancelado' })[status];
   }
   statusEtapa(status: EtapaStatus): string { return ({ NAO_INICIADA: 'Não iniciada', EM_ANDAMENTO: 'Em andamento', CONCLUIDA: 'Concluída' })[status]; }
+  formatarMinutos(minutos: number): string {
+    const horas = Math.floor(minutos / 60), restantes = minutos % 60;
+    return horas ? `${horas}h${restantes ? ` ${restantes}min` : ''}` : `${restantes}min`;
+  }
 
-  private preencherForm(p: Projeto): void { this.form = { categoriaId: p.categoria.id, nome: p.nome, objetivo: p.objetivo || '', dataInicio: p.dataInicio || '', dataFim: p.dataFim || '', status: p.status, prioridade: p.prioridade, materiaIds: p.materias.map(m => m.id!), materialIds: p.materiais.map(m => m.id!), planejamentoIds: p.planejamentos.map(item => item.id!) }; }
-  private atualizarProjeto(p: Projeto): void { this.projeto = p; this.cdr.markForCheck(); }
+  private atualizarVinculos(alteracao: Partial<Pick<ProjetoRequest, 'planejamentoIds' | 'materialIds'>>): void {
+    if (!this.projeto) return;
+    const dados = { ...this.dadosProjeto(), ...alteracao };
+    this.service.atualizar(this.projeto.id, dados).subscribe({
+      next: projeto => { this.atualizarProjeto(projeto); this.preencherForm(projeto); this.message.success('Conexões atualizadas.'); },
+      error: () => this.message.error('Não foi possível atualizar as conexões.'),
+    });
+  }
+
+  private carregarMateriasDaCategoria(limpar: boolean): void {
+    if (!this.form.categoriaId) return;
+    if (limpar) this.materias = [];
+    this.materiaService.listarPorCategoria(this.form.categoriaId).subscribe({
+      next: materias => { this.materias = this.mesclarPorId(this.materias, materias); this.cdr.markForCheck(); },
+      error: () => this.message.error('Não foi possível carregar as matérias.'),
+    });
+  }
+  private dadosProjeto(): ProjetoRequest {
+    return { ...this.form, nome: this.form.nome.trim(), objetivo: this.form.objetivo?.trim() || null, dataInicio: this.form.dataInicio || null, dataFim: this.form.dataFim || null };
+  }
+  private preencherForm(projeto: Projeto): void {
+    this.form = {
+      categoriaId: projeto.categoria.id, nome: projeto.nome, objetivo: projeto.objetivo || '',
+      dataInicio: projeto.dataInicio || '', dataFim: projeto.dataFim || '', status: projeto.status,
+      prioridade: projeto.prioridade, materiaIds: projeto.materias.map(item => item.id!),
+      materialIds: projeto.materiais.map(item => item.id!), planejamentoIds: projeto.planejamentos.map(item => item.id!),
+    };
+  }
+  private atualizarProjeto(projeto: Projeto): void {
+    projeto.etapas = projeto.etapas.map(etapa => ({ ...etapa, tarefas: etapa.tarefas || [] }));
+    this.projeto = projeto;
+    this.cdr.markForCheck();
+  }
+  private mesclarPorId<T extends { id?: number }>(atuais: T[], novos: T[]): T[] {
+    const itens = new Map<number, T>();
+    [...atuais, ...novos].forEach(item => { if (item.id != null) itens.set(item.id, item); });
+    return [...itens.values()];
+  }
+  private abaValida(aba: string | null): aba is AbaProjeto {
+    return aba === 'visao-geral' || aba === 'etapas' || aba === 'conexoes' || aba === 'registros';
+  }
+  private novoProjeto(): ProjetoRequest {
+    return { categoriaId: null, nome: '', objetivo: '', dataInicio: '', dataFim: '', status: 'NAO_INICIADO', prioridade: 'MEDIA', materiaIds: [], materialIds: [], planejamentoIds: [] };
+  }
+  private novaEtapa(): { id?: number; nome: string; descricao: string; dataFim: string; status: EtapaStatus; estimativaHoras: number | null } {
+    return { nome: '', descricao: '', dataFim: '', status: 'NAO_INICIADA', estimativaHoras: null };
+  }
+  private novaTarefa(): { id?: number; nome: string; descricao: string; dataFim: string; status: EtapaStatus } {
+    return { nome: '', descricao: '', dataFim: '', status: 'NAO_INICIADA' };
+  }
   private hoje(): string {
     const data = new Date();
     return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
   }
-  novaEtapa(): { id?: number; nome: string; descricao: string; dataFim: string; status: EtapaStatus; estimativaHoras: number | null } { return { nome: '', descricao: '', dataFim: '', status: 'NAO_INICIADA', estimativaHoras: null }; }
 }

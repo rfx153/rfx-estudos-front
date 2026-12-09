@@ -12,6 +12,17 @@ export type ProjetoStatus = 'NAO_INICIADO' | 'EM_ANDAMENTO' | 'PAUSADO' | 'CONCL
 export type ProjetoPrioridade = 'BAIXA' | 'MEDIA' | 'ALTA';
 export type EtapaStatus = 'NAO_INICIADA' | 'EM_ANDAMENTO' | 'CONCLUIDA';
 
+export interface ProjetoTarefa {
+  id: number;
+  nome: string;
+  descricao?: string | null;
+  ordem: number;
+  dataFim?: string | null;
+  status: EtapaStatus;
+  concluidaEm?: string | null;
+  criadoEm: string;
+}
+
 export interface ProjetoEtapa {
   id: number;
   nome: string;
@@ -22,6 +33,7 @@ export interface ProjetoEtapa {
   estimativaMinutos?: number | null;
   concluidaEm?: string | null;
   criadoEm: string;
+  tarefas: ProjetoTarefa[];
 }
 
 export interface ProjetoHora {
@@ -140,6 +152,15 @@ export class ProjetoService {
   }
   excluirEtapa(id: number, etapaId: number): Observable<Projeto> {
     return this.http.delete<Projeto>(`${this.apiUrl}/${id}/etapas/${etapaId}`);
+  }
+  adicionarTarefa(id: number, etapaId: number, dados: Partial<ProjetoTarefa>): Observable<Projeto> {
+    return this.http.post<Projeto>(`${this.apiUrl}/${id}/etapas/${etapaId}/tarefas`, dados);
+  }
+  atualizarTarefa(id: number, etapaId: number, tarefaId: number, dados: Partial<ProjetoTarefa>): Observable<Projeto> {
+    return this.http.put<Projeto>(`${this.apiUrl}/${id}/etapas/${etapaId}/tarefas/${tarefaId}`, dados);
+  }
+  excluirTarefa(id: number, etapaId: number, tarefaId: number): Observable<Projeto> {
+    return this.http.delete<Projeto>(`${this.apiUrl}/${id}/etapas/${etapaId}/tarefas/${tarefaId}`);
   }
 
   adicionarHora(id: number, dados: { data: string; minutos: number; descricao?: string | null }): Observable<Projeto> {

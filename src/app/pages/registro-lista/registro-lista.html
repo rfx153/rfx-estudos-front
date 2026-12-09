@@ -195,7 +195,64 @@
         </div>
       </div>
 
-      <section class="project-task-register-fields" *ngIf="ehRegistroTarefaProjeto">
+      <section class="project-task-register-fields" *ngIf="ehRegistroTarefaProjeto && !modoTarefaProjetoLegado">
+        <div class="discursive-mode-heading">
+          <div>
+            <strong>Execução de tarefa do projeto</strong>
+            <small>Registre o trabalho diretamente no projeto. Planejamento não é obrigatório.</small>
+          </div>
+          <button nz-button nzType="link" type="button" (click)="voltarParaSelecaoTipoRegistro()">
+            Trocar tipo de registro
+          </button>
+        </div>
+
+        <div nz-row [nzGutter]="24">
+          <div nz-col [nzSpan]="8">
+            <nz-form-item>
+              <nz-form-label nzRequired>Projeto</nz-form-label>
+              <nz-form-control nzErrorTip="Selecione um projeto">
+                <nz-select formControlName="projeto" nzShowSearch nzPlaceHolder="Selecione o projeto">
+                  <nz-option *ngFor="let projeto of listaProjetos" [nzLabel]="projeto.nome" [nzValue]="projeto.id"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="8">
+            <nz-form-item>
+              <nz-form-label>Etapa</nz-form-label>
+              <nz-form-control>
+                <nz-select formControlName="projetoEtapa" nzShowSearch nzAllowClear [nzDisabled]="!projetoSelecionado" nzPlaceHolder="Opcional">
+                  <nz-option *ngFor="let etapa of etapasProjetoSelecionado" [nzLabel]="etapa.nome" [nzValue]="etapa.id"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="8">
+            <nz-form-item>
+              <nz-form-label>Tarefa</nz-form-label>
+              <nz-form-control>
+                <nz-select formControlName="projetoTarefa" nzShowSearch nzAllowClear [nzDisabled]="!etapaDiretaProjetoSelecionada" nzPlaceHolder="Opcional">
+                  <nz-option *ngFor="let tarefa of tarefasProjetoSelecionadas" [nzLabel]="tarefa.nome + (tarefa.status === 'CONCLUIDA' ? ' · concluída' : '')" [nzValue]="tarefa.id"></nz-option>
+                  <nz-option nzLabel="+ Cadastrar nova tarefa" [nzValue]="novaTarefaProjetoId"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div nz-col [nzSpan]="12" *ngIf="validateForm.get('projetoTarefa')?.value === novaTarefaProjetoId">
+            <nz-form-item>
+              <nz-form-label nzRequired>Nome da nova tarefa</nz-form-label>
+              <nz-form-control nzErrorTip="Informe um nome com até 180 caracteres">
+                <input nz-input maxlength="180" formControlName="novaTarefaProjeto" placeholder="Ex: Revisar a primeira versão" />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+        </div>
+      </section>
+
+      <section class="project-task-register-fields" *ngIf="ehRegistroTarefaProjeto && modoTarefaProjetoLegado">
         <div class="discursive-mode-heading">
           <div>
             <strong>Execução de tarefa do projeto</strong>

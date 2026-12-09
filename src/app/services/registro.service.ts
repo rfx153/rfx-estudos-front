@@ -15,7 +15,7 @@ import type {
 } from './planejamento.service';
 import { environment } from '../../environments/environment.development';
 import { Categoria } from './categoria.service';
-import type { Projeto, ProjetoEtapa } from './projeto.service';
+import type { Projeto, ProjetoEtapa, ProjetoTarefa } from './projeto.service';
 
 // Interfaces espelhando o seu modelo Java
 export interface Assunto {
@@ -66,6 +66,7 @@ export interface Registro {
   planejamento?: Planejamento;
   projeto?: Projeto | null;
   projetoEtapa?: ProjetoEtapa | null;
+  projetoTarefa?: ProjetoTarefa | null;
   material?: Material | null;
   planejamentoMateria?: PlanejamentoMateria;
   planejamentoGrupoAssuntoItem?: PlanejamentoGrupoAssuntoItem;
