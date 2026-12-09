@@ -188,7 +188,7 @@ export class VisualizarRegistrosComponent implements OnInit {
   abrirDetalhes(registro: Registro): void {
     this.detalhesTitulo = registro.discursiva?.tema
       ? `Discursiva - ${registro.discursiva.tema}`
-      : `${registro.materia?.nome || 'Estudo'} - ${registro.assunto?.nome || 'Detalhes'}`;
+      : `${registro.materia?.nome || 'Estudo'} - ${registro.planejamentoMaterialEtapa?.nome || registro.assunto?.nome || registro.material?.nome || 'Detalhes'}`;
     this.registrosSelecionados = [registro];
     this.detalhesVisiveis = true;
   }

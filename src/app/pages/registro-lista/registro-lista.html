@@ -128,9 +128,21 @@
           </div>
         </ng-template>
 
-        <div nz-col [nzSpan]="6" *ngIf="validateForm.get('planejamento')?.value; else assuntoLivre">
+        <div nz-col [nzSpan]="6" *ngIf="planejamentoHibrido">
           <nz-form-item>
-            <nz-form-label [nzRequired]="materiaObrigatoria">Assunto</nz-form-label>
+            <nz-form-label nzRequired>Registrar por</nz-form-label>
+            <nz-form-control>
+              <nz-select formControlName="referenciaPlanejamento">
+                <nz-option nzLabel="Assunto" nzValue="ASSUNTO"></nz-option>
+                <nz-option nzLabel="Material direcionado" nzValue="MATERIAL"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div nz-col [nzSpan]="6" *ngIf="validateForm.get('planejamento')?.value && !registroDirecionadoAMaterial">
+          <nz-form-item>
+            <nz-form-label nzRequired>Assunto</nz-form-label>
             <nz-form-control nzErrorTip="Selecione o assunto">
               <nz-select formControlName="planejamentoGrupoAssuntoItem" nzShowSearch nzPlaceHolder="Selecione">
                 <nz-option *ngFor="let item of listaAssuntosPlanejamento" [nzValue]="item.itemId" [nzLabel]="rotuloAssuntoPlanejado(item)"></nz-option>
@@ -141,26 +153,58 @@
             </nz-form-control>
           </nz-form-item>
         </div>
-        <ng-template #assuntoLivre>
-          <div nz-col [nzSpan]="6">
-            <nz-form-item>
-              <nz-form-label nzRequired>Assunto</nz-form-label>
-              <nz-form-control nzErrorTip="Selecione ou cadastre o assunto">
-                <nz-select formControlName="assunto" nzShowSearch nzAllowClear nzPlaceHolder="Assunto" [nzDropdownRender]="renderTemplate">
-                  <nz-option *ngFor="let a of listaAssuntos" [nzLabel]="a.nome" [nzValue]="a.id"></nz-option>
-                </nz-select>
-                <ng-template #renderTemplate>
-                  <div class="dropdown-wrapper">
-                    <input type="text" nz-input #inputElement placeholder="Assunto existente ou novo..." />
-                    <button class="add-item-btn" nz-button nzType="link" type="button" [disabled]="criandoAssunto" [nzLoading]="criandoAssunto" (click)="cadastrarAssuntoRapido(inputElement)"><i nz-icon nzType="plus"></i> Usar/Criar</button>
-                  </div>
-                </ng-template>
-              </nz-form-control>
-            </nz-form-item>
-          </div>
-        </ng-template>
+        <div nz-col [nzSpan]="6" *ngIf="!validateForm.get('planejamento')?.value">
+          <nz-form-item>
+            <nz-form-label nzRequired>Assunto</nz-form-label>
+            <nz-form-control nzErrorTip="Selecione ou cadastre o assunto">
+              <nz-select formControlName="assunto" nzShowSearch nzAllowClear nzPlaceHolder="Assunto" [nzDropdownRender]="renderTemplate">
+                <nz-option *ngFor="let a of listaAssuntos" [nzLabel]="a.nome" [nzValue]="a.id"></nz-option>
+              </nz-select>
+              <ng-template #renderTemplate>
+                <div class="dropdown-wrapper">
+                  <input type="text" nz-input #inputElement placeholder="Assunto existente ou novo..." />
+                  <button class="add-item-btn" nz-button nzType="link" type="button" [disabled]="criandoAssunto" [nzLoading]="criandoAssunto" (click)="cadastrarAssuntoRapido(inputElement)"><i nz-icon nzType="plus"></i> Usar/Criar</button>
+                </div>
+              </ng-template>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
 
-        <div nz-col [nzSpan]="6">
+        <div nz-col [nzSpan]="6" *ngIf="registroDirecionadoAMaterial">
+          <nz-form-item>
+            <nz-form-label nzRequired>Material direcionado</nz-form-label>
+            <nz-form-control nzErrorTip="Selecione um material do planejamento">
+              <nz-select formControlName="planejamentoMaterialEstudo" nzShowSearch nzPlaceHolder="Selecione o material">
+                <nz-option
+                  *ngFor="let vinculo of vinculosMateriaisDisponiveis"
+                  [nzValue]="vinculo.vinculoId"
+                  [nzLabel]="vinculo.material.nome + (vinculo.assuntoNome ? ' · ' + vinculo.assuntoNome : '')">
+                </nz-option>
+              </nz-select>
+              <small *ngIf="validateForm.get('planejamentoMateria')?.value && !vinculosMateriaisDisponiveis.length">
+                Nenhum material direcionado foi vinculado a esta matéria.
+              </small>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div nz-col [nzSpan]="6" *ngIf="registroDirecionadoAMaterial && vinculoMaterialSelecionado">
+          <nz-form-item>
+            <nz-form-label>Etapa do material</nz-form-label>
+            <nz-form-control>
+              <nz-select formControlName="planejamentoMaterialEtapa" nzShowSearch nzAllowClear nzPlaceHolder="Registro geral do material">
+                <nz-option *ngFor="let etapa of etapasMaterialSelecionado" [nzValue]="etapa.id" [nzLabel]="etapa.nome + (etapa.concluida ? ' · concluída' : '')"></nz-option>
+              </nz-select>
+              <div class="material-stage-create-row">
+                <input nz-input maxlength="150" [(ngModel)]="novaEtapaMaterialNome" [ngModelOptions]="{ standalone: true }" placeholder="Nova etapa, ex.: Capítulos 1 a 3" (keydown.enter)="cadastrarEtapaNoMaterial(); $event.preventDefault()" />
+                <button nz-button type="button" [disabled]="!novaEtapaMaterialNome.trim()" [nzLoading]="salvandoEtapaMaterial" (click)="cadastrarEtapaNoMaterial()">Cadastrar</button>
+              </div>
+              <small>Ao marcar a sessão como concluída, a etapa selecionada também será concluída.</small>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div nz-col [nzSpan]="6" *ngIf="!registroDirecionadoAMaterial">
           <nz-form-item>
             <nz-form-label>Material utilizado</nz-form-label>
             <nz-form-control>
@@ -209,7 +253,7 @@
         <div nz-row [nzGutter]="24">
           <div nz-col [nzSpan]="8">
             <nz-form-item>
-              <nz-form-label nzRequired>Projeto</nz-form-label>
+              <nz-form-label nzRequired>Projeto relacionado</nz-form-label>
               <nz-form-control nzErrorTip="Selecione um projeto">
                 <nz-select formControlName="projeto" nzShowSearch nzPlaceHolder="Selecione o projeto">
                   <nz-option *ngFor="let projeto of listaProjetos" [nzLabel]="projeto.nome" [nzValue]="projeto.id"></nz-option>

@@ -10,6 +10,7 @@ import { NzModalService } from 'ng-zorro-antd/modal';
 
 import { Material, MaterialService } from '../../services/material.service';
 import { Materia, MateriaService } from '../../services/materia.service';
+import { ProjetoService } from '../../services/projeto.service';
 import {
   PlanejamentoDestinoRegistro,
   PlanejamentoService,
@@ -32,6 +33,7 @@ describe('RegistroListaComponent', () => {
   let adicionarItemPlanejamento: ReturnType<typeof vi.fn>;
   let vincularMaterialNoAssunto: ReturnType<typeof vi.fn>;
   let criarDiscursiva: ReturnType<typeof vi.fn>;
+  let criarEtapaMaterial: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     localStorage.removeItem('rfx-estudos:cronometro');
@@ -69,6 +71,12 @@ describe('RegistroListaComponent', () => {
       tipo: dados.tipo,
       notaMaxima: dados.notaMaxima,
     }));
+    criarEtapaMaterial = vi.fn((_planejamentoId, _vinculoId, dados) => of({
+      id: 91,
+      nome: dados.nome,
+      ordem: dados.ordem,
+      concluida: false,
+    }));
     await TestBed.configureTestingModule({
       imports: [RegistroListaComponent],
       providers: [
@@ -88,6 +96,7 @@ describe('RegistroListaComponent', () => {
             listarMaterias: () => of([]),
             listarAssuntosDaMateria: () => of([]),
             listarMateriaisDisponiveis: () => of([]),
+            listarMateriaisDoPlanejamento: () => of([]),
             listarMateriaisDaMateria: () => of([{
               vinculoId: 11,
               material: { id: 5, nome: 'Resumo geral' },
@@ -120,6 +129,7 @@ describe('RegistroListaComponent', () => {
             vincularMaterialNoAssunto,
             listarDiscursivas: () => of([]),
             criarDiscursiva,
+            criarEtapaMaterial,
           },
         },
         {
@@ -129,6 +139,10 @@ describe('RegistroListaComponent', () => {
             listarTipos: () => of([{ id: 1, nome: 'Curso' }]),
             criar: criarMaterial,
           },
+        },
+        {
+          provide: ProjetoService,
+          useValue: { listar: () => of([]) },
         },
         {
           provide: RegistroService,
@@ -510,6 +524,103 @@ describe('RegistroListaComponent', () => {
     expect(component.vinculosBibliotecaContextual).toHaveLength(2);
     expect(component.vinculosBibliotecaContextual.map(item => item.tipoRegistro?.nome))
       .toEqual(['Questões', 'Revisão']);
+  });
+
+  it('deve salvar planejamento por material sem exigir assunto', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const agora = new Date();
+    component.listaPlanejamentos = [{
+      id: 3,
+      nome: 'Plano por materiais',
+      modoAcompanhamento: 'MATERIAIS',
+    }];
+    component.listaTiposRegistro = [{ id: 4, nome: 'Leitura' }];
+    component.listaMateriasPlanejadas = [{
+      id: 10,
+      materia: { id: 1, nome: 'Português' },
+    }];
+
+    component.validateForm.get('planejamento')?.setValue(3);
+    component.listaMateriasPlanejadas = [{
+      id: 10,
+      materia: { id: 1, nome: 'Português' },
+    }];
+    component.validateForm.get('planejamentoMateria')?.setValue(10);
+    component.listaVinculosMateriaisPlanejamento = [{
+      vinculoId: 50,
+      material: { id: 7, nome: 'Curso completo' },
+      nivel: 'MATERIA',
+      planejamentoMateriaId: 10,
+      materiaNome: 'Português',
+      tipoRegistro: { id: 4, nome: 'Leitura' },
+      modo: 'DIRECIONADO',
+      etapas: [{ id: 60, nome: 'Módulo 1', ordem: 1, concluida: false }],
+      acompanhamentoPorEtapas: true,
+    }];
+    component.validateForm.get('planejamentoMaterialEstudo')?.setValue(50);
+    component.validateForm.patchValue({
+      planejamentoMaterialEtapa: 60,
+      tipoRegistro: 4,
+      dataEstudo: agora,
+      horarioInicio: agora,
+      tempoEstudado: agora,
+      concluido: true,
+    });
+
+    expect(component.registroDirecionadoAMaterial).toBe(true);
+    expect(component.validateForm.get('assunto')?.hasError('required')).toBe(false);
+    component.submitForm();
+
+    expect(criarRegistro).toHaveBeenCalledWith(expect.objectContaining({
+      planejamento: { id: 3 },
+      planejamentoMateria: { id: 10 },
+      planejamentoMaterialEstudo: { id: 50 },
+      planejamentoMaterialEtapa: { id: 60 },
+      material: { id: 7 },
+      assunto: null,
+      concluido: true,
+    }));
+  });
+
+  it('deve cadastrar e selecionar uma etapa durante o registro do material', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.listaPlanejamentos = [{
+      id: 3,
+      nome: 'Plano por materiais',
+      modoAcompanhamento: 'MATERIAIS',
+    }];
+    component.validateForm.patchValue({ planejamento: 3 }, { emitEvent: false });
+    component.listaVinculosMateriaisPlanejamento = [{
+      vinculoId: 50,
+      material: { id: 7, nome: 'Curso completo' },
+      nivel: 'MATERIA',
+      planejamentoMateriaId: 10,
+      materiaNome: 'Português',
+      tipoRegistro: null,
+      modo: 'DIRECIONADO',
+      etapas: [],
+      acompanhamentoPorEtapas: true,
+    }];
+    component.validateForm.patchValue(
+      { planejamentoMaterialEstudo: 50 },
+      { emitEvent: false },
+    );
+    component.novaEtapaMaterialNome = 'Capítulos 1 a 3';
+
+    component.cadastrarEtapaNoMaterial();
+
+    expect(criarEtapaMaterial).toHaveBeenCalledWith(3, 50, {
+      nome: 'Capítulos 1 a 3',
+      ordem: 1,
+      concluida: false,
+    });
+    expect(component.validateForm.get('planejamentoMaterialEtapa')?.value).toBe(91);
+    expect(component.etapasMaterialSelecionado.map(etapa => etapa.nome))
+      .toEqual(['Capítulos 1 a 3']);
   });
 
   it('deve exibir imediatamente a escolha quando houver destinos repetidos', async () => {

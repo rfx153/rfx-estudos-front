@@ -89,7 +89,7 @@
           <div>
             <h3>{{ registro.discursiva?.tema || registro.planejamentoTarefa?.titulo || registro.materia?.nome || 'Registro sem matéria' }}</h3>
             <p>
-              {{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.planejamentoProjetoEtapa?.nome || registro.assunto?.nome || 'Assunto não informado') }}
+              {{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.planejamentoProjetoEtapa?.nome || registro.planejamentoMaterialEtapa?.nome || registro.assunto?.nome || registro.material?.nome || 'Sem referência específica') }}
               <ng-container *ngIf="registro.discursiva && registro.materia"> · {{ registro.materia.nome }}</ng-container>
             </p>
           </div>

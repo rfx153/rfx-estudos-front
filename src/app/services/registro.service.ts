@@ -9,6 +9,7 @@ import type {
   PlanejamentoProjetoEtapa,
   PlanejamentoProjetoTarefa,
   PlanejamentoGrupoAssuntoItem,
+  PlanejamentoMaterialEtapa,
   PlanejamentoMateria,
   QuestaoDiscursiva,
   TipoDiscursiva,
@@ -70,6 +71,8 @@ export interface Registro {
   material?: Material | null;
   planejamentoMateria?: PlanejamentoMateria;
   planejamentoGrupoAssuntoItem?: PlanejamentoGrupoAssuntoItem;
+  planejamentoMaterialEstudo?: { id: number } | null;
+  planejamentoMaterialEtapa?: PlanejamentoMaterialEtapa | null;
   questoesFeitas: number;
   questoesAcertadas: number;
   dataEstudo: string; // LocalDate mapeia como string (YYYY-MM-DD)

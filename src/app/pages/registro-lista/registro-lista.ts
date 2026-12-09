@@ -18,6 +18,7 @@ import {
   Planejamento,
   PlanejamentoProjetoEtapa,
   PlanejamentoProjetoTarefa,
+  PlanejamentoMaterialEtapa,
   PlanejamentoMaterialVinculo,
   QuestaoDiscursiva,
   QuestaoDiscursivaDTO,
@@ -63,6 +64,7 @@ interface QuestaoTemporaria {
 }
 
 type EscopoBibliotecaContextual = 'PLANEJAMENTO' | 'PROJETO';
+type ReferenciaPlanejamento = 'ASSUNTO' | 'MATERIAL';
 
 interface EstadoCronometro {
   acumuladoMs: number;
@@ -121,6 +123,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   listaMateriasPlanejadas: PlanejamentoMateria[] = [];
   listaAssuntosPlanejamento: PlanejamentoAssuntoOpcao[] = [];
   listaMateriais: Material[] = [];
+  listaVinculosMateriaisPlanejamento: PlanejamentoMaterialVinculo[] = [];
   listaTiposMaterial: TipoMaterial[] = [];
   listaProjetos: Projeto[] = [];
   private bibliotecaMateriais: Material[] = [];
@@ -157,6 +160,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   escopoBibliotecaContextual: EscopoBibliotecaContextual = 'PLANEJAMENTO';
   vinculosBibliotecaContextual: PlanejamentoMaterialVinculo[] = [];
   salvandoMaterial = false;
+  salvandoEtapaMaterial = false;
+  novaEtapaMaterialNome = '';
   questoesAbaAberta = false;
   modoEdicao = false;
   registroEditandoId: number | null = null;
@@ -219,6 +224,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.escutarMudancaDeTarefaProjeto();
     this.escutarMudancaDePlanejamentoMateria();
     this.escutarMudancaDeAssuntoPlanejado();
+    this.escutarMudancaDeReferenciaPlanejamento();
+    this.escutarMudancaDeMaterialPlanejado();
     this.escutarMudancaDeQuestaoDiscursiva();
     this.prepararEdicaoSeNecessario();
   }
@@ -400,6 +407,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       projetoTarefa: [null],
       planejamentoMateria: [null],
       planejamentoGrupoAssuntoItem: [null],
+      referenciaPlanejamento: ['ASSUNTO' as ReferenciaPlanejamento],
+      planejamentoMaterialEstudo: [null],
+      planejamentoMaterialEtapa: [null],
       material: [null],
       tipoRegistro: [null, [Validators.required]],
       concluido: [false],
@@ -570,6 +580,44 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return this.listaPlanejamentos;
   }
 
+  get planejamentoSelecionadoAtual(): Planejamento | undefined {
+    const id = Number(this.validateForm.get('planejamento')?.value);
+    return id ? this.listaPlanejamentos.find(item => item.id === id) : undefined;
+  }
+
+  get planejamentoHibrido(): boolean {
+    return this.planejamentoSelecionadoAtual?.modoAcompanhamento === 'HIBRIDO';
+  }
+
+  get registroDirecionadoAMaterial(): boolean {
+    const modo = this.planejamentoSelecionadoAtual?.modoAcompanhamento;
+    return modo === 'MATERIAIS'
+      || (modo === 'HIBRIDO'
+        && this.validateForm.get('referenciaPlanejamento')?.value === 'MATERIAL');
+  }
+
+  get vinculosMateriaisDisponiveis(): PlanejamentoMaterialVinculo[] {
+    const materiaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+    if (!materiaId) return [];
+    return this.listaVinculosMateriaisPlanejamento.filter(vinculo =>
+      vinculo.planejamentoMateriaId === materiaId
+      && (vinculo.acompanhamentoPorEtapas
+        || (this.planejamentoSelecionadoAtual?.modoAcompanhamento === 'HIBRIDO'
+          && vinculo.modo === 'DIRECIONADO')),
+    );
+  }
+
+  get vinculoMaterialSelecionado(): PlanejamentoMaterialVinculo | undefined {
+    const vinculoId = Number(this.validateForm.get('planejamentoMaterialEstudo')?.value);
+    return vinculoId
+      ? this.listaVinculosMateriaisPlanejamento.find(item => item.vinculoId === vinculoId)
+      : undefined;
+  }
+
+  get etapasMaterialSelecionado(): PlanejamentoMaterialEtapa[] {
+    return this.vinculoMaterialSelecionado?.etapas || [];
+  }
+
   get ehRegistroDiscursivo(): boolean {
     return this.modoDiscursiva;
   }
@@ -639,6 +687,38 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.validateForm.get('material')?.setValue(material.id);
     this.modalBibliotecaContextualAberto = false;
     this.message.success('Material selecionado para este registro.');
+  }
+
+  cadastrarEtapaNoMaterial(): void {
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const vinculo = this.vinculoMaterialSelecionado;
+    const nome = this.novaEtapaMaterialNome.trim();
+    if (!planejamentoId || !vinculo || !nome) {
+      this.message.warning('Selecione o material e informe o nome da etapa.');
+      return;
+    }
+
+    this.salvandoEtapaMaterial = true;
+    this.planejamentoService.criarEtapaMaterial(
+      planejamentoId,
+      vinculo.vinculoId,
+      {
+        nome,
+        ordem: (vinculo.etapas.at(-1)?.ordem ?? 0) + 1,
+        concluida: false,
+      },
+    ).pipe(finalize(() => {
+      this.salvandoEtapaMaterial = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: etapa => {
+        vinculo.etapas = [...vinculo.etapas, etapa];
+        this.novaEtapaMaterialNome = '';
+        this.validateForm.get('planejamentoMaterialEtapa')?.setValue(etapa.id);
+        this.message.success('Etapa cadastrada e selecionada.');
+      },
+      error: () => this.message.error('Não foi possível cadastrar a etapa do material.'),
+    });
   }
 
   get etapaPlanejamentoProjetoSelecionada(): PlanejamentoProjetoEtapa | undefined {
@@ -837,6 +917,12 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         planejamentoGrupoAssuntoItem: formValue.planejamentoGrupoAssuntoItem
           ? ({ id: formValue.planejamentoGrupoAssuntoItem } as any)
           : null,
+        planejamentoMaterialEstudo: formValue.planejamentoMaterialEstudo
+          ? ({ id: formValue.planejamentoMaterialEstudo } as any)
+          : null,
+        planejamentoMaterialEtapa: formValue.planejamentoMaterialEtapa
+          ? ({ id: formValue.planejamentoMaterialEtapa } as any)
+          : null,
         material: formValue.material ? ({ id: formValue.material } as any) : null,
         tipoRegistro: formValue.tipoRegistro ? ({ id: formValue.tipoRegistro } as any) : null,
         // Formatação de datas e horas
@@ -871,6 +957,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       };
       [
         'novaTarefaProjeto',
+        'referenciaPlanejamento',
         'questaoDiscursiva',
         'tipoDiscursiva',
         'temaDiscursiva',
@@ -911,6 +998,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       }
 
       if (this.ehRegistroDiscursivo) {
+        this.salvarRegistro(payload);
+        return;
+      }
+
+      if (this.registroDirecionadoAMaterial) {
+        payload.assunto = this.vinculoMaterialSelecionado?.assuntoId
+          ? { id: this.vinculoMaterialSelecionado.assuntoId } as any
+          : null;
+        payload.planejamentoGrupoAssuntoItem = this.vinculoMaterialSelecionado?.itemId
+          ? { id: this.vinculoMaterialSelecionado.itemId } as any
+          : undefined;
+        payload.planejamentoEtapa = undefined;
         this.salvarRegistro(payload);
         return;
       }
@@ -1355,6 +1454,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const tarefaDiretaProjeto = this.validateForm.get('projetoTarefa');
     const planejamentoMateria = this.validateForm.get('planejamentoMateria');
     const itemPlanejamento = this.validateForm.get('planejamentoGrupoAssuntoItem');
+    const vinculoMaterial = this.validateForm.get('planejamentoMaterialEstudo');
     const tipoDiscursiva = this.validateForm.get('tipoDiscursiva');
     const temaDiscursiva = this.validateForm.get('temaDiscursiva');
     const questaoDiscursiva = this.validateForm.get('questaoDiscursiva');
@@ -1383,6 +1483,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       assunto?.clearValidators();
       planejamentoMateria?.clearValidators();
       itemPlanejamento?.clearValidators();
+      vinculoMaterial?.clearValidators();
       questaoDiscursiva?.clearValidators();
       tipoDiscursiva?.clearValidators();
       temaDiscursiva?.clearValidators();
@@ -1398,6 +1499,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           assunto: null,
           planejamentoMateria: null,
           planejamentoGrupoAssuntoItem: null,
+          planejamentoMaterialEstudo: null,
+          planejamentoMaterialEtapa: null,
           material: null,
           projeto: null,
           projetoEtapa: null,
@@ -1417,6 +1520,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       assunto?.clearValidators();
       planejamentoMateria?.clearValidators();
       itemPlanejamento?.clearValidators();
+      vinculoMaterial?.clearValidators();
       questaoDiscursiva?.clearValidators();
       tipoDiscursiva?.clearValidators();
       temaDiscursiva?.clearValidators();
@@ -1436,6 +1540,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           novaTarefaProjeto: null,
           planejamentoMateria: null,
           planejamentoGrupoAssuntoItem: null,
+          planejamentoMaterialEstudo: null,
+          planejamentoMaterialEtapa: null,
           questaoDiscursiva: null,
           tipoDiscursiva: null,
           temaDiscursiva: null,
@@ -1448,6 +1554,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       assunto?.clearValidators();
       planejamentoMateria?.setValidators(possuiPlanejamento ? Validators.required : null);
       itemPlanejamento?.clearValidators();
+      vinculoMaterial?.clearValidators();
       questaoDiscursiva?.setValidators(Validators.required);
       if (temQuestaoPlanejada) {
         tipoDiscursiva?.clearValidators();
@@ -1462,6 +1569,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
             ? this.discursivaPlanejadaSelecionada?.planejamentoMateria.id ?? null
             : planejamentoMateria?.value ?? null,
           planejamentoGrupoAssuntoItem: null,
+          planejamentoMaterialEstudo: null,
+          planejamentoMaterialEtapa: null,
         },
         { emitEvent: false },
       );
@@ -1476,9 +1585,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         }
       }
     } else {
-      const exigeConteudo = this.materiaObrigatoria || possuiPlanejamento;
-      materia?.setValidators(exigeConteudo ? Validators.required : null);
-      assunto?.setValidators(exigeConteudo ? Validators.required : null);
+      const porMaterial = this.registroDirecionadoAMaterial;
+      const exigeMateria = this.materiaObrigatoria || possuiPlanejamento;
+      materia?.setValidators(exigeMateria ? Validators.required : null);
+      assunto?.setValidators(!porMaterial && exigeMateria ? Validators.required : null);
+      vinculoMaterial?.setValidators(porMaterial ? Validators.required : null);
       questaoDiscursiva?.clearValidators();
       tipoDiscursiva?.clearValidators();
       temaDiscursiva?.clearValidators();
@@ -1515,6 +1626,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       tarefaDiretaProjeto,
       planejamentoMateria,
       itemPlanejamento,
+      vinculoMaterial,
       questaoDiscursiva,
       tipoDiscursiva,
       temaDiscursiva,
@@ -1527,15 +1639,21 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const possuiPlanejamento = !!this.validateForm.get('planejamento')?.value;
     const planejamentoMateria = this.validateForm.get('planejamentoMateria');
     const item = this.validateForm.get('planejamentoGrupoAssuntoItem');
+    const vinculoMaterial = this.validateForm.get('planejamentoMaterialEstudo');
     if (possuiPlanejamento && !this.modoDiscursiva && !this.modoTarefaProjeto) {
       planejamentoMateria?.setValidators(Validators.required);
-      item?.setValidators(Validators.required);
+      item?.setValidators(this.registroDirecionadoAMaterial ? null : Validators.required);
+      vinculoMaterial?.setValidators(
+        this.registroDirecionadoAMaterial ? Validators.required : null,
+      );
     } else {
       planejamentoMateria?.clearValidators();
       item?.clearValidators();
+      vinculoMaterial?.clearValidators();
     }
     planejamentoMateria?.updateValueAndValidity({ emitEvent: false });
     item?.updateValueAndValidity({ emitEvent: false });
+    vinculoMaterial?.updateValueAndValidity({ emitEvent: false });
   }
 
   private escutarMudancaDeQuestaoDiscursiva(): void {
@@ -1589,6 +1707,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         {
           planejamentoMateria: null,
           planejamentoGrupoAssuntoItem: null,
+          referenciaPlanejamento: 'ASSUNTO',
+          planejamentoMaterialEstudo: null,
+          planejamentoMaterialEtapa: null,
           materia: null,
           assunto: null,
           material: null,
@@ -1603,6 +1724,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       this.listaAssuntosPlanejamento = [];
       this.listaAssuntos = [];
       this.listaDiscursivasPlanejamento = [];
+      this.listaVinculosMateriaisPlanejamento = [];
+      this.novaEtapaMaterialNome = '';
       this.listaMateriais = planejamentoId && !this.ehRegistroDiscursivo
         ? []
         : this.bibliotecaMateriais;
@@ -1622,7 +1745,56 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
         return;
       }
+
+      if (this.registroDirecionadoAMaterial) {
+        this.carregarVinculosMateriaisDoPlanejamento(planejamentoId);
+      }
     });
+  }
+
+  private escutarMudancaDeReferenciaPlanejamento(): void {
+    this.validateForm.get('referenciaPlanejamento')?.valueChanges.subscribe(() => {
+      this.validateForm.patchValue(
+        {
+          planejamentoGrupoAssuntoItem: null,
+          planejamentoMaterialEstudo: null,
+          planejamentoMaterialEtapa: null,
+          assunto: null,
+          material: null,
+        },
+        { emitEvent: false },
+      );
+      this.novaEtapaMaterialNome = '';
+      if (this.registroDirecionadoAMaterial) {
+        const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+        if (planejamentoId && !this.listaVinculosMateriaisPlanejamento.length) {
+          this.carregarVinculosMateriaisDoPlanejamento(planejamentoId);
+        }
+      }
+      this.atualizarModoRegistro();
+    });
+  }
+
+  private escutarMudancaDeMaterialPlanejado(): void {
+    this.validateForm.get('planejamentoMaterialEstudo')?.valueChanges.subscribe(
+      (vinculoId: number | null) => {
+        const vinculo = this.listaVinculosMateriaisPlanejamento.find(
+          item => item.vinculoId === Number(vinculoId),
+        );
+        this.validateForm.patchValue(
+          {
+            planejamentoMaterialEtapa: null,
+            material: vinculo?.material.id ?? null,
+            assunto: vinculo?.assuntoId ?? null,
+            planejamentoGrupoAssuntoItem: vinculo?.itemId ?? null,
+            ...(vinculo?.tipoRegistro?.id ? { tipoRegistro: vinculo.tipoRegistro.id } : {}),
+          },
+          { emitEvent: false },
+        );
+        this.novaEtapaMaterialNome = '';
+        this.atualizarModoRegistro();
+      },
+    );
   }
 
   private escutarMudancaDeEtapaProjeto(): void {
@@ -1776,7 +1948,13 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         return;
       }
       this.validateForm.patchValue(
-        { planejamentoGrupoAssuntoItem: null, assunto: null, material: null },
+        {
+          planejamentoGrupoAssuntoItem: null,
+          planejamentoMaterialEstudo: null,
+          planejamentoMaterialEtapa: null,
+          assunto: null,
+          material: null,
+        },
         { emitEvent: false },
       );
       this.listaAssuntosPlanejamento = [];
@@ -1785,6 +1963,13 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
       const materiaPlanejada = this.listaMateriasPlanejadas.find(item => item.id === planejamentoMateriaId);
       this.validateForm.patchValue({ materia: materiaPlanejada?.materia.id ?? null }, { emitEvent: false });
+      if (this.registroDirecionadoAMaterial) {
+        if (!this.listaVinculosMateriaisPlanejamento.length) {
+          this.carregarVinculosMateriaisDoPlanejamento(planejamentoId);
+        }
+        this.cdr.detectChanges();
+        return;
+      }
       if (materiaPlanejada?.materia.id) {
         this.carregarAssuntosDaMateria(materiaPlanejada.materia.id);
       }
@@ -1817,6 +2002,16 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           },
           error: () => this.message.error('Não foi possível carregar os materiais disponíveis.'),
         });
+    });
+  }
+
+  private carregarVinculosMateriaisDoPlanejamento(planejamentoId: number): void {
+    this.planejamentoService.listarMateriaisDoPlanejamento(planejamentoId).subscribe({
+      next: vinculos => {
+        this.listaVinculosMateriaisPlanejamento = vinculos;
+        this.cdr.detectChanges();
+      },
+      error: () => this.message.error('Não foi possível carregar os materiais direcionados.'),
     });
   }
 
@@ -1900,6 +2095,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         projetoTarefa: registro.projetoTarefa?.id ?? null,
         planejamentoMateria: registro.planejamentoMateria?.id ?? null,
         planejamentoGrupoAssuntoItem: registro.planejamentoGrupoAssuntoItem?.id ?? null,
+        referenciaPlanejamento: registro.planejamentoMaterialEstudo ? 'MATERIAL' : 'ASSUNTO',
+        planejamentoMaterialEstudo: registro.planejamentoMaterialEstudo?.id ?? null,
+        planejamentoMaterialEtapa: registro.planejamentoMaterialEtapa?.id ?? null,
         material: registro.material?.id ?? null,
         tipoRegistro: registro.tipoRegistro?.id ?? null,
         concluido: registro.concluido ?? false,
@@ -1939,6 +2137,23 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     }
     if (registro.discursiva && registro.planejamento?.id) {
       this.carregarDiscursivasPlanejamento(registro.planejamento.id);
+    }
+
+    if (registro.planejamento?.id && registro.planejamentoMaterialEstudo?.id) {
+      forkJoin({
+        materias: this.planejamentoService.listarMaterias(registro.planejamento.id),
+        vinculos: this.planejamentoService.listarMateriaisDoPlanejamento(registro.planejamento.id),
+      }).subscribe({
+        next: ({ materias, vinculos }) => {
+          this.listaMateriasPlanejadas = materias;
+          this.listaVinculosMateriaisPlanejamento = vinculos;
+          const historico = registro.material;
+          this.listaMateriais = historico ? [historico] : [];
+          this.cdr.detectChanges();
+        },
+        error: () => this.message.error('Não foi possível carregar o material deste registro.'),
+      });
+      return;
     }
 
     if (

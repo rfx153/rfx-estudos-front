@@ -14,7 +14,7 @@
         <header>
           <div>
             <strong>{{ registro.discursiva?.tema || registro.planejamentoTarefa?.titulo || registro.materia?.nome || 'Registro de estudo' }}</strong>
-            <span>{{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.planejamentoProjetoEtapa?.nome || registro.assunto?.nome || 'Assunto não informado') }}</span>
+            <span>{{ registro.discursiva ? rotuloTipoDiscursiva(registro.discursiva.tipo) : (registro.planejamentoProjetoEtapa?.nome || registro.planejamentoMaterialEtapa?.nome || registro.assunto?.nome || registro.material?.nome || 'Sem referência específica') }}</span>
           </div>
           <div class="detail-actions">
             <nz-tag nzColor="blue">{{ registro.dataEstudo | date: 'dd/MM/yyyy' }}</nz-tag>
@@ -34,6 +34,10 @@
           <div>
             <small>Planejamento</small>
             <span>{{ registro.planejamento?.nome || 'Não informado' }}</span>
+          </div>
+          <div *ngIf="registro.planejamentoMaterialEtapa">
+            <small>Etapa do material</small>
+            <span>{{ registro.planejamentoMaterialEtapa.nome }}</span>
           </div>
           <div>
             <small>Horário de início</small>
