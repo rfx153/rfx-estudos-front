@@ -31,6 +31,9 @@
         <strong>{{ tarefa.nome }}</strong>
         <small class="daily-task-context" *ngIf="tarefa.contexto">{{ tarefa.contexto }}</small>
         <div class="daily-task-meta">
+          <span class="daily-task-time" *ngIf="tarefa.horarioPrevisto">
+            {{ formatarHorario(tarefa.horarioPrevisto) }}
+          </span>
           <span>{{ rotuloTipo(tarefa.tipo) }}</span>
           <span
             class="daily-task-category"
@@ -59,6 +62,9 @@
 
     <label>Data
       <input type="date" name="dataTarefa" [(ngModel)]="formulario.data" required />
+    </label>
+    <label>Horário previsto
+      <input type="time" name="horarioPrevistoTarefa" [(ngModel)]="formulario.horarioPrevisto" />
     </label>
     <label *ngIf="perfil.geral">Categoria
       <select

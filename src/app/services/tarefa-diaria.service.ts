@@ -14,6 +14,7 @@ export interface TarefaDiariaCategoria {
 export interface TarefaDiaria {
   id: number;
   data: string;
+  horarioPrevisto?: string | null;
   concluida: boolean;
   tipo: TarefaDiariaTipo;
   entidadeId: number;
@@ -33,6 +34,7 @@ export interface TarefasDiariasResumo {
 export interface TarefaDiariaRequest {
   categoriaId: number;
   data: string;
+  horarioPrevisto?: string | null;
   tipo: TarefaDiariaTipo;
   entidadeId: number;
 }

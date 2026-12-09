@@ -8,6 +8,7 @@ h4 span { min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #
 .linked-heading, .material-progress, .material-stage { justify-content: space-between; }
 .linked-heading > div { flex-wrap: wrap; }
 .linked-actions select { min-height: 32px; border: 1px solid var(--border-color, #d9d9d9); border-radius: 6px; background: var(--surface, #fff); }
+.register-type-select { min-width: 170px; }
 .linked-item small, .empty, .loading { color: var(--text-secondary, #667085); }
 .material-stages { display: grid; gap: 8px; padding: 12px; border-radius: 8px; background: var(--surface-soft, #f8fafc); }
 .material-progress-bar { height: 6px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
@@ -17,7 +18,7 @@ h4 span { min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #
 .new-stage-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .link-panel { display: grid; gap: 10px; margin: 20px 0 14px; padding: 14px; border-radius: 10px; background: var(--surface-soft, #f8fafc); }
 .link-panel h4 { margin: 0; }
-.link-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.link-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .55fr) auto; gap: 10px; }
 .new-form { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 10px; margin-top: 14px; padding: 14px; border: 1px solid var(--border-color, #e4e7ec); border-radius: 10px; }
 .new-form nz-form-item { margin-bottom: 0; }
 .new-form .description { grid-column: 1 / -1; }

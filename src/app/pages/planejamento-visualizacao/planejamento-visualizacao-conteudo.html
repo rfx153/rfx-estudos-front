@@ -75,8 +75,10 @@
               <div class="discursiva-overview-tags">
                 <span>{{ progressoMaterial(vinculo) }}% concluído</span>
                 <span>{{ vinculo.nivel === 'ASSUNTO' ? vinculo.assuntoNome : 'Matéria' }}</span>
+                <span>{{ vinculo.tipoRegistro?.nome || 'Qualquer tipo de registro' }}</span>
               </div>
               <h4>{{ vinculo.material.nome }}</h4>
+              <p>{{ vinculo.material.tipoMaterial?.nome || 'Material não classificado' }}</p>
               <p *ngIf="!vinculo.etapas.length">Nenhuma etapa cadastrada.</p>
               <label *ngFor="let etapa of vinculo.etapas">
                 <input
@@ -87,6 +89,14 @@
                 />
                 {{ etapa.nome }}
               </label>
+              <a
+                *ngIf="vinculo.material.link"
+                class="material-open-link"
+                [href]="vinculo.material.link"
+                target="_blank"
+                rel="noopener noreferrer">
+                Abrir material ↗
+              </a>
             </article>
           </div>
         </section>

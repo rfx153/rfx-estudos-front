@@ -270,6 +270,7 @@ export class InicioComponent implements OnInit {
     metasSemanais: Array<{
       categoriaId: number;
       categoriaNome: string;
+      categoriaCor: string;
       metaMinutos: number;
       tempoRealizadoMinutos: number;
     }>,
@@ -287,7 +288,7 @@ export class InicioComponent implements OnInit {
           id: meta.categoriaId,
           nome: meta.categoriaNome,
           ativo: false,
-          cor: '#64748B',
+          cor: meta.categoriaCor,
         });
       }
     });

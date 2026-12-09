@@ -12,6 +12,7 @@ export interface MetaMensal {
 }
 
 export interface MetaMensalResumo extends MetaMensal {
+  categoriaCor: string;
   tempoRealizadoMinutos: number;
 }
 

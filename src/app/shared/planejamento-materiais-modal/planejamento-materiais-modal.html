@@ -10,8 +10,18 @@
       <p class="empty" *ngIf="!vinculados.length">Nenhum material vinculado neste nível.</p>
       <article class="linked-item" *ngFor="let vinculo of vinculados">
         <div class="linked-heading">
-          <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir ↗</a></div>
+          <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a></div>
           <div class="linked-actions">
+            <nz-select
+              class="register-type-select"
+              [ngModel]="vinculo.tipoRegistro?.id || null"
+              [ngModelOptions]="{ standalone: true }"
+              [nzDisabled]="vinculosSendoAlterados.has(vinculo.vinculoId)"
+              nzAllowClear
+              nzPlaceHolder="Tipo de registro"
+              (ngModelChange)="alterarTipoRegistro(vinculo, $event)">
+              <nz-option *ngFor="let tipo of tiposRegistro" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
+            </nz-select>
             <select *ngIf="modoAcompanhamento === 'HIBRIDO'"
               [ngModel]="vinculo.modo"
               [ngModelOptions]="{ standalone: true }"
@@ -69,6 +79,9 @@
         <div class="link-row">
           <nz-select [(ngModel)]="materialSelecionadoId" nzShowSearch nzAllowClear nzPlaceHolder="Selecione um material">
             <nz-option *ngFor="let material of materiaisParaVincular" [nzValue]="material.id" [nzLabel]="material.nome + ' · ' + (material.tipoMaterial?.nome || 'Não classificado')"></nz-option>
+          </nz-select>
+          <nz-select [(ngModel)]="tipoRegistroSelecionadoId" nzAllowClear nzPlaceHolder="Tipo de registro (opcional)">
+            <nz-option *ngFor="let tipo of tiposRegistro" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
           </nz-select>
           <button nz-button nzType="primary" type="button" [disabled]="!materialSelecionadoId" [nzLoading]="salvando" (click)="vincular()">Vincular</button>
         </div>

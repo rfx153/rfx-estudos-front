@@ -12,6 +12,7 @@ export interface MetaDiaria {
 }
 
 export interface MetaDiariaResumo extends MetaDiaria {
+  categoriaCor: string;
   tempoRealizadoMinutos: number;
 }
 

@@ -35,6 +35,7 @@ describe('RegistroListaComponent', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('rfx-estudos:cronometro');
+    history.replaceState({}, '');
     document.title = 'RFX Estudos';
     destinos$ = new Subject<PlanejamentoDestinoRegistro[]>();
     criarMateria$ = new Subject<Materia>();
@@ -87,6 +88,31 @@ describe('RegistroListaComponent', () => {
             listarMaterias: () => of([]),
             listarAssuntosDaMateria: () => of([]),
             listarMateriaisDisponiveis: () => of([]),
+            listarMateriaisDaMateria: () => of([{
+              vinculoId: 11,
+              material: { id: 5, nome: 'Resumo geral' },
+              nivel: 'MATERIA',
+              planejamentoMateriaId: 10,
+              materiaNome: 'Português',
+              tipoRegistro: { id: 4, nome: 'Revisão' },
+              modo: 'APOIO',
+              etapas: [],
+              acompanhamentoPorEtapas: false,
+            }]),
+            listarMateriaisDoAssunto: () => of([{
+              vinculoId: 12,
+              material: { id: 6, nome: 'Lista de exercícios' },
+              nivel: 'ASSUNTO',
+              planejamentoMateriaId: 10,
+              materiaNome: 'Português',
+              itemId: 20,
+              assuntoId: 2,
+              assuntoNome: 'Interpretação',
+              tipoRegistro: { id: 5, nome: 'Questões' },
+              modo: 'APOIO',
+              etapas: [],
+              acompanhamentoPorEtapas: false,
+            }]),
             listarDestinosRegistro: () => destinos$,
             adicionarMateria: adicionarMateriaPlanejamento,
             adicionarGrupo: adicionarGrupoPlanejamento,
@@ -123,6 +149,24 @@ describe('RegistroListaComponent', () => {
 
     expect(fixture.componentInstance).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Novo registro de estudo');
+    expect(fixture.nativeElement.textContent).not.toContain('Projeto relacionado');
+  });
+
+  it('deve exibir projeto relacionado somente para tarefa de projeto', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.listaTiposRegistro = [{
+      id: 8,
+      nome: 'Tarefa de projeto',
+      codigo: 'TAREFA_PROJETO',
+    }];
+
+    component.validateForm.get('tipoRegistro')?.setValue(8);
+    fixture.detectChanges();
+
+    expect(component.ehRegistroTarefaProjeto).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Projeto relacionado');
   });
 
   it('deve iniciar o cronômetro sem pedir confirmação', () => {
@@ -179,6 +223,35 @@ describe('RegistroListaComponent', () => {
     aoConfirmar();
     expect(component.cronometroSegundos).toBe(0);
     expect(localStorage.getItem('rfx-estudos:cronometro')).toBeNull();
+  });
+
+  it('deve continuar o cronômetro a partir do tempo salvo ao editar um registro', () => {
+    history.replaceState({
+      registroParaEditar: {
+        id: 42,
+        questoesFeitas: 0,
+        questoesAcertadas: 0,
+        dataEstudo: '2026-12-09',
+        horarioInicio: '08:00:00',
+        tempoEstudado: '01:02:03',
+      },
+    }, '');
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.modoEdicao).toBe(true);
+    expect(component.tempoRegistroEditadoFormatado).toBe('01:02:03');
+    expect(fixture.nativeElement.textContent).toContain('Continuar do tempo salvo (01:02:03)');
+
+    component.continuarCronometroDoRegistro();
+
+    expect(component.cronometroSegundos).toBe(3723);
+    expect(component.cronometroRodando).toBe(true);
+    expect(component.tempoRegistroCarregadoNoCronometro).toBe(true);
+    expect(component.validateForm.get('tempoEstudado')?.value.getHours()).toBe(1);
+    expect(component.validateForm.get('tempoEstudado')?.value.getMinutes()).toBe(2);
+    fixture.destroy();
   });
 
   it('deve ocultar o relógio sem pausar e removê-lo do título da guia', () => {
@@ -407,8 +480,36 @@ describe('RegistroListaComponent', () => {
 
     component.cadastrarMaterialDoRegistro();
 
-    expect(vincularMaterialNoAssunto).toHaveBeenCalledWith(3, 10, 20, 7);
+    expect(vincularMaterialNoAssunto).toHaveBeenCalledWith(3, 10, 20, 7, null);
     expect(component.validateForm.get('material')?.value).toBe(7);
+  });
+
+  it('deve abrir a biblioteca da matéria e do assunto com a classificação do vínculo', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.listaMateriasPlanejadas = [{
+      id: 10,
+      materia: { id: 1, nome: 'Português' },
+    } as any];
+    component.listaAssuntosPlanejamento = [{
+      itemId: 20,
+      assuntoId: 2,
+      assuntoNome: 'Interpretação',
+      grupoId: 30,
+    }];
+    component.validateForm.patchValue({
+      planejamento: 3,
+      planejamentoMateria: 10,
+      planejamentoGrupoAssuntoItem: 20,
+    }, { emitEvent: false });
+
+    component.abrirBibliotecaContextual('PLANEJAMENTO');
+
+    expect(component.modalBibliotecaContextualAberto).toBe(true);
+    expect(component.vinculosBibliotecaContextual).toHaveLength(2);
+    expect(component.vinculosBibliotecaContextual.map(item => item.tipoRegistro?.nome))
+      .toEqual(['Questões', 'Revisão']);
   });
 
   it('deve exibir imediatamente a escolha quando houver destinos repetidos', async () => {

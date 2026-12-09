@@ -49,6 +49,7 @@ export class TarefasDiariasComponent implements OnInit {
   formulario: {
     categoriaId: number | null;
     data: string;
+    horarioPrevisto: string;
     tipo: TarefaDiariaTipo | null;
     entidadeId: number | null;
   } = this.formularioVazio();
@@ -135,6 +136,7 @@ export class TarefasDiariasComponent implements OnInit {
     this.formulario = {
       categoriaId: this.perfil.categoriaId,
       data: this.dataSelecionada,
+      horarioPrevisto: '',
       tipo: null,
       entidadeId: null,
     };
@@ -147,6 +149,7 @@ export class TarefasDiariasComponent implements OnInit {
     this.formulario = {
       categoriaId: tarefa.categoria.id,
       data: tarefa.data,
+      horarioPrevisto: tarefa.horarioPrevisto?.slice(0, 5) ?? '',
       tipo: tarefa.tipo,
       entidadeId: tarefa.entidadeId,
     };
@@ -178,6 +181,7 @@ export class TarefasDiariasComponent implements OnInit {
     const dados: TarefaDiariaRequest = {
       categoriaId: this.formulario.categoriaId,
       data: this.formulario.data,
+      horarioPrevisto: this.formulario.horarioPrevisto || null,
       tipo: this.formulario.tipo,
       entidadeId: this.formulario.entidadeId,
     };
@@ -232,10 +236,15 @@ export class TarefasDiariasComponent implements OnInit {
     return tarefa.id;
   }
 
+  formatarHorario(horario: string): string {
+    return horario.slice(0, 5);
+  }
+
   private formularioVazio() {
     return {
       categoriaId: null as number | null,
       data: '',
+      horarioPrevisto: '',
       tipo: null as TarefaDiariaTipo | null,
       entidadeId: null as number | null,
     };

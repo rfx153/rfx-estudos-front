@@ -202,6 +202,7 @@ export interface PlanejamentoMaterialVinculo {
   itemId?: number | null;
   assuntoId?: number | null;
   assuntoNome?: string | null;
+  tipoRegistro?: TipoRegistro | null;
   modo: PlanejamentoMaterialModo;
   etapas: PlanejamentoMaterialEtapa[];
   acompanhamentoPorEtapas: boolean;
@@ -466,6 +467,17 @@ export class PlanejamentoService {
     );
   }
 
+  atualizarTipoRegistroMaterial(
+    planejamentoId: number,
+    vinculoId: number,
+    tipoRegistroId: number | null,
+  ): Observable<PlanejamentoMaterialVinculo> {
+    return this.http.put<PlanejamentoMaterialVinculo>(
+      `${this.apiUrl}/${planejamentoId}/materiais/${vinculoId}/tipo-registro`,
+      { tipoRegistroId },
+    );
+  }
+
   listarEtapasMaterial(
     planejamentoId: number,
     vinculoId: number,
@@ -521,10 +533,11 @@ export class PlanejamentoService {
     planejamentoId: number,
     planejamentoMateriaId: number,
     materialId: number,
+    tipoRegistroId?: number | null,
   ): Observable<PlanejamentoMaterialVinculo> {
     return this.http.post<PlanejamentoMaterialVinculo>(
       `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/materiais`,
-      { materialId },
+      { materialId, tipoRegistroId: tipoRegistroId ?? null },
     );
   }
 
@@ -562,10 +575,11 @@ export class PlanejamentoService {
     planejamentoMateriaId: number,
     itemId: number,
     materialId: number,
+    tipoRegistroId?: number | null,
   ): Observable<PlanejamentoMaterialVinculo> {
     return this.http.post<PlanejamentoMaterialVinculo>(
       `${this.apiUrl}/${planejamentoId}/materias/${planejamentoMateriaId}/assuntos/${itemId}/materiais`,
-      { materialId },
+      { materialId, tipoRegistroId: tipoRegistroId ?? null },
     );
   }
 

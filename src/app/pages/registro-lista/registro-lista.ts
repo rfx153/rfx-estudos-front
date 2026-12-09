@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, inject, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   RegistroService,
   Registro,
@@ -18,6 +18,7 @@ import {
   Planejamento,
   PlanejamentoProjetoEtapa,
   PlanejamentoProjetoTarefa,
+  PlanejamentoMaterialVinculo,
   QuestaoDiscursiva,
   QuestaoDiscursivaDTO,
   TipoDiscursiva,
@@ -55,11 +56,13 @@ import {
 import { NzCardModule } from 'ng-zorro-antd/card'; // <-- INSTALE ESTE IMPORT
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
-import { finalize, map, of, switchMap } from 'rxjs';
+import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
 
 interface QuestaoTemporaria {
   correta: boolean;
 }
+
+type EscopoBibliotecaContextual = 'PLANEJAMENTO' | 'PROJETO';
 
 interface EstadoCronometro {
   acumuladoMs: number;
@@ -106,7 +109,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private message = inject(NzMessageService);
   private modal = inject(NzModalService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
   private platformId = inject(PLATFORM_ID);
   protected readonly perfil = inject(PerfilService);
   readonly classeDesempenho = classeDesempenho;
@@ -147,6 +149,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   materiaGlobalSelecionadaId?: number;
   assuntoGlobalSelecionadoId?: number;
   modalMaterialAberto = false;
+  modalBibliotecaContextualAberto = false;
+  carregandoBibliotecaContextual = false;
+  escopoBibliotecaContextual: EscopoBibliotecaContextual = 'PLANEJAMENTO';
+  vinculosBibliotecaContextual: PlanejamentoMaterialVinculo[] = [];
   salvandoMaterial = false;
   questoesAbaAberta = false;
   modoEdicao = false;
@@ -166,6 +172,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   cronometroSegundos = 0;
   cronometroRodando = false;
   cronometroVisivel = true;
+  tempoRegistroEditadoSegundos = 0;
+  tempoRegistroCarregadoNoCronometro = false;
   modalAlarmeAberto = false;
   alarmeHoras: number | null = 0;
   alarmeMinutos: number | null = 25;
@@ -203,7 +211,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.escutarMudancaDePlanejamento();
     this.escutarMudancaDeEtapaProjeto();
     this.escutarMudancaDeTarefaProjeto();
-    this.escutarMudancaDeProjeto();
     this.escutarMudancaDePlanejamentoMateria();
     this.escutarMudancaDeAssuntoPlanejado();
     this.escutarMudancaDeQuestaoDiscursiva();
@@ -221,10 +228,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   get cronometroFormatado(): string {
-    const horas = Math.floor(this.cronometroSegundos / 3600);
-    const minutos = Math.floor((this.cronometroSegundos % 3600) / 60);
-    const segundos = this.cronometroSegundos % 60;
-    return [horas, minutos, segundos].map(valor => String(valor).padStart(2, '0')).join(':');
+    return this.formatarSegundos(this.cronometroSegundos);
+  }
+
+  get tempoRegistroEditadoFormatado(): string {
+    return this.formatarSegundos(this.tempoRegistroEditadoSegundos);
   }
 
   get materiaObrigatoria(): boolean {
@@ -291,6 +299,38 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.iniciarContagemCronometro();
   }
 
+  continuarCronometroDoRegistro(): void {
+    if (!this.modoEdicao || this.tempoRegistroEditadoSegundos <= 0) return;
+
+    const carregarEContinuar = () => {
+      this.pararIntervaloCronometro();
+      this.cronometroRodando = false;
+      this.cronometroInicioMs = null;
+      this.cronometroAcumuladoMs = this.tempoRegistroEditadoSegundos * 1000;
+      this.cronometroSegundos = this.tempoRegistroEditadoSegundos;
+      this.alarmeMetaSegundos = null;
+      this.cronometroVisivel = true;
+      this.tempoRegistroCarregadoNoCronometro = true;
+      this.atualizarTempoEstudado();
+      this.iniciarContagemCronometro();
+      this.salvarEstadoCronometro();
+      this.cdr.detectChanges();
+    };
+
+    if (this.cronometroRodando || this.cronometroSegundos > 0) {
+      this.modal.confirm({
+        nzTitle: 'Continuar do tempo salvo?',
+        nzContent: `O cronômetro atual (${this.cronometroFormatado}) será substituído por ${this.tempoRegistroEditadoFormatado}.`,
+        nzOkText: 'Substituir e continuar',
+        nzCancelText: 'Cancelar',
+        nzOnOk: carregarEContinuar,
+      });
+      return;
+    }
+
+    carregarEContinuar();
+  }
+
   private iniciarContagemCronometro(): void {
     if (this.cronometroSegundos === 0) {
       this.validateForm.patchValue({ horarioInicio: new Date() });
@@ -349,7 +389,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       planejamentoProjetoEtapa: [null],
       planejamentoTarefa: [null],
       novaTarefaProjeto: [null as string | null],
-      projeto: [Number(this.route.snapshot.queryParamMap.get('projetoId')) || null],
+      projeto: [null],
       projetoEtapa: [null],
       planejamentoMateria: [null],
       planejamentoGrupoAssuntoItem: [null],
@@ -403,10 +443,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.projetoService.listar().subscribe({
       next: projetos => {
         this.listaProjetos = projetos;
-        const projetoId = Number(this.validateForm.get('projeto')?.value);
-        if (projetoId && !projetos.some(item => item.id === projetoId)) {
-          this.validateForm.patchValue({ projeto: null, projetoEtapa: null }, { emitEvent: false });
-        }
         this.cdr.detectChanges();
       },
       error: err => console.error('Erro ao carregar projetos:', err),
@@ -481,24 +517,36 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       : undefined;
   }
 
-  get projetosDisponiveis(): Projeto[] {
-    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
-    if (!planejamentoId) return this.listaProjetos;
-    return this.listaProjetos.filter(projeto => projeto.planejamentos.some(item => item.id === planejamentoId));
+  get projetoSelecionado(): Projeto | undefined {
+    const projetoId = this.ehRegistroTarefaProjeto
+      ? this.planejamentoProjetoSelecionado?.projeto?.id
+      : Number(this.validateForm.get('projeto')?.value);
+    if (!projetoId) return undefined;
+    return this.listaProjetos.find(item => item.id === projetoId)
+      ?? this.planejamentoProjetoSelecionado?.projeto
+      ?? undefined;
+  }
+
+  get projetoSelecionadoTemDocumentos(): boolean {
+    const projeto = this.projetoSelecionado;
+    return !!(projeto?.materiais?.length || projeto?.links?.length);
+  }
+
+  get tituloBibliotecaContextual(): string {
+    if (this.escopoBibliotecaContextual === 'PROJETO') {
+      return `Biblioteca · ${this.projetoSelecionado?.nome || 'Projeto'}`;
+    }
+    const materia = this.listaMateriasPlanejadas.find(
+      item => item.id === Number(this.validateForm.get('planejamentoMateria')?.value),
+    );
+    const assunto = this.listaAssuntosPlanejamento.find(
+      item => item.itemId === Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value),
+    );
+    return `Biblioteca · ${assunto?.assuntoNome || materia?.materia.nome || 'Planejamento'}`;
   }
 
   get planejamentosDisponiveis(): Planejamento[] {
-    const projetoId = Number(this.validateForm.get('projeto')?.value);
-    if (!projetoId) return this.listaPlanejamentos;
-    const idsRelacionados = new Set(
-      this.listaProjetos.find(item => item.id === projetoId)?.planejamentos.map(item => item.id) || [],
-    );
-    return this.listaPlanejamentos.filter(planejamento => idsRelacionados.has(planejamento.id));
-  }
-
-  get etapasProjetoSelecionado() {
-    const projetoId = Number(this.validateForm.get('projeto')?.value);
-    return this.listaProjetos.find(item => item.id === projetoId)?.etapas || [];
+    return this.listaPlanejamentos;
   }
 
   get ehRegistroDiscursivo(): boolean {
@@ -518,6 +566,58 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   get planejamentoProjetoSelecionado(): Planejamento | undefined {
     const id = Number(this.validateForm.get('planejamento')?.value);
     return this.listaPlanejamentos.find(item => item.id === id);
+  }
+
+  abrirBibliotecaContextual(escopo: EscopoBibliotecaContextual): void {
+    this.escopoBibliotecaContextual = escopo;
+    this.vinculosBibliotecaContextual = [];
+
+    if (escopo === 'PROJETO') {
+      if (!this.projetoSelecionadoTemDocumentos) return;
+      this.modalBibliotecaContextualAberto = true;
+      return;
+    }
+
+    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
+    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+    const itemId = Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value);
+    if (!planejamentoId || !planejamentoMateriaId) {
+      this.message.warning('Selecione a matéria do planejamento para abrir a biblioteca.');
+      return;
+    }
+
+    this.modalBibliotecaContextualAberto = true;
+    this.carregandoBibliotecaContextual = true;
+    forkJoin({
+      materia: this.planejamentoService.listarMateriaisDaMateria(
+        planejamentoId,
+        planejamentoMateriaId,
+      ),
+      assunto: itemId
+        ? this.planejamentoService.listarMateriaisDoAssunto(
+            planejamentoId,
+            planejamentoMateriaId,
+            itemId,
+          )
+        : of([] as PlanejamentoMaterialVinculo[]),
+    }).pipe(finalize(() => {
+      this.carregandoBibliotecaContextual = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: resultado => {
+        this.vinculosBibliotecaContextual = [...resultado.assunto, ...resultado.materia];
+      },
+      error: () => this.message.error('Não foi possível abrir a biblioteca deste planejamento.'),
+    });
+  }
+
+  usarMaterialContextual(material: Material): void {
+    if (!this.listaMateriais.some(item => item.id === material.id)) {
+      this.listaMateriais = [...this.listaMateriais, material];
+    }
+    this.validateForm.get('material')?.setValue(material.id);
+    this.modalBibliotecaContextualAberto = false;
+    this.message.success('Material selecionado para este registro.');
   }
 
   get etapaPlanejamentoProjetoSelecionada(): PlanejamentoProjetoEtapa | undefined {
@@ -1361,10 +1461,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         { emitEvent: false },
       );
       this.etapasPlanejamentoProjeto = [];
-      const projetoId = Number(this.validateForm.get('projeto')?.value);
-      if (projetoId && !this.projetosDisponiveis.some(item => item.id === projetoId)) {
-        this.validateForm.patchValue({ projeto: null, projetoEtapa: null }, { emitEvent: false });
-      }
       const campoPlanejamentoMateria = this.validateForm.get('planejamentoMateria');
       const campoItem = this.validateForm.get('planejamentoGrupoAssuntoItem');
       this.atualizarValidadoresPlanejamentoComum();
@@ -1443,13 +1539,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           this.message.error('Não foi possível carregar as etapas e tarefas do planejamento.');
         },
       });
-  }
-
-  private escutarMudancaDeProjeto(): void {
-    this.validateForm.get('projeto')?.valueChanges.subscribe(() => {
-      this.validateForm.patchValue({ projetoEtapa: null }, { emitEvent: false });
-      this.cdr.detectChanges();
-    });
   }
 
   private carregarDiscursivasPlanejamento(planejamentoId: number): void {
@@ -1643,6 +1732,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
     this.modoEdicao = true;
     this.registroEditandoId = registro.id;
+    this.tempoRegistroEditadoSegundos = this.horaEmSegundos(registro.tempoEstudado);
+    this.tempoRegistroCarregadoNoCronometro = false;
     this.modoDiscursiva = !!registro.discursiva;
     this.modoTarefaProjeto = registro.tipoRegistro?.codigo === 'TAREFA_PROJETO';
 
@@ -1788,6 +1879,22 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const data = new Date();
     data.setHours(horas, minutos, segundos, 0);
     return data;
+  }
+
+  private horaEmSegundos(hora?: string): number {
+    if (!hora) return 0;
+    const [horas = 0, minutos = 0, segundos = 0] = hora.split(':').map(Number);
+    if (![horas, minutos, segundos].every(Number.isFinite)) return 0;
+    return Math.max(0, horas * 3600 + minutos * 60 + segundos);
+  }
+
+  private formatarSegundos(totalSegundos: number): string {
+    const horas = Math.floor(totalSegundos / 3600);
+    const minutos = Math.floor((totalSegundos % 3600) / 60);
+    const segundos = Math.floor(totalSegundos % 60);
+    return [horas, minutos, segundos]
+      .map(valor => String(valor).padStart(2, '0'))
+      .join(':');
   }
 
   private atualizarCronometro(): void {
@@ -2395,6 +2502,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           planejamentoMateriaId,
           itemId,
           material.id!,
+          Number(this.validateForm.get('tipoRegistro')?.value) || null,
         ).subscribe({
           next: () => this.finalizarCadastroMaterial(
             material,

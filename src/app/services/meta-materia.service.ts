@@ -17,6 +17,7 @@ export interface MetaMateriaResumo {
   id: number;
   categoriaId: number;
   categoriaNome: string;
+  categoriaCor: string;
   materiaId: number;
   materiaNome: string;
   metaSemanalMinutos: number;

@@ -93,7 +93,7 @@
       <article
         class="category-goal-row"
         *ngFor="let meta of metasResumoGeral"
-        [style.--category-color]="categoriaCor(meta.categoriaId)">
+        [style.--category-color]="meta.categoriaCor">
         <div class="category-goal-heading">
           <strong><i aria-hidden="true"></i>{{ meta.categoriaNome }}</strong>
           <span>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} / {{ formatarDuracao(meta.metaMinutos) }}</span>
@@ -168,6 +168,8 @@
     <ng-template #diariasSemAgrupamento><section class="metas-lista"><ng-container *ngFor="let meta of metasDiarias"><ng-container *ngTemplateOutlet="metaDiariaCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
     <p *ngIf="!metasDiarias.length" class="vazio">Nenhuma meta diária cadastrada nesta semana.</p>
   </ng-container>
+
+  <app-tarefas-diarias *ngIf="tipoMeta === 'DIARIA'" />
 
   <ng-container *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !carregandoSemanal">
     <section class="metas-categorias" *ngIf="perfilGeral; else semanalSemAgrupamento">

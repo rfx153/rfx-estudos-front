@@ -25,6 +25,7 @@ import {
   MetaMensalService,
 } from '../../services/meta-mensal.service';
 import { PerfilService } from '../../services/perfil.service';
+import { TarefasDiariasComponent } from '../inicio/tarefas-diarias/tarefas-diarias';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 import { MetaProgressCardComponent } from './meta-progress-card/meta-progress-card';
 
@@ -38,6 +39,7 @@ interface MetasPorCategoria<T> {
 interface MetaResumoGeral {
   categoriaId: number;
   categoriaNome: string;
+  categoriaCor: string;
   metaMinutos: number;
   tempoRealizadoMinutos: number;
 }
@@ -45,7 +47,13 @@ interface MetaResumoGeral {
 @Component({
   selector: 'app-metas',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, MetaProgressCardComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    PageHeaderComponent,
+    MetaProgressCardComponent,
+    TarefasDiariasComponent,
+  ],
   templateUrl: './metas.html',
   styleUrl: './metas.css',
 })
@@ -175,11 +183,6 @@ export class MetasComponent implements OnInit {
 
   get porcentagemGeral(): number {
     return this.metaGeral ? Math.min(100, (this.realizadoGeral / this.metaGeral) * 100) : 0;
-  }
-
-  categoriaCor(categoriaId: number): string {
-    return this.perfil.categorias()
-      .find(categoria => categoria.id === categoriaId)?.cor ?? '#64748B';
   }
 
   porcentagemResumoGeral(meta: MetaResumoGeral): number {
@@ -780,7 +783,11 @@ export class MetasComponent implements OnInit {
     return categoriaEdicao ?? this.categoriaCriacaoId ?? this.perfil.categoriaId;
   }
 
-  private agruparMetas<T extends { categoriaId: number; categoriaNome: string }>(
+  private agruparMetas<T extends {
+    categoriaId: number;
+    categoriaNome: string;
+    categoriaCor: string;
+  }>(
     metas: T[],
   ): MetasPorCategoria<T>[] {
     const grupos = new Map<number, MetasPorCategoria<T>>();
@@ -788,8 +795,7 @@ export class MetasComponent implements OnInit {
       const grupo = grupos.get(meta.categoriaId) ?? {
         categoriaId: meta.categoriaId,
         categoriaNome: meta.categoriaNome,
-        categoriaCor: this.perfil.categorias()
-          .find(categoria => categoria.id === meta.categoriaId)?.cor ?? '#64748B',
+        categoriaCor: meta.categoriaCor,
         itens: [],
       };
       grupo.itens.push(meta);

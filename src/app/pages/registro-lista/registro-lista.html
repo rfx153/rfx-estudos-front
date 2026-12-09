@@ -18,6 +18,13 @@
           <small class="timer-persistence-note" *ngIf="cronometroRodando">Continua rodando ao trocar de tela ou aba.</small>
         </div>
         <div class="study-timer-actions">
+          <button
+            nz-button
+            type="button"
+            *ngIf="modoEdicao && tempoRegistroEditadoSegundos > 0 && !tempoRegistroCarregadoNoCronometro"
+            (click)="continuarCronometroDoRegistro()">
+            Continuar do tempo salvo ({{ tempoRegistroEditadoFormatado }})
+          </button>
           <button nz-button nzType="primary" type="button" *ngIf="!cronometroRodando" (click)="iniciarCronometro()">
             {{ cronometroSegundos ? 'Continuar' : 'Iniciar' }}
           </button>
@@ -171,6 +178,15 @@
                 Abrir material ↗
               </a>
               <small *ngIf="validateForm.get('planejamento')?.value">Materiais gerais da matéria e específicos do assunto.</small>
+              <button
+                *ngIf="validateForm.get('planejamentoMateria')?.value"
+                class="create-material-button"
+                nz-button
+                nzType="link"
+                type="button"
+                (click)="abrirBibliotecaContextual('PLANEJAMENTO')">
+                Abrir biblioteca da matéria/assunto
+              </button>
               <button class="create-material-button" nz-button nzType="link" type="button" (click)="abrirModalMaterial()">
                 <i nz-icon nzType="plus"></i> Cadastrar material utilizado
               </button>
@@ -214,6 +230,15 @@
                   <span>{{ planejamentoProjetoSelecionado?.projeto?.nome || 'Selecione o planejamento' }}</span>
                   <small>Definido pela forma de acompanhamento</small>
                 </div>
+                <button
+                  *ngIf="projetoSelecionadoTemDocumentos"
+                  class="create-material-button"
+                  nz-button
+                  nzType="link"
+                  type="button"
+                  (click)="abrirBibliotecaContextual('PROJETO')">
+                  Abrir documentos do projeto
+                </button>
               </nz-form-control>
             </nz-form-item>
           </div>
@@ -433,30 +458,6 @@
           (click)="buscarAtividadesRecentes(true)">
           Ver últimas atividades deste assunto
         </button>
-      </div>
-
-      <div nz-row [nzGutter]="24" class="project-link-fields" *ngIf="!ehRegistroTarefaProjeto">
-        <div nz-col [nzSpan]="12">
-          <nz-form-item>
-            <nz-form-label>Projeto relacionado</nz-form-label>
-            <nz-form-control>
-              <nz-select formControlName="projeto" nzShowSearch nzAllowClear nzPlaceHolder="Sem projeto">
-                <nz-option *ngFor="let projeto of projetosDisponiveis" [nzLabel]="projeto.nome" [nzValue]="projeto.id"></nz-option>
-              </nz-select>
-              <small *ngIf="validateForm.get('planejamento')?.value">Exibe somente projetos vinculados ao planejamento selecionado.</small>
-            </nz-form-control>
-          </nz-form-item>
-        </div>
-        <div nz-col [nzSpan]="12">
-          <nz-form-item>
-            <nz-form-label>Etapa do projeto</nz-form-label>
-            <nz-form-control>
-              <nz-select formControlName="projetoEtapa" nzShowSearch nzAllowClear [nzDisabled]="!validateForm.get('projeto')?.value" nzPlaceHolder="Nenhuma etapa específica">
-                <nz-option *ngFor="let etapa of etapasProjetoSelecionado" [nzLabel]="etapa.nome" [nzValue]="etapa.id"></nz-option>
-              </nz-select>
-            </nz-form-control>
-          </nz-form-item>
-        </div>
       </div>
 
       <div nz-row [nzGutter]="24">
@@ -791,6 +792,72 @@
         </button>
       </div>
     </section>
+  </ng-container>
+</nz-modal>
+
+<nz-modal
+  [(nzVisible)]="modalBibliotecaContextualAberto"
+  [nzTitle]="tituloBibliotecaContextual"
+  [nzFooter]="null"
+  [nzWidth]="720"
+  (nzOnCancel)="modalBibliotecaContextualAberto = false">
+  <ng-container *nzModalContent>
+    <div class="context-library-loading" *ngIf="carregandoBibliotecaContextual">
+      Carregando documentos relacionados...
+    </div>
+
+    <ng-container *ngIf="!carregandoBibliotecaContextual && escopoBibliotecaContextual === 'PLANEJAMENTO'">
+      <p class="context-library-note">
+        Materiais da matéria e, quando selecionado, também do assunto. A etiqueta indica o tipo de registro para o qual cada vínculo foi classificado.
+      </p>
+      <p class="context-library-empty" *ngIf="!vinculosBibliotecaContextual.length">
+        Nenhum material foi vinculado a esta matéria ou assunto.
+      </p>
+      <article class="context-library-item" *ngFor="let vinculo of vinculosBibliotecaContextual">
+        <div>
+          <strong>{{ vinculo.material.nome }}</strong>
+          <div class="context-library-tags">
+            <span>{{ vinculo.material.tipoMaterial?.nome || 'Material não classificado' }}</span>
+            <span>{{ vinculo.nivel === 'ASSUNTO' ? 'Assunto' : 'Matéria' }}</span>
+            <span class="register-type-tag" *ngIf="vinculo.tipoRegistro">{{ vinculo.tipoRegistro.nome }}</span>
+            <span *ngIf="!vinculo.tipoRegistro">Qualquer tipo de registro</span>
+          </div>
+          <small *ngIf="vinculo.material.descricao">{{ vinculo.material.descricao }}</small>
+        </div>
+        <div class="context-library-actions">
+          <a *ngIf="vinculo.material.link" nz-button nzType="link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
+          <button nz-button nzType="primary" type="button" (click)="usarMaterialContextual(vinculo.material)">Usar no registro</button>
+        </div>
+      </article>
+    </ng-container>
+
+    <ng-container *ngIf="!carregandoBibliotecaContextual && escopoBibliotecaContextual === 'PROJETO'">
+      <p class="context-library-empty" *ngIf="!projetoSelecionadoTemDocumentos">
+        Este projeto não possui documentos relacionados.
+      </p>
+      <article class="context-library-item" *ngFor="let material of projetoSelecionado?.materiais || []">
+        <div>
+          <strong>{{ material.nome }}</strong>
+          <div class="context-library-tags"><span>{{ material.tipoMaterial?.nome || 'Material' }}</span></div>
+          <small *ngIf="material.descricao">{{ material.descricao }}</small>
+        </div>
+        <div class="context-library-actions">
+          <a *ngIf="material.link" nz-button nzType="link" [href]="material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
+          <button
+            *ngIf="!ehRegistroTarefaProjeto && !validateForm.get('planejamento')?.value"
+            nz-button
+            nzType="primary"
+            type="button"
+            (click)="usarMaterialContextual(material)">
+            Usar no registro
+          </button>
+        </div>
+      </article>
+      <article class="context-library-item" *ngFor="let link of projetoSelecionado?.links || []">
+        <div><strong>{{ link.titulo }}</strong><div class="context-library-tags"><span>Link do projeto</span></div></div>
+        <div class="context-library-actions"><a nz-button nzType="link" [href]="link.url" target="_blank" rel="noopener noreferrer">Abrir ↗</a></div>
+      </article>
+    </ng-container>
   </ng-container>
 </nz-modal>
 

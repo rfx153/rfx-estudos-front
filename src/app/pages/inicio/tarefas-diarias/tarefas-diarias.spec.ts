@@ -30,6 +30,7 @@ describe('TarefasDiariasComponent', () => {
         {
           id: 1,
           data: '2026-12-08',
+          horarioPrevisto: '19:30:00',
           concluida: false,
           tipo: 'MATERIA',
           entidadeId: 10,
@@ -82,6 +83,7 @@ describe('TarefasDiariasComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Tarefas de hoje — 1/2 concluídas');
     expect(fixture.nativeElement.textContent).toContain('Banco de Dados');
     expect(fixture.nativeElement.textContent).toContain('Projeto Precatórios');
+    expect(fixture.nativeElement.textContent).toContain('19:30');
   });
 
   it('deve concluir uma tarefa pelo checkbox', () => {
@@ -95,7 +97,7 @@ describe('TarefasDiariasComponent', () => {
     expect(tarefaService.atualizarConclusao).toHaveBeenCalledWith(1, true);
   });
 
-  it('deve remover o carregamento quando a resposta chegar de forma assíncrona', async () => {
+  it('deve remover o carregamento quando a resposta chegar de forma assíncrona', () => {
     const resposta = new Subject<any>();
     tarefaService.resumir.mockReturnValue(resposta);
     const fixture = TestBed.createComponent(TarefasDiariasComponent);
@@ -119,7 +121,7 @@ describe('TarefasDiariasComponent', () => {
       }],
     });
     resposta.complete();
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).not.toContain('Carregando tarefas...');
     expect(fixture.nativeElement.textContent).toContain('Estrutura de Dados');

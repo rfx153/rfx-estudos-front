@@ -19,6 +19,7 @@ import {
   PlanejamentoService,
 } from '../../services/planejamento.service';
 import { MaterialFieldsComponent } from '../forms/material-fields/material-fields';
+import { RegistroService, TipoRegistro } from '../../services/registro.service';
 
 @Component({
   selector: 'app-planejamento-materiais-modal',
@@ -30,6 +31,7 @@ import { MaterialFieldsComponent } from '../forms/material-fields/material-field
 export class PlanejamentoMateriaisModalComponent implements OnChanges {
   private readonly planejamentoService = inject(PlanejamentoService);
   private readonly materialService = inject(MaterialService);
+  private readonly registroService = inject(RegistroService);
   private readonly message = inject(NzMessageService);
   private readonly fb = inject(FormBuilder);
 
@@ -46,7 +48,9 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   vinculados: PlanejamentoMaterialVinculo[] = [];
   biblioteca: Material[] = [];
   tipos: TipoMaterial[] = [];
+  tiposRegistro: TipoRegistro[] = [];
   materialSelecionadoId?: number;
+  tipoRegistroSelecionadoId?: number;
   pesquisa = '';
   carregando = false;
   salvando = false;
@@ -83,12 +87,18 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
     const vinculados$ = this.itemId
       ? this.planejamentoService.listarMateriaisDoAssunto(this.planejamentoId, this.materia.id, this.itemId)
       : this.planejamentoService.listarMateriaisDaMateria(this.planejamentoId, this.materia.id);
-    forkJoin({ vinculados: vinculados$, biblioteca: this.materialService.listar(), tipos: this.materialService.listarTipos() })
+    forkJoin({
+      vinculados: vinculados$,
+      biblioteca: this.materialService.listar(),
+      tipos: this.materialService.listarTipos(),
+      tiposRegistro: this.registroService.listarTiposRegistro(),
+    })
       .subscribe({
         next: resultado => {
           this.vinculados = resultado.vinculados;
           this.biblioteca = resultado.biblioteca;
           this.tipos = resultado.tipos;
+          this.tiposRegistro = resultado.tiposRegistro;
           this.carregando = false;
         },
         error: () => {
@@ -164,6 +174,24 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
         error: () => {
           this.vinculosSendoAlterados.delete(vinculo.vinculoId);
           this.message.error('Não foi possível alterar o modo do material.');
+        },
+      });
+  }
+
+  alterarTipoRegistro(vinculo: PlanejamentoMaterialVinculo, tipoRegistroId: number | null): void {
+    this.vinculosSendoAlterados.add(vinculo.vinculoId);
+    this.planejamentoService
+      .atualizarTipoRegistroMaterial(this.planejamentoId, vinculo.vinculoId, tipoRegistroId)
+      .subscribe({
+        next: atualizado => {
+          this.substituirVinculo(atualizado);
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.atualizado.emit();
+          this.message.success('Tipo de registro do material atualizado.');
+        },
+        error: () => {
+          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
+          this.message.error('Não foi possível classificar o material.');
         },
       });
   }
@@ -255,13 +283,14 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
 
   private requisicaoVinculo(materialId: number) {
     return this.itemId
-      ? this.planejamentoService.vincularMaterialNoAssunto(this.planejamentoId, this.materia!.id!, this.itemId, materialId)
-      : this.planejamentoService.vincularMaterialNaMateria(this.planejamentoId, this.materia!.id!, materialId);
+      ? this.planejamentoService.vincularMaterialNoAssunto(this.planejamentoId, this.materia!.id!, this.itemId, materialId, this.tipoRegistroSelecionadoId)
+      : this.planejamentoService.vincularMaterialNaMateria(this.planejamentoId, this.materia!.id!, materialId, this.tipoRegistroSelecionadoId);
   }
 
   private finalizarAlteracao(mensagem: string): void {
     this.salvando = false;
     this.materialSelecionadoId = undefined;
+    this.tipoRegistroSelecionadoId = undefined;
     this.message.success(mensagem);
     this.atualizado.emit();
     this.carregar();

@@ -448,13 +448,14 @@
             {{ vinculo.materiaNome }}
             <ng-container *ngIf="vinculo.assuntoNome"> · {{ vinculo.assuntoNome }}</ng-container>
             · {{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}
+            · {{ vinculo.tipoRegistro?.nome || 'Qualquer tipo de registro' }}
             · {{ vinculo.acompanhamentoPorEtapas ? 'Direcionado por etapas' : 'Apoio' }}
             <ng-container *ngIf="vinculo.acompanhamentoPorEtapas">
               · {{ vinculo.etapas.length }} etapas
             </ng-container>
           </small>
         </div>
-        <a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+        <a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
       </article>
     </section>
   </div>

@@ -452,6 +452,17 @@
   color: var(--accent, #1677ff);
 }
 
+.material-open-link {
+  justify-self: start;
+  color: var(--accent, #1677ff);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.material-open-link:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 600px) {
   .materia-edit-panel {
     grid-template-columns: 1fr;

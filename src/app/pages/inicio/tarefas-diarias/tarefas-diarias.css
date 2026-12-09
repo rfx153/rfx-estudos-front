@@ -36,6 +36,7 @@
 .daily-task-context { display: block; margin-top: 2px; color: var(--text-muted, #64748b); font-size: 10px; }
 .daily-task.completed .daily-task-content strong { color: var(--text-muted, #64748b); text-decoration: line-through; }
 .daily-task-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; color: var(--text-muted, #64748b); font-size: 10px; font-weight: 750; }
+.daily-task-time { color: var(--text, #334155); }
 .daily-task-category { --task-category-color: #64748b; padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--task-category-color) 12%, transparent); color: var(--task-category-color); }
 .daily-task-actions { gap: 5px; }
 .daily-task-actions button, .daily-task-modal footer button:not(.daily-tasks-add), .daily-task-close { padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted, #64748b); font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
