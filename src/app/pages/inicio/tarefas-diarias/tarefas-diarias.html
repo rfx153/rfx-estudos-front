@@ -9,16 +9,57 @@
         <span>Data das tarefas</span>
         <input type="date" [(ngModel)]="dataSelecionada" (change)="alterarData()" />
       </label>
+      <button
+        *ngIf="perfil.categoriaId != null"
+        class="daily-tasks-filter"
+        [class.active]="mostrarTodas"
+        [attr.aria-pressed]="mostrarTodas"
+        type="button"
+        (click)="alternarExibicaoCategorias()">
+        {{ mostrarTodas ? 'Mostrar só esta categoria' : 'Mostrar todas' }}
+      </button>
       <button class="daily-tasks-add" type="button" (click)="abrirCriacao()">Adicionar tarefa</button>
     </div>
   </header>
 
   <p class="daily-tasks-error" *ngIf="erro">{{ erro }}</p>
   <p class="daily-tasks-empty" *ngIf="carregando()">Carregando tarefas...</p>
-  <p class="daily-tasks-empty" *ngIf="!carregando() && !resumo().tarefas.length">Nenhuma tarefa planejada para esta data.</p>
 
-  <div class="daily-tasks-list" *ngIf="!carregando() && resumo().tarefas.length">
-    <article class="daily-task" *ngFor="let tarefa of resumo().tarefas; trackBy: identificarTarefa" [class.completed]="tarefa.concluida">
+  <div class="daily-task-boards" *ngIf="!carregando()">
+    <section class="daily-task-board" aria-labelledby="planned-tasks-title">
+      <header class="daily-task-board-header">
+        <span id="planned-tasks-title">Estudos e projetos</span>
+        <strong>{{ tarefasPlanejadas.length }}</strong>
+      </header>
+      <ng-container *ngTemplateOutlet="listaTarefas; context: { $implicit: tarefasPlanejadas }"></ng-container>
+      <p class="daily-task-board-empty" *ngIf="!tarefasPlanejadas.length">Nenhuma tarefa de estudo para esta data.</p>
+    </section>
+
+    <section class="daily-task-board personal" aria-labelledby="personal-tasks-title">
+      <header class="daily-task-board-header">
+        <span id="personal-tasks-title">Vida e tarefas pessoais</span>
+        <div class="daily-task-board-controls">
+          <strong>{{ tarefasPessoais.length }}</strong>
+          <button
+            type="button"
+            [attr.aria-expanded]="mostrarTarefasPessoais"
+            [attr.aria-controls]="'personal-tasks-content'"
+            (click)="alternarTarefasPessoais()">
+            {{ mostrarTarefasPessoais ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+      </header>
+      <div id="personal-tasks-content" *ngIf="mostrarTarefasPessoais">
+        <ng-container *ngTemplateOutlet="listaTarefas; context: { $implicit: tarefasPessoais }"></ng-container>
+        <p class="daily-task-board-empty" *ngIf="!tarefasPessoais.length">Nenhuma tarefa pessoal para esta data.</p>
+      </div>
+    </section>
+  </div>
+</section>
+
+<ng-template #listaTarefas let-tarefas>
+  <div class="daily-tasks-list" *ngIf="tarefas.length">
+    <article class="daily-task" *ngFor="let tarefa of tarefas; trackBy: identificarTarefa" [class.completed]="tarefa.concluida">
       <label class="daily-task-check">
         <input
           type="checkbox"
@@ -31,11 +72,10 @@
         <strong>{{ tarefa.nome }}</strong>
         <small class="daily-task-context" *ngIf="tarefa.contexto">{{ tarefa.contexto }}</small>
         <div class="daily-task-meta">
-          <span class="daily-task-time" *ngIf="tarefa.horarioPrevisto">
-            {{ formatarHorario(tarefa.horarioPrevisto) }}
-          </span>
+          <span class="daily-task-time" *ngIf="tarefa.horarioPrevisto">{{ formatarHorario(tarefa.horarioPrevisto) }}</span>
           <span>{{ rotuloTipo(tarefa.tipo) }}</span>
           <span
+            *ngIf="tarefa.categoria"
             class="daily-task-category"
             [style.--task-category-color]="tarefa.categoria.cor">
             {{ tarefa.categoria.nome }}
@@ -48,7 +88,7 @@
       </div>
     </article>
   </div>
-</section>
+</ng-template>
 
 <div class="daily-task-modal-backdrop" *ngIf="modalAberto" (click)="cancelar()">
   <form class="daily-task-modal" (ngSubmit)="salvar()" (click)="$event.stopPropagation()">
@@ -66,7 +106,7 @@
     <label>Horário previsto
       <input type="time" name="horarioPrevistoTarefa" [(ngModel)]="formulario.horarioPrevisto" />
     </label>
-    <label *ngIf="perfil.geral">Categoria
+    <label *ngIf="formulario.tipo !== 'AVULSA'">Categoria
       <select
         name="categoriaTarefa"
         [(ngModel)]="formulario.categoriaId"
@@ -83,20 +123,29 @@
         name="tipoTarefa"
         [(ngModel)]="formulario.tipo"
         (ngModelChange)="alterarTipo()"
-        [disabled]="formulario.categoriaId == null"
         required>
         <option [ngValue]="null">Selecione o tipo</option>
         <option value="MATERIA">Matéria</option>
         <option value="PROJETO">Projeto</option>
         <option value="MATERIAL">Material</option>
         <option value="BLOCO_MATERIAS">Bloco de matérias</option>
+        <option value="AVULSA">Tarefa pessoal</option>
       </select>
     </label>
-    <label>Item
+    <label *ngIf="formulario.tipo && formulario.tipo !== 'AVULSA'">Item
       <select name="entidadeTarefa" [(ngModel)]="formulario.entidadeId" [disabled]="!formulario.tipo" required>
         <option [ngValue]="null">Selecione um item existente</option>
-        <option *ngFor="let opcao of opcoes" [ngValue]="opcao.id">{{ opcao.nome }}</option>
+        <option *ngFor="let opcao of opcoes; trackBy: identificarOpcao" [ngValue]="opcao.id">{{ opcao.nome }}</option>
       </select>
+    </label>
+    <label *ngIf="formulario.tipo === 'AVULSA'">Título
+      <input
+        type="text"
+        name="tituloTarefa"
+        [(ngModel)]="formulario.titulo"
+        maxlength="180"
+        placeholder="Ex.: Academia ou lavar roupa"
+        required />
     </label>
 
     <p class="daily-tasks-error" *ngIf="erro">{{ erro }}</p>

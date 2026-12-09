@@ -30,9 +30,10 @@ export const perfilHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) =>
 
   const enviarComPerfil = () => {
     const categoria = perfil.categoriaAtiva();
+    const mostrarTodas = requisicao.params.get('mostrarTodas') === 'true';
 
     if (requisicao.method === 'GET' && rotasFiltraveis.some(rota => rota.test(requisicao.url))) {
-      const params = categoria && !requisicao.params.has('categoriaId')
+      const params = categoria && !mostrarTodas && !requisicao.params.has('categoriaId')
         ? requisicao.params.set('categoriaId', categoria.id)
         : requisicao.params;
       return proximo(requisicao.clone({ params }));
@@ -47,7 +48,10 @@ export const perfilHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) =>
       return proximo(requisicao.clone({ body: { ...corpo, categoriaId: categoria.id } }));
     }
 
-    if (rotaTarefaDiaria.test(requisicao.url) && corpo['categoriaId'] == null && categoria) {
+    if (rotaTarefaDiaria.test(requisicao.url)
+        && corpo['tipo'] !== 'AVULSA'
+        && corpo['categoriaId'] == null
+        && categoria) {
       return proximo(requisicao.clone({ body: { ...corpo, categoriaId: categoria.id } }));
     }
 

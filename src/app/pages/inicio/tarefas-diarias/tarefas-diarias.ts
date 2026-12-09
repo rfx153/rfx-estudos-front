@@ -42,6 +42,8 @@ export class TarefasDiariasComponent implements OnInit {
   materiais: Material[] = [];
   blocos: TarefaDiariaBlocoOpcao[] = [];
   readonly carregando = signal(false);
+  mostrarTodas = false;
+  mostrarTarefasPessoais = true;
   salvando = false;
   erro = '';
   modalAberto = false;
@@ -52,15 +54,16 @@ export class TarefasDiariasComponent implements OnInit {
     horarioPrevisto: string;
     tipo: TarefaDiariaTipo | null;
     entidadeId: number | null;
+    titulo: string;
   } = this.formularioVazio();
 
   ngOnInit(): void {
     this.carregar();
     forkJoin({
-      materias: this.materiaService.listarTodas(),
+      materias: this.materiaService.listarTodasCategorias(),
       projetos: this.projetoService.listarOpcoes(),
       materiais: this.materialService.listar(),
-      blocos: this.tarefaService.listarBlocos(this.perfil.categoriaId),
+      blocos: this.tarefaService.listarBlocos(null, true),
     }).subscribe({
       next: ({ materias, projetos, materiais, blocos }) => {
         this.materias = materias;
@@ -110,10 +113,19 @@ export class TarefasDiariasComponent implements OnInit {
     return [];
   }
 
+  get tarefasPlanejadas(): TarefaDiaria[] {
+    return this.resumo().tarefas.filter(tarefa => tarefa.tipo !== 'AVULSA');
+  }
+
+  get tarefasPessoais(): TarefaDiaria[] {
+    return this.resumo().tarefas.filter(tarefa => tarefa.tipo === 'AVULSA');
+  }
+
   carregar(): void {
     this.carregando.set(true);
     this.erro = '';
-    this.tarefaService.resumir(this.dataSelecionada, this.perfil.categoriaId).pipe(
+    const categoriaId = this.mostrarTodas ? null : this.perfil.categoriaId;
+    this.tarefaService.resumir(this.dataSelecionada, categoriaId, this.mostrarTodas).pipe(
       timeout(10000),
       finalize(() => this.carregando.set(false)),
     ).subscribe({
@@ -131,6 +143,15 @@ export class TarefasDiariasComponent implements OnInit {
     if (this.dataSelecionada) this.carregar();
   }
 
+  alternarExibicaoCategorias(): void {
+    this.mostrarTodas = !this.mostrarTodas;
+    this.carregar();
+  }
+
+  alternarTarefasPessoais(): void {
+    this.mostrarTarefasPessoais = !this.mostrarTarefasPessoais;
+  }
+
   abrirCriacao(): void {
     this.tarefaEmEdicao = null;
     this.formulario = {
@@ -139,6 +160,7 @@ export class TarefasDiariasComponent implements OnInit {
       horarioPrevisto: '',
       tipo: null,
       entidadeId: null,
+      titulo: '',
     };
     this.erro = '';
     this.modalAberto = true;
@@ -147,11 +169,12 @@ export class TarefasDiariasComponent implements OnInit {
   editar(tarefa: TarefaDiaria): void {
     this.tarefaEmEdicao = tarefa;
     this.formulario = {
-      categoriaId: tarefa.categoria.id,
+      categoriaId: tarefa.categoria?.id ?? null,
       data: tarefa.data,
       horarioPrevisto: tarefa.horarioPrevisto?.slice(0, 5) ?? '',
       tipo: tarefa.tipo,
       entidadeId: tarefa.entidadeId,
+      titulo: tarefa.tipo === 'AVULSA' ? tarefa.nome : '',
     };
     this.erro = '';
     this.modalAberto = true;
@@ -165,25 +188,39 @@ export class TarefasDiariasComponent implements OnInit {
 
   alterarTipo(): void {
     this.formulario.entidadeId = null;
+    this.formulario.titulo = '';
+    if (this.formulario.tipo === 'AVULSA') {
+      this.formulario.categoriaId = null;
+    } else if (this.formulario.categoriaId == null) {
+      this.formulario.categoriaId = this.perfil.categoriaId;
+    }
   }
 
   alterarCategoria(): void {
     this.formulario.tipo = null;
     this.formulario.entidadeId = null;
+    this.formulario.titulo = '';
   }
 
   salvar(): void {
-    if (this.formulario.categoriaId == null || !this.formulario.data
-        || !this.formulario.tipo || this.formulario.entidadeId == null) {
-      this.erro = 'Informe a categoria, a data, o tipo e o item da tarefa.';
+    const tarefaAvulsa = this.formulario.tipo === 'AVULSA';
+    const titulo = this.formulario.titulo.trim();
+    if (!this.formulario.data || !this.formulario.tipo
+        || (tarefaAvulsa
+          ? !titulo
+          : this.formulario.categoriaId == null || this.formulario.entidadeId == null)) {
+      this.erro = tarefaAvulsa
+        ? 'Informe a data e o título da tarefa pessoal.'
+        : 'Informe a categoria, a data, o tipo e o item da tarefa.';
       return;
     }
     const dados: TarefaDiariaRequest = {
-      categoriaId: this.formulario.categoriaId,
+      categoriaId: tarefaAvulsa ? null : this.formulario.categoriaId,
       data: this.formulario.data,
       horarioPrevisto: this.formulario.horarioPrevisto || null,
       tipo: this.formulario.tipo,
-      entidadeId: this.formulario.entidadeId,
+      entidadeId: tarefaAvulsa ? null : this.formulario.entidadeId,
+      titulo: tarefaAvulsa ? titulo : null,
     };
     const requisicao = this.tarefaEmEdicao
       ? this.tarefaService.atualizar(this.tarefaEmEdicao.id, dados)
@@ -193,6 +230,11 @@ export class TarefasDiariasComponent implements OnInit {
     requisicao.subscribe({
       next: () => {
         const dataSalva = dados.data;
+        const categoriaAtivaId = this.perfil.categoriaId;
+        if (categoriaAtivaId != null && dados.categoriaId != null
+            && dados.categoriaId !== categoriaAtivaId) {
+          this.mostrarTodas = true;
+        }
         this.salvando = false;
         this.cancelar();
         this.dataSelecionada = dataSalva;
@@ -229,11 +271,16 @@ export class TarefasDiariasComponent implements OnInit {
       PROJETO: 'Projeto',
       MATERIAL: 'Material',
       BLOCO_MATERIAS: 'Bloco de matérias',
+      AVULSA: 'Pessoal',
     }[tipo];
   }
 
   identificarTarefa(_: number, tarefa: TarefaDiaria): number {
     return tarefa.id;
+  }
+
+  identificarOpcao(_: number, opcao: OpcaoTarefa): number {
+    return opcao.id;
   }
 
   formatarHorario(horario: string): string {
@@ -247,6 +294,7 @@ export class TarefasDiariasComponent implements OnInit {
       horarioPrevisto: '',
       tipo: null as TarefaDiariaTipo | null,
       entidadeId: null as number | null,
+      titulo: '',
     };
   }
 

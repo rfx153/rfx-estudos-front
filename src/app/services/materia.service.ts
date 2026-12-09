@@ -22,6 +22,7 @@ export class MateriaService {
 // 🌍 URL dinâmica baseada no ambiente (Local ou Produção)
   private apiUrl = `${environment.apiUrl}/materias`;
   private materiasCache$?: Observable<Materia[]>;
+  private materiasTodasCategoriasCache$?: Observable<Materia[]>;
 
   constructor(
     private http: HttpClient,
@@ -39,6 +40,20 @@ export class MateriaService {
     }
 
     return this.materiasCache$;
+  }
+
+  listarTodasCategorias(recarregar = false): Observable<Materia[]> {
+    if (recarregar) {
+      this.materiasTodasCategoriasCache$ = undefined;
+    }
+
+    if (!this.materiasTodasCategoriasCache$) {
+      this.materiasTodasCategoriasCache$ = this.http.get<Materia[]>(this.apiUrl, {
+        params: new HttpParams().set('mostrarTodas', true),
+      }).pipe(shareReplay(1));
+    }
+
+    return this.materiasTodasCategoriasCache$;
   }
 
   listarTodasIncluindoInativas(): Observable<Materia[]> {
@@ -71,5 +86,6 @@ export class MateriaService {
 
   private limparCache(): void {
     this.materiasCache$ = undefined;
+    this.materiasTodasCategoriasCache$ = undefined;
   }
 }
