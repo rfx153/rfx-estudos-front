@@ -155,6 +155,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   materiaGlobalSelecionadaId?: number;
   assuntoGlobalSelecionadoId?: number;
   modalMaterialAberto = false;
+  escopoNovoMaterial: 'PLANEJAMENTO' | 'MATERIA' | 'ASSUNTO' = 'ASSUNTO';
   modalBibliotecaContextualAberto = false;
   carregandoBibliotecaContextual = false;
   escopoBibliotecaContextual: EscopoBibliotecaContextual = 'PLANEJAMENTO';
@@ -600,7 +601,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const materiaId = Number(this.validateForm.get('planejamentoMateria')?.value);
     if (!materiaId) return [];
     return this.listaVinculosMateriaisPlanejamento.filter(vinculo =>
-      vinculo.planejamentoMateriaId === materiaId
+      (vinculo.nivel === 'PLANEJAMENTO' || vinculo.planejamentoMateriaId === materiaId)
       && (vinculo.acompanhamentoPorEtapas
         || (this.planejamentoSelecionadoAtual?.modoAcompanhamento === 'HIBRIDO'
           && vinculo.modo === 'DIRECIONADO')),
@@ -616,6 +617,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   get etapasMaterialSelecionado(): PlanejamentoMaterialEtapa[] {
     return this.vinculoMaterialSelecionado?.etapas || [];
+  }
+
+  get materiaisGlobaisBibliotecaContextual(): PlanejamentoMaterialVinculo[] {
+    return this.vinculosBibliotecaContextual.filter(item => item.nivel === 'PLANEJAMENTO');
+  }
+
+  get materiaisDaMateriaBibliotecaContextual(): PlanejamentoMaterialVinculo[] {
+    return this.vinculosBibliotecaContextual.filter(item => item.nivel === 'MATERIA');
+  }
+
+  get materiaisDoAssuntoBibliotecaContextual(): PlanejamentoMaterialVinculo[] {
+    return this.vinculosBibliotecaContextual.filter(item => item.nivel === 'ASSUNTO');
   }
 
   get ehRegistroDiscursivo(): boolean {
@@ -657,24 +670,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
     this.modalBibliotecaContextualAberto = true;
     this.carregandoBibliotecaContextual = true;
-    forkJoin({
-      materia: this.planejamentoService.listarMateriaisDaMateria(
-        planejamentoId,
-        planejamentoMateriaId,
-      ),
-      assunto: itemId
-        ? this.planejamentoService.listarMateriaisDoAssunto(
-            planejamentoId,
-            planejamentoMateriaId,
-            itemId,
-          )
-        : of([] as PlanejamentoMaterialVinculo[]),
-    }).pipe(finalize(() => {
+    this.planejamentoService.listarMateriaisDoPlanejamento(planejamentoId).pipe(finalize(() => {
       this.carregandoBibliotecaContextual = false;
       this.cdr.detectChanges();
     })).subscribe({
-      next: resultado => {
-        this.vinculosBibliotecaContextual = [...resultado.assunto, ...resultado.materia];
+      next: vinculos => {
+        this.vinculosBibliotecaContextual = vinculos.filter(vinculo =>
+          vinculo.nivel === 'PLANEJAMENTO'
+          || (vinculo.nivel === 'MATERIA' && vinculo.planejamentoMateriaId === planejamentoMateriaId)
+          || (vinculo.nivel === 'ASSUNTO'
+            && vinculo.planejamentoMateriaId === planejamentoMateriaId
+            && (!itemId || vinculo.itemId === itemId)),
+        );
       },
       error: () => this.message.error('Não foi possível abrir a biblioteca deste planejamento.'),
     });
@@ -2843,14 +2850,11 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   abrirModalMaterial(): void {
-    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
-    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
     const itemId = Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value);
-    if (planejamentoId && (!planejamentoMateriaId || !itemId)) {
-      this.message.warning('Selecione a matéria e o assunto antes de cadastrar o material.');
-      return;
-    }
-
+    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
+    this.escopoNovoMaterial = itemId
+      ? 'ASSUNTO'
+      : planejamentoMateriaId ? 'MATERIA' : 'PLANEJAMENTO';
     this.novoMaterialForm.reset();
     this.modalMaterialAberto = true;
   }
@@ -2872,6 +2876,12 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
     const itemId = Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value);
 
+    if (planejamentoId && (this.escopoNovoMaterial !== 'PLANEJAMENTO' && !planejamentoMateriaId
+      || this.escopoNovoMaterial === 'ASSUNTO' && !itemId)) {
+      this.message.warning('Selecione a matéria e o assunto correspondentes à classificação escolhida.');
+      return;
+    }
+
     this.salvandoMaterial = true;
     this.materialService.criar(dados).subscribe({
       next: material => {
@@ -2880,16 +2890,16 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           return;
         }
 
-        this.planejamentoService.vincularMaterialNoAssunto(
-          planejamentoId,
-          planejamentoMateriaId,
-          itemId,
-          material.id!,
-          Number(this.validateForm.get('tipoRegistro')?.value) || null,
-        ).subscribe({
+        const tipoRegistroId = Number(this.validateForm.get('tipoRegistro')?.value) || null;
+        const vinculo$ = this.escopoNovoMaterial === 'PLANEJAMENTO'
+          ? this.planejamentoService.vincularMaterialNoPlanejamento(planejamentoId, material.id!, tipoRegistroId)
+          : this.escopoNovoMaterial === 'MATERIA'
+            ? this.planejamentoService.vincularMaterialNaMateria(planejamentoId, planejamentoMateriaId, material.id!, tipoRegistroId)
+            : this.planejamentoService.vincularMaterialNoAssunto(planejamentoId, planejamentoMateriaId, itemId, material.id!, tipoRegistroId);
+        vinculo$.subscribe({
           next: () => this.finalizarCadastroMaterial(
             material,
-            'Material cadastrado, vinculado ao assunto e selecionado.',
+            `Material cadastrado e vinculado a ${this.escopoNovoMaterial === 'PLANEJAMENTO' ? 'Global' : this.escopoNovoMaterial === 'MATERIA' ? 'Matéria' : 'Assunto'}.`,
           ),
           error: () => {
             this.salvandoMaterial = false;

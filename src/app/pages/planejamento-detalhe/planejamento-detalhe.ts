@@ -177,6 +177,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
   modalEtapasAberto = false;
   modalEtapaAberto = false;
   modalMateriaisAberto = false;
+  modalMateriaisGlobaisAberto = false;
   modalTodosMateriaisAberto = false;
   materiaMateriais?: PlanejamentoMateria;
   itemMateriaisId?: number;
@@ -348,6 +349,10 @@ export class PlanejamentoDetalheComponent implements OnInit {
     this.itemMateriaisId = undefined;
     this.assuntoMateriaisNome = undefined;
     this.modalMateriaisAberto = true;
+  }
+
+  abrirMateriaisGlobais(): void {
+    this.modalMateriaisGlobaisAberto = true;
   }
 
   abrirMateriaisAssunto(materia: PlanejamentoMateria, item: PlanejamentoGrupoAssuntoItem): void {

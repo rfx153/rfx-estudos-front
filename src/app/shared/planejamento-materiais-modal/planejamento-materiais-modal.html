@@ -1,14 +1,15 @@
 <nz-modal [(nzVisible)]="visivel" [nzTitle]="titulo" [nzFooter]="null" [nzWidth]="720" (nzOnCancel)="fechar()">
   <ng-container *nzModalContent>
-    <p class="context"><strong>{{ planejamentoNome }}</strong> · {{ materia?.materia?.nome }}<ng-container *ngIf="assuntoNome"> · {{ assuntoNome }}</ng-container></p>
+    <p class="context"><strong>{{ planejamentoNome }}</strong><ng-container *ngIf="!globalOnly"> · {{ materia?.materia?.nome }}<ng-container *ngIf="assuntoNome"> · {{ assuntoNome }}</ng-container></ng-container><ng-container *ngIf="globalOnly"> · Global</ng-container></p>
     <p class="mode-note" *ngIf="modoAcompanhamento === 'ASSUNTOS'">Este planejamento acompanha etapas por assuntos. Aqui os materiais serão usados como apoio.</p>
     <p class="mode-note" *ngIf="modoAcompanhamento === 'MATERIAIS'">Este planejamento acompanha todos os materiais por etapas.</p>
     <p class="mode-note" *ngIf="modoAcompanhamento === 'HIBRIDO'">Escolha quais materiais também participarão do acompanhamento.</p>
     <div class="loading" *ngIf="carregando">Carregando materiais...</div>
     <section *ngIf="!carregando">
       <h4>Materiais vinculados <span>{{ vinculados.length }}</span></h4>
-      <p class="empty" *ngIf="!vinculados.length">Nenhum material vinculado neste nível.</p>
-      <article class="linked-item" *ngFor="let vinculo of vinculados">
+      <p class="empty" *ngIf="!vinculados.length">Nenhum material vinculado ao planejamento, à matéria ou ao assunto.</p>
+      <ng-template #listaVinculados let-itens="itens">
+      <article class="linked-item" *ngFor="let vinculo of itens">
         <div class="linked-heading">
           <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a></div>
           <div class="linked-actions">
@@ -73,17 +74,36 @@
           </div>
         </section>
       </article>
+      </ng-template>
+      <section class="linked-scope" *ngIf="materiaisGlobais.length">
+        <h5>Global <span>{{ materiaisGlobais.length }}</span></h5>
+        <ng-container *ngTemplateOutlet="listaVinculados; context: { itens: materiaisGlobais }"></ng-container>
+      </section>
+      <section class="linked-scope" *ngIf="materiaisDaMateria.length">
+        <h5>Matéria <span>{{ materiaisDaMateria.length }}</span></h5>
+        <ng-container *ngTemplateOutlet="listaVinculados; context: { itens: materiaisDaMateria }"></ng-container>
+      </section>
+      <section class="linked-scope" *ngIf="materiaisDoAssunto.length">
+        <h5>Assunto <span>{{ materiaisDoAssunto.length }}</span></h5>
+        <ng-container *ngTemplateOutlet="listaVinculados; context: { itens: materiaisDoAssunto }"></ng-container>
+      </section>
       <div class="link-panel">
         <h4>Vincular da biblioteca</h4>
         <input nz-input [(ngModel)]="pesquisa" placeholder="Pesquisar material" />
         <div class="link-row">
+          <nz-select *ngIf="!globalOnly" [(ngModel)]="escopoVinculo" nzPlaceHolder="Classificação">
+            <nz-option nzValue="PLANEJAMENTO" nzLabel="Global"></nz-option>
+            <nz-option nzValue="MATERIA" nzLabel="Matéria"></nz-option>
+            <nz-option nzValue="ASSUNTO" nzLabel="Assunto" [nzDisabled]="!itemId"></nz-option>
+          </nz-select>
+          <span *ngIf="globalOnly" class="global-scope-label">Global</span>
           <nz-select [(ngModel)]="materialSelecionadoId" nzShowSearch nzAllowClear nzPlaceHolder="Selecione um material">
             <nz-option *ngFor="let material of materiaisParaVincular" [nzValue]="material.id" [nzLabel]="material.nome + ' · ' + (material.tipoMaterial?.nome || 'Não classificado')"></nz-option>
           </nz-select>
           <nz-select [(ngModel)]="tipoRegistroSelecionadoId" nzAllowClear nzPlaceHolder="Tipo de registro (opcional)">
             <nz-option *ngFor="let tipo of tiposRegistro" [nzValue]="tipo.id" [nzLabel]="tipo.nome"></nz-option>
           </nz-select>
-          <button nz-button nzType="primary" type="button" [disabled]="!materialSelecionadoId" [nzLoading]="salvando" (click)="vincular()">Vincular</button>
+          <button nz-button nzType="primary" type="button" [disabled]="!materialSelecionadoId || (escopoVinculo === 'ASSUNTO' && !itemId)" [nzLoading]="salvando" (click)="vincular()">Vincular</button>
         </div>
       </div>
       <button nz-button type="button" (click)="novoAberto = !novoAberto">{{ novoAberto ? 'Cancelar novo material' : '+ Cadastrar e vincular novo' }}</button>

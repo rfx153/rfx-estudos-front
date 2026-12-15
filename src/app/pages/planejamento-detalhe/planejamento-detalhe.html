@@ -28,6 +28,9 @@
         <p>Organize-as em blocos e abra uma matéria para gerenciar seu conteúdo.</p>
       </div>
       <div class="workspace-actions">
+        <button nz-button nzType="primary" type="button" (click)="abrirMateriaisGlobais()">
+          + Material global
+        </button>
         <button nz-button type="button" (click)="modalTodosMateriaisAberto = true">
           Materiais do planejamento ({{ quantidadeMateriaisUnicos() }})
         </button>
@@ -434,6 +437,15 @@
     [assuntoNome]="assuntoMateriaisNome"
     (atualizado)="carregarMateriaisPlanejamento()">
   </app-planejamento-materiais-modal>
+  <app-planejamento-materiais-modal
+    *ngIf="id"
+    [(visivel)]="modalMateriaisGlobaisAberto"
+    [planejamentoId]="id"
+    [planejamentoNome]="planejamento?.nome || ''"
+    [modoAcompanhamento]="planejamento?.modoAcompanhamento || 'ASSUNTOS'"
+    [globalOnly]="true"
+    (atualizado)="carregarMateriaisPlanejamento()">
+  </app-planejamento-materiais-modal>
   <div class="modal-backdrop" *ngIf="modalTodosMateriaisAberto" (click)="fecharTodosMateriais()">
     <section class="form-modal stages-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <header>
@@ -445,8 +457,8 @@
         <div>
           <strong>{{ vinculo.material.nome }}</strong>
           <small>
-            {{ vinculo.materiaNome }}
-            <ng-container *ngIf="vinculo.assuntoNome"> · {{ vinculo.assuntoNome }}</ng-container>
+            {{ vinculo.nivel === 'PLANEJAMENTO' ? 'Global' : (vinculo.nivel === 'ASSUNTO' ? 'Assunto · ' + vinculo.assuntoNome : 'Matéria · ' + vinculo.materiaNome) }}
+            <ng-container *ngIf="vinculo.nivel === 'ASSUNTO'"> · {{ vinculo.materiaNome }}</ng-container>
             · {{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}
             · {{ vinculo.tipoRegistro?.nome || 'Qualquer tipo de registro' }}
             · {{ vinculo.acompanhamentoPorEtapas ? 'Direcionado por etapas' : 'Apoio' }}

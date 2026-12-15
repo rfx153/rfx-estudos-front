@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, of, switchMap } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -19,6 +19,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
 import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 import { MaterialFieldsComponent } from '../../shared/forms/material-fields/material-fields';
+import { Planejamento, PlanejamentoAssuntoOpcao, PlanejamentoMateria, PlanejamentoService } from '../../services/planejamento.service';
 
 @Component({
   selector: 'app-material-lista',
@@ -43,6 +44,7 @@ import { MaterialFieldsComponent } from '../../shared/forms/material-fields/mate
 export class MaterialListaComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(MaterialService);
+  private readonly planejamentoService = inject(PlanejamentoService);
   private readonly message = inject(NzMessageService);
 
   readonly form = this.fb.group({
@@ -51,6 +53,15 @@ export class MaterialListaComponent implements OnInit {
     link: ['', Validators.pattern(/^https?:\/\/.+/i)],
     descricao: [''],
   });
+
+  readonly destinos = ['BIBLIOTECA', 'PLANEJAMENTO', 'MATERIA', 'ASSUNTO'] as const;
+  destino: (typeof this.destinos)[number] = 'BIBLIOTECA';
+  planejamentos: Planejamento[] = [];
+  materiasPlanejadas: PlanejamentoMateria[] = [];
+  assuntosPlanejados: PlanejamentoAssuntoOpcao[] = [];
+  planejamentoId: number | null = null;
+  planejamentoMateriaId: number | null = null;
+  itemId: number | null = null;
 
   materiais: Material[] = [];
   tipos: TipoMaterial[] = [];
@@ -66,6 +77,50 @@ export class MaterialListaComponent implements OnInit {
     this.service.listarTipos().subscribe({
       next: tipos => (this.tipos = tipos),
       error: () => this.message.error('Não foi possível carregar os tipos de material.'),
+    });
+    this.planejamentoService.listarTodos().subscribe({
+      next: planejamentos => (this.planejamentos = planejamentos.filter(item => item.ativo !== false)),
+      error: () => this.message.error('Não foi possível carregar os planejamentos.'),
+    });
+  }
+
+  alterarDestino(destino: (typeof this.destinos)[number]): void {
+    this.destino = destino;
+    if (destino === 'BIBLIOTECA') return;
+    if (!this.planejamentoId) {
+      this.materiasPlanejadas = [];
+      this.assuntosPlanejados = [];
+      return;
+    }
+    if (destino === 'PLANEJAMENTO') return;
+    this.carregarMateriasPlanejadas();
+  }
+
+  alterarPlanejamento(planejamentoId: number | null): void {
+    this.planejamentoId = planejamentoId;
+    this.planejamentoMateriaId = null;
+    this.itemId = null;
+    this.materiasPlanejadas = [];
+    this.assuntosPlanejados = [];
+    if (planejamentoId && this.destino !== 'PLANEJAMENTO') this.carregarMateriasPlanejadas();
+  }
+
+  alterarMateria(planejamentoMateriaId: number | null): void {
+    this.planejamentoMateriaId = planejamentoMateriaId;
+    this.itemId = null;
+    this.assuntosPlanejados = [];
+    if (!this.planejamentoId || !planejamentoMateriaId) return;
+    this.planejamentoService.listarAssuntosDaMateria(this.planejamentoId, planejamentoMateriaId).subscribe({
+      next: assuntos => (this.assuntosPlanejados = assuntos),
+      error: () => this.message.error('Não foi possível carregar os assuntos do planejamento.'),
+    });
+  }
+
+  private carregarMateriasPlanejadas(): void {
+    if (!this.planejamentoId) return;
+    this.planejamentoService.listarMaterias(this.planejamentoId).subscribe({
+      next: materias => (this.materiasPlanejadas = materias),
+      error: () => this.message.error('Não foi possível carregar as matérias do planejamento.'),
     });
   }
 
@@ -105,6 +160,13 @@ export class MaterialListaComponent implements OnInit {
   }
 
   salvar(): void {
+    if (this.destino !== 'BIBLIOTECA'
+      && (!this.planejamentoId
+        || ((this.destino === 'MATERIA' || this.destino === 'ASSUNTO') && !this.planejamentoMateriaId)
+        || (this.destino === 'ASSUNTO' && !this.itemId))) {
+      this.message.warning('Selecione o planejamento e o destino do material.');
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -119,12 +181,23 @@ export class MaterialListaComponent implements OnInit {
     };
     const requisicao = this.materialEditando?.id
       ? this.service.atualizar(this.materialEditando.id, dados)
-      : this.service.criar(dados);
+      : this.service.criar(dados).pipe(switchMap(material => {
+          if (this.destino === 'BIBLIOTECA' || !this.planejamentoId) return of(material);
+          const tipoRegistroId = null;
+          const vinculo$ = this.destino === 'PLANEJAMENTO'
+            ? this.planejamentoService.vincularMaterialNoPlanejamento(this.planejamentoId, material.id!, tipoRegistroId)
+            : this.destino === 'MATERIA' && this.planejamentoMateriaId
+              ? this.planejamentoService.vincularMaterialNaMateria(this.planejamentoId, this.planejamentoMateriaId, material.id!, tipoRegistroId)
+              : this.destino === 'ASSUNTO' && this.planejamentoMateriaId && this.itemId
+                ? this.planejamentoService.vincularMaterialNoAssunto(this.planejamentoId, this.planejamentoMateriaId, this.itemId, material.id!, tipoRegistroId)
+                : null;
+          return vinculo$ ? vinculo$.pipe(switchMap(() => of(material))) : of(material);
+        }));
 
     this.salvando = true;
     requisicao.pipe(finalize(() => (this.salvando = false))).subscribe({
       next: () => {
-        this.message.success(this.materialEditando ? 'Material atualizado.' : 'Material cadastrado.');
+        this.message.success(this.materialEditando ? 'Material atualizado.' : 'Material cadastrado e associado ao destino selecionado.');
         this.cancelarEdicao();
         if (this.pesquisaRealizada && this.temFiltrosSelecionados) {
           this.carregar();

@@ -178,7 +178,7 @@
                 <nz-option
                   *ngFor="let vinculo of vinculosMateriaisDisponiveis"
                   [nzValue]="vinculo.vinculoId"
-                  [nzLabel]="vinculo.material.nome + (vinculo.assuntoNome ? ' · ' + vinculo.assuntoNome : '')">
+                  [nzLabel]="vinculo.material.nome + ' · ' + (vinculo.nivel === 'PLANEJAMENTO' ? 'Global' : (vinculo.assuntoNome || vinculo.materiaNome))">
                 </nz-option>
               </nz-select>
               <small *ngIf="validateForm.get('planejamentoMateria')?.value && !vinculosMateriaisDisponiveis.length">
@@ -221,7 +221,7 @@
                 rel="noopener noreferrer">
                 Abrir material ↗
               </a>
-              <small *ngIf="validateForm.get('planejamento')?.value">Materiais gerais da matéria e específicos do assunto.</small>
+              <small *ngIf="validateForm.get('planejamento')?.value">A biblioteca do planejamento reúne materiais globais, da matéria e do assunto.</small>
               <button
                 *ngIf="validateForm.get('planejamentoMateria')?.value"
                 class="create-material-button"
@@ -229,7 +229,7 @@
                 nzType="link"
                 type="button"
                 (click)="abrirBibliotecaContextual('PLANEJAMENTO')">
-                Abrir biblioteca da matéria/assunto
+                Abrir biblioteca do planejamento
               </button>
               <button class="create-material-button" nz-button nzType="link" type="button" (click)="abrirModalMaterial()">
                 <i nz-icon nzType="plus"></i> Cadastrar material utilizado
@@ -909,27 +909,41 @@
 
     <ng-container *ngIf="!carregandoBibliotecaContextual && escopoBibliotecaContextual === 'PLANEJAMENTO'">
       <p class="context-library-note">
-        Materiais da matéria e, quando selecionado, também do assunto. A etiqueta indica o tipo de registro para o qual cada vínculo foi classificado.
+        Materiais organizados pelo escopo em que foram adicionados ao planejamento. O tipo de registro aparece como uma classificação adicional.
       </p>
       <p class="context-library-empty" *ngIf="!vinculosBibliotecaContextual.length">
-        Nenhum material foi vinculado a esta matéria ou assunto.
+        Nenhum material foi vinculado a este planejamento, matéria ou assunto.
       </p>
-      <article class="context-library-item" *ngFor="let vinculo of vinculosBibliotecaContextual">
-        <div>
-          <strong>{{ vinculo.material.nome }}</strong>
-          <div class="context-library-tags">
-            <span>{{ vinculo.material.tipoMaterial?.nome || 'Material não classificado' }}</span>
-            <span>{{ vinculo.nivel === 'ASSUNTO' ? 'Assunto' : 'Matéria' }}</span>
-            <span class="register-type-tag" *ngIf="vinculo.tipoRegistro">{{ vinculo.tipoRegistro.nome }}</span>
-            <span *ngIf="!vinculo.tipoRegistro">Qualquer tipo de registro</span>
+      <ng-template #listaMateriaisContextuais let-vinculos="vinculos">
+        <article class="context-library-item" *ngFor="let vinculo of vinculos">
+          <div>
+            <strong>{{ vinculo.material.nome }}</strong>
+            <div class="context-library-tags">
+              <span>{{ vinculo.material.tipoMaterial?.nome || 'Material não classificado' }}</span>
+              <span class="register-type-tag" *ngIf="vinculo.tipoRegistro">Tipo de registro: {{ vinculo.tipoRegistro.nome }}</span>
+              <span *ngIf="!vinculo.tipoRegistro">Qualquer tipo de registro</span>
+            </div>
+            <small *ngIf="vinculo.material.descricao">{{ vinculo.material.descricao }}</small>
           </div>
-          <small *ngIf="vinculo.material.descricao">{{ vinculo.material.descricao }}</small>
-        </div>
-        <div class="context-library-actions">
-          <a *ngIf="vinculo.material.link" nz-button nzType="link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
-          <button nz-button nzType="primary" type="button" (click)="usarMaterialContextual(vinculo.material)">Usar no registro</button>
-        </div>
-      </article>
+          <div class="context-library-actions">
+            <a *ngIf="vinculo.material.link" nz-button nzType="link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
+            <button nz-button nzType="primary" type="button" (click)="usarMaterialContextual(vinculo.material)">Usar no registro</button>
+          </div>
+        </article>
+      </ng-template>
+
+      <section class="context-library-group" *ngIf="materiaisGlobaisBibliotecaContextual.length">
+        <h3>Global <span>{{ materiaisGlobaisBibliotecaContextual.length }}</span></h3>
+        <ng-container *ngTemplateOutlet="listaMateriaisContextuais; context: { vinculos: materiaisGlobaisBibliotecaContextual }"></ng-container>
+      </section>
+      <section class="context-library-group" *ngIf="materiaisDaMateriaBibliotecaContextual.length">
+        <h3>Matéria <span>{{ materiaisDaMateriaBibliotecaContextual.length }}</span></h3>
+        <ng-container *ngTemplateOutlet="listaMateriaisContextuais; context: { vinculos: materiaisDaMateriaBibliotecaContextual }"></ng-container>
+      </section>
+      <section class="context-library-group" *ngIf="materiaisDoAssuntoBibliotecaContextual.length">
+        <h3>Assunto <span>{{ materiaisDoAssuntoBibliotecaContextual.length }}</span></h3>
+        <ng-container *ngTemplateOutlet="listaMateriaisContextuais; context: { vinculos: materiaisDoAssuntoBibliotecaContextual }"></ng-container>
+      </section>
     </ng-container>
 
     <ng-container *ngIf="!carregandoBibliotecaContextual && escopoBibliotecaContextual === 'PROJETO'">
@@ -970,12 +984,22 @@
   (nzOnCancel)="modalMaterialAberto = false">
   <ng-container *nzModalContent>
     <p *ngIf="validateForm.get('planejamento')?.value">
-      O material será adicionado à biblioteca e vinculado ao assunto selecionado.
+      O material será adicionado à biblioteca e vinculado à classificação selecionada no planejamento.
     </p>
     <p *ngIf="!validateForm.get('planejamento')?.value">
       O material será adicionado à biblioteca e selecionado neste registro.
     </p>
     <form nz-form nzLayout="vertical" [formGroup]="novoMaterialForm" (ngSubmit)="cadastrarMaterialDoRegistro()" class="material-register-form">
+      <nz-form-item *ngIf="validateForm.get('planejamento')?.value">
+        <nz-form-label nzRequired>Classificação no planejamento</nz-form-label>
+        <nz-form-control>
+          <nz-select [(ngModel)]="escopoNovoMaterial" [ngModelOptions]="{ standalone: true }">
+            <nz-option nzValue="PLANEJAMENTO" nzLabel="Global"></nz-option>
+            <nz-option nzValue="MATERIA" nzLabel="Matéria" [nzDisabled]="!validateForm.get('planejamentoMateria')?.value"></nz-option>
+            <nz-option nzValue="ASSUNTO" nzLabel="Assunto" [nzDisabled]="!validateForm.get('planejamentoMateria')?.value || !validateForm.get('planejamentoGrupoAssuntoItem')?.value"></nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
       <app-material-fields [form]="novoMaterialForm" [tipos]="listaTiposMaterial" />
       <app-form-actions>
         <button nz-button type="button" (click)="modalMaterialAberto = false">Cancelar</button>

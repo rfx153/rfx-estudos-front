@@ -196,9 +196,9 @@ export interface PlanejamentoAssuntoOpcao {
 export interface PlanejamentoMaterialVinculo {
   vinculoId: number;
   material: Material;
-  nivel: 'MATERIA' | 'ASSUNTO';
-  planejamentoMateriaId: number;
-  materiaNome: string;
+  nivel: 'PLANEJAMENTO' | 'MATERIA' | 'ASSUNTO';
+  planejamentoMateriaId: number | null;
+  materiaNome: string | null;
   itemId?: number | null;
   assuntoId?: number | null;
   assuntoNome?: string | null;
@@ -454,6 +454,21 @@ export class PlanejamentoService {
     return this.http.get<PlanejamentoMaterialVinculo[]>(
       `${this.apiUrl}/${planejamentoId}/materiais`,
     );
+  }
+
+  vincularMaterialNoPlanejamento(
+    planejamentoId: number,
+    materialId: number,
+    tipoRegistroId?: number | null,
+  ): Observable<PlanejamentoMaterialVinculo> {
+    return this.http.post<PlanejamentoMaterialVinculo>(
+      `${this.apiUrl}/${planejamentoId}/materiais`,
+      { materialId, tipoRegistroId: tipoRegistroId ?? null },
+    );
+  }
+
+  removerMaterialDoPlanejamento(planejamentoId: number, vinculoId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${planejamentoId}/materiais/${vinculoId}`);
   }
 
   atualizarModoMaterial(

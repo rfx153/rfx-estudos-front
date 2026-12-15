@@ -7,6 +7,43 @@
   <nz-card [nzTitle]="materialEditando ? 'Editar material' : 'Novo material'">
     <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="salvar()" class="material-form">
       <app-material-fields [form]="form" [tipos]="tipos" [descricaoRows]="2" [compact]="true" />
+      <section class="material-destination" *ngIf="!materialEditando">
+        <nz-form-item>
+          <nz-form-label>Classificação no planejamento</nz-form-label>
+          <nz-form-control>
+            <nz-select [ngModel]="destino" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alterarDestino($event)">
+              <nz-option nzValue="BIBLIOTECA" nzLabel="Biblioteca sem vínculo"></nz-option>
+              <nz-option nzValue="PLANEJAMENTO" nzLabel="Global"></nz-option>
+              <nz-option nzValue="MATERIA" nzLabel="Matéria"></nz-option>
+              <nz-option nzValue="ASSUNTO" nzLabel="Assunto"></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item *ngIf="destino !== 'BIBLIOTECA'">
+          <nz-form-label nzRequired>Planejamento</nz-form-label>
+          <nz-form-control>
+            <nz-select [ngModel]="planejamentoId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alterarPlanejamento($event)" nzShowSearch nzPlaceHolder="Selecione o planejamento">
+              <nz-option *ngFor="let planejamento of planejamentos" [nzValue]="planejamento.id" [nzLabel]="planejamento.nome"></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item *ngIf="destino === 'MATERIA' || destino === 'ASSUNTO'">
+          <nz-form-label nzRequired>Matéria</nz-form-label>
+          <nz-form-control>
+            <nz-select [ngModel]="planejamentoMateriaId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alterarMateria($event)" nzShowSearch nzPlaceHolder="Selecione a matéria" [nzDisabled]="!planejamentoId">
+              <nz-option *ngFor="let materia of materiasPlanejadas" [nzValue]="materia.id" [nzLabel]="materia.materia.nome"></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item *ngIf="destino === 'ASSUNTO'">
+          <nz-form-label nzRequired>Assunto</nz-form-label>
+          <nz-form-control>
+            <nz-select [(ngModel)]="itemId" [ngModelOptions]="{ standalone: true }" nzShowSearch nzPlaceHolder="Selecione o assunto" [nzDisabled]="!planejamentoMateriaId">
+              <nz-option *ngFor="let assunto of assuntosPlanejados" [nzValue]="assunto.itemId" [nzLabel]="assunto.grupoNome ? assunto.grupoNome + ' · ' + assunto.assuntoNome : assunto.assuntoNome"></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </section>
       <app-form-actions>
         <button nz-button type="button" *ngIf="materialEditando" (click)="cancelarEdicao()">Cancelar</button>
         <button nz-button nzType="primary" [nzLoading]="salvando">

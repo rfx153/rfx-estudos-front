@@ -41,11 +41,13 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   @Input({ required: true }) planejamentoId!: number;
   @Input() planejamentoNome = '';
   @Input() modoAcompanhamento: PlanejamentoModoAcompanhamento = 'ASSUNTOS';
+  @Input() globalOnly = false;
   @Input() materia?: PlanejamentoMateria;
   @Input() itemId?: number;
   @Input() assuntoNome?: string;
 
   vinculados: PlanejamentoMaterialVinculo[] = [];
+  escopoVinculo: 'PLANEJAMENTO' | 'MATERIA' | 'ASSUNTO' = 'MATERIA';
   biblioteca: Material[] = [];
   tipos: TipoMaterial[] = [];
   tiposRegistro: TipoRegistro[] = [];
@@ -66,10 +68,14 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   });
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['visivel'] && this.visivel) this.carregar();
+    if (changes['visivel'] && this.visivel) {
+      this.escopoVinculo = this.globalOnly ? 'PLANEJAMENTO' : this.itemId ? 'ASSUNTO' : 'MATERIA';
+      this.carregar();
+    }
   }
 
   get titulo(): string {
+    if (this.globalOnly) return 'Materiais · Global';
     return this.assuntoNome ? `Materiais · ${this.assuntoNome}` : `Materiais · ${this.materia?.materia.nome || ''}`;
   }
 
@@ -81,21 +87,37 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
     );
   }
 
+  get materiaisGlobais(): PlanejamentoMaterialVinculo[] {
+    return this.vinculados.filter(item => item.nivel === 'PLANEJAMENTO');
+  }
+
+  get materiaisDaMateria(): PlanejamentoMaterialVinculo[] {
+    return this.vinculados.filter(item => item.nivel === 'MATERIA');
+  }
+
+  get materiaisDoAssunto(): PlanejamentoMaterialVinculo[] {
+    return this.vinculados.filter(item => item.nivel === 'ASSUNTO');
+  }
+
   carregar(): void {
-    if (!this.materia?.id) return;
+    if (!this.globalOnly && !this.materia?.id) return;
     this.carregando = true;
-    const vinculados$ = this.itemId
-      ? this.planejamentoService.listarMateriaisDoAssunto(this.planejamentoId, this.materia.id, this.itemId)
-      : this.planejamentoService.listarMateriaisDaMateria(this.planejamentoId, this.materia.id);
     forkJoin({
-      vinculados: vinculados$,
+      vinculados: this.planejamentoService.listarMateriaisDoPlanejamento(this.planejamentoId),
       biblioteca: this.materialService.listar(),
       tipos: this.materialService.listarTipos(),
       tiposRegistro: this.registroService.listarTiposRegistro(),
     })
       .subscribe({
         next: resultado => {
-          this.vinculados = resultado.vinculados;
+          this.vinculados = resultado.vinculados.filter(vinculo => this.globalOnly
+            ? vinculo.nivel === 'PLANEJAMENTO'
+            : vinculo.nivel === 'PLANEJAMENTO'
+              || (vinculo.nivel === 'MATERIA' && vinculo.planejamentoMateriaId === this.materia?.id)
+              || (vinculo.nivel === 'ASSUNTO'
+                && vinculo.planejamentoMateriaId === this.materia?.id
+                && (!this.itemId || vinculo.itemId === this.itemId)),
+          );
           this.biblioteca = resultado.biblioteca;
           this.tipos = resultado.tipos;
           this.tiposRegistro = resultado.tiposRegistro;
@@ -109,7 +131,8 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   }
 
   vincular(): void {
-    if (!this.materialSelecionadoId || !this.materia?.id) return;
+    if (!this.materialSelecionadoId || (!this.globalOnly && !this.materia?.id)
+      || (this.escopoVinculo === 'ASSUNTO' && !this.itemId)) return;
     this.salvando = true;
     this.requisicaoVinculo(this.materialSelecionadoId).subscribe({
       next: () => this.finalizarAlteracao('Material vinculado.'),
@@ -121,7 +144,8 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   }
 
   cadastrarEVincular(): void {
-    if (this.novoForm.invalid || !this.materia?.id) {
+    if (this.novoForm.invalid || (!this.globalOnly && !this.materia?.id)
+      || (this.escopoVinculo === 'ASSUNTO' && !this.itemId)) {
       this.novoForm.markAllAsTouched();
       return;
     }
@@ -145,10 +169,13 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   }
 
   remover(vinculo: PlanejamentoMaterialVinculo): void {
-    if (!this.materia?.id) return;
-    const requisicao = this.itemId
-      ? this.planejamentoService.removerMaterialDoAssunto(this.planejamentoId, this.materia.id, this.itemId, vinculo.vinculoId)
-      : this.planejamentoService.removerMaterialDaMateria(this.planejamentoId, this.materia.id, vinculo.vinculoId);
+    const materiaId = this.materia?.id;
+    if (!this.globalOnly && !materiaId) return;
+    const requisicao = vinculo.nivel === 'PLANEJAMENTO'
+      ? this.planejamentoService.removerMaterialDoPlanejamento(this.planejamentoId, vinculo.vinculoId)
+      : vinculo.nivel === 'ASSUNTO' && vinculo.itemId
+        ? this.planejamentoService.removerMaterialDoAssunto(this.planejamentoId, materiaId!, vinculo.itemId, vinculo.vinculoId)
+        : this.planejamentoService.removerMaterialDaMateria(this.planejamentoId, materiaId!, vinculo.vinculoId);
     requisicao.subscribe({
       next: () => this.finalizarAlteracao('Vínculo removido. O material continua na biblioteca.'),
       error: () => this.message.error('Não foi possível remover o vínculo.'),
@@ -282,9 +309,11 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   }
 
   private requisicaoVinculo(materialId: number) {
-    return this.itemId
-      ? this.planejamentoService.vincularMaterialNoAssunto(this.planejamentoId, this.materia!.id!, this.itemId, materialId, this.tipoRegistroSelecionadoId)
-      : this.planejamentoService.vincularMaterialNaMateria(this.planejamentoId, this.materia!.id!, materialId, this.tipoRegistroSelecionadoId);
+    return this.escopoVinculo === 'PLANEJAMENTO'
+      ? this.planejamentoService.vincularMaterialNoPlanejamento(this.planejamentoId, materialId, this.tipoRegistroSelecionadoId)
+      : this.escopoVinculo === 'ASSUNTO' && this.itemId
+        ? this.planejamentoService.vincularMaterialNoAssunto(this.planejamentoId, this.materia!.id!, this.itemId, materialId, this.tipoRegistroSelecionadoId)
+        : this.planejamentoService.vincularMaterialNaMateria(this.planejamentoId, this.materia!.id!, materialId, this.tipoRegistroSelecionadoId);
   }
 
   private finalizarAlteracao(mensagem: string): void {

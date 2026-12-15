@@ -3,6 +3,8 @@
 .material-form nz-form-item { margin-bottom: 0; }
 .description-field { grid-column: 1 / -1; }
 .material-form app-form-actions { grid-column: 1 / -1; }
+.material-destination { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr)); gap: 12px; padding: 14px; border: 1px solid var(--border-color, #e4e7ec); border-radius: 10px; background: var(--surface-subtle, #fafbfc); }
+.material-destination nz-form-item { margin: 0; }
 .library-card { margin-bottom: 32px; }
 .filters { display: grid; grid-template-columns: minmax(220px, 1fr) 220px auto auto; gap: 12px; align-items: center; margin-bottom: 20px; }
 .filters label { white-space: nowrap; }
@@ -16,4 +18,4 @@
 .material-item p { margin: 8px 0; white-space: pre-line; }
 .item-actions { display: flex; align-items: center; }
 .empty { color: var(--text-secondary, #667085); }
-@media (max-width: 900px) { .material-form, .filters { grid-template-columns: 1fr; } .description-field, .form-actions { grid-column: auto; } .material-item { flex-direction: column; } }
+@media (max-width: 900px) { .material-form, .filters, .material-destination { grid-template-columns: 1fr; } .description-field, .form-actions { grid-column: auto; } .material-item { flex-direction: column; } }
