@@ -1,5 +1,8 @@
 <div class="registro-container">
   <nz-card class="page-card registro-card" [nzTitle]="tituloFormulario">
+    <div class="draft-recovery-banner" *ngIf="rascunhoRecuperado" role="status">
+      Rascunho recuperado. Seus valores serão mantidos enquanto você navega pelas outras telas.
+    </div>
     <form nz-form [formGroup]="validateForm" (ngSubmit)="submitForm()" nzLayout="vertical">
       <section class="study-timer study-timer-collapsed" *ngIf="!cronometroVisivel; else cronometroCompleto" aria-label="Cronômetro de estudo oculto">
         <div class="study-timer-hidden-status">
@@ -504,6 +507,7 @@
                   maxlength="150"
                   [(ngModel)]="correcao.nomeCorretor"
                   [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="persistirRascunho()"
                 />
               </label>
               <label>
@@ -513,6 +517,7 @@
                   [ngModelOptions]="{ standalone: true }"
                   [nzMin]="0"
                   [nzStep]="0.1"
+                  (ngModelChange)="persistirRascunho()"
                 ></nz-input-number>
               </label>
               <label>
@@ -522,6 +527,7 @@
                   [ngModelOptions]="{ standalone: true }"
                   [nzMin]="0.01"
                   [nzStep]="0.1"
+                  (ngModelChange)="persistirRascunho()"
                 ></nz-input-number>
               </label>
               <label class="correction-feedback">
@@ -531,6 +537,7 @@
                   [(ngModel)]="correcao.feedback"
                   [ngModelOptions]="{ standalone: true }"
                   rows="2"
+                  (ngModelChange)="persistirRascunho()"
                 ></textarea>
               </label>
             </div>
@@ -618,9 +625,9 @@
           <nz-form-item>
             <nz-form-label>Detalhes</nz-form-label>
             <nz-form-control>
-              <button nz-button nzSize="small" type="button" class="question-log-button" (click)="questoesAbaAberta = true">
+              <button nz-button nzSize="small" type="button" class="question-log-button" (click)="questoesAbaAberta = true; persistirRascunho()">
                 <i nz-icon nzType="plus"></i> Correção rápida
-                <span *ngIf="questoes.length">({{ questoes.length }})</span>
+                <span *ngIf="listasCorrecoesRapidas.length">({{ listasCorrecoesRapidas.length }} listas · {{ questoes.length }} questões)</span>
               </button>
             </nz-form-control>
           </nz-form-item>
@@ -638,6 +645,15 @@
         </div>
       </div>
       <app-form-actions>
+        <button
+          *ngIf="!modoEdicao"
+          nz-button
+          nzDanger
+          type="button"
+          [disabled]="salvando"
+          (click)="confirmarLimpezaFormulario()">
+          Limpar tudo
+        </button>
         <button nz-button nzType="primary" [nzLoading]="salvando">
           <i nz-icon nzType="plus"></i> {{ textoBotaoSalvar }}
         </button>
@@ -650,6 +666,7 @@
   nzTitle="Cadastrar outra discursiva"
   [nzFooter]="null"
   [nzWidth]="560"
+  (nzVisibleChange)="persistirRascunho()"
   (nzOnCancel)="fecharModalNovaDiscursiva()">
   <ng-container *nzModalContent>
     <p *ngIf="validateForm.get('planejamento')?.value">
@@ -701,46 +718,68 @@
 
 <nz-modal
   [(nzVisible)]="questoesAbaAberta"
-  nzTitle="Questões"
+  nzTitle="Correção rápida"
   [nzFooter]="null"
-  [nzWidth]="460"
+  [nzWidth]="580"
+  (nzVisibleChange)="persistirRascunho()"
   (nzOnCancel)="questoesAbaAberta = false">
   <ng-container *nzModalContent>
     <div class="question-log-modal">
       <section class="question-quick-entry">
-        <strong>Adicionar questão</strong>
-        <div class="question-answer-actions">
-          <button class="correct-answer-button" nz-button type="button" (click)="adicionarQuestao(true)">
-            Certo
-          </button>
-          <button class="wrong-answer-button" nz-button type="button" (click)="adicionarQuestao(false)">
-            Errado
+        <strong>Nova lista de correção</strong>
+        <div class="question-list-create-row">
+          <input
+            nz-input
+            maxlength="100"
+            [(ngModel)]="nomeNovaListaCorrecao"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="persistirRascunho()"
+            placeholder="Ex.: Variável total, Capítulo 1"
+            (keydown.enter)="adicionarListaCorrecaoRapida(); $event.preventDefault()" />
+          <button nz-button nzType="primary" type="button" [disabled]="!nomeNovaListaCorrecao.trim()" (click)="adicionarListaCorrecaoRapida()">
+            Adicionar lista
           </button>
         </div>
       </section>
 
-      <div class="question-log-summary" *ngIf="questoes.length">
+      <p class="question-list-hint">
+        O total do registro soma as questões de todas as listas.
+      </p>
+      <div class="question-log-summary" *ngIf="listasCorrecoesRapidas.length">
+        <strong>Total geral</strong>
         <span><strong>{{ questoes.length }}</strong> questões</span>
         <span><strong>{{ totalQuestoesCorretas() }}</strong> acertos</span>
         <span><strong>{{ questoes.length - totalQuestoesCorretas() }}</strong> erros</span>
-        <span
-          class="performance-score performance-badge"
-          [ngClass]="classeDesempenho(percentualAproveitamento(questoes.length, totalQuestoesCorretas()), true)">
-          {{ calcularAproveitamento(questoes.length, totalQuestoesCorretas()) }} de aproveitamento
-        </span>
       </div>
 
-      <div class="question-results-preview" *ngIf="questoes.length">
-        <span class="question-result"
-          *ngFor="let questao of questoes; let i = index"
-          [class.correct]="questao.correta"
-          [class.wrong]="!questao.correta">
-          {{ i + 1 }}{{ questao.correta ? 'C' : 'E' }}
-          <button type="button" (click)="removerQuestao(i)" [attr.aria-label]="'Remover questão ' + (i + 1)">
-            <i nz-icon nzType="delete"></i>
-          </button>
-        </span>
-      </div>
+      <p class="question-list-empty" *ngIf="!listasCorrecoesRapidas.length">
+        Crie uma lista para começar a registrar questões.
+      </p>
+
+      <article class="question-correction-list" *ngFor="let lista of listasCorrecoesRapidas">
+        <header class="question-correction-list-header">
+          <div>
+            <strong>{{ lista.nome }}</strong>
+            <small>{{ totalQuestoesDaLista(lista) }} questões · {{ acertosDaLista(lista) }} acertos · {{ totalQuestoesDaLista(lista) - acertosDaLista(lista) }} erros</small>
+          </div>
+          <button nz-button nzType="link" nzDanger type="button" (click)="removerListaCorrecaoRapida(lista.id)">Remover lista</button>
+        </header>
+        <div class="question-answer-actions">
+          <button class="correct-answer-button" nz-button type="button" (click)="adicionarQuestaoNaLista(lista.id, true)">Certo</button>
+          <button class="wrong-answer-button" nz-button type="button" (click)="adicionarQuestaoNaLista(lista.id, false)">Errado</button>
+        </div>
+        <div class="question-results-preview" *ngIf="lista.questoes.length">
+          <span class="question-result"
+            *ngFor="let questao of lista.questoes; let i = index"
+            [class.correct]="questao.correta"
+            [class.wrong]="!questao.correta">
+            {{ i + 1 }}{{ questao.correta ? 'C' : 'E' }}
+            <button type="button" (click)="removerQuestaoDaLista(lista.id, i)" [attr.aria-label]="'Remover questão ' + (i + 1) + ' da lista ' + lista.nome">
+              <i nz-icon nzType="delete"></i>
+            </button>
+          </span>
+        </div>
+      </article>
     </div>
   </ng-container>
 </nz-modal>
@@ -981,6 +1020,7 @@
   nzTitle="Cadastrar material utilizado"
   [nzFooter]="null"
   [nzWidth]="620"
+  (nzVisibleChange)="persistirRascunho()"
   (nzOnCancel)="modalMaterialAberto = false">
   <ng-container *nzModalContent>
     <p *ngIf="validateForm.get('planejamento')?.value">

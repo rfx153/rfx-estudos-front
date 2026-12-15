@@ -63,6 +63,12 @@ interface QuestaoTemporaria {
   correta: boolean;
 }
 
+interface ListaCorrecaoRapida {
+  id: number;
+  nome: string;
+  questoes: QuestaoTemporaria[];
+}
+
 type EscopoBibliotecaContextual = 'PLANEJAMENTO' | 'PROJETO';
 type ReferenciaPlanejamento = 'ASSUNTO' | 'MATERIAL';
 
@@ -73,6 +79,21 @@ interface EstadoCronometro {
   horarioInicioMs: number | null;
   visivel?: boolean;
   alarmeMetaSegundos?: number | null;
+}
+
+interface RascunhoNovoRegistro {
+  valores: Record<string, unknown>;
+  material?: Record<string, unknown>;
+  discursiva?: Record<string, unknown>;
+  questoes: QuestaoTemporaria[];
+  listasCorrecoesRapidas?: ListaCorrecaoRapida[];
+  nomeNovaListaCorrecao?: string;
+  correcoesDiscursiva: CorrecaoDiscursiva[];
+  questoesAbaAberta: boolean;
+  modalMaterialAberto: boolean;
+  modalNovaDiscursivaAberto: boolean;
+  escopoNovoMaterial: 'PLANEJAMENTO' | 'MATERIA' | 'ASSUNTO';
+  modoTarefaProjetoLegado: boolean;
 }
 
 @Component({
@@ -169,7 +190,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   validateForm!: FormGroup;
   novoMaterialForm!: FormGroup;
   novaDiscursivaForm!: FormGroup;
-  questoes: QuestaoTemporaria[] = [];
+  listasCorrecoesRapidas: ListaCorrecaoRapida[] = [];
+  nomeNovaListaCorrecao = '';
   buscandoAtividadesRecentes = false;
   modalDestinoAberto = false;
   destinosRegistro: PlanejamentoDestinoRegistro[] = [];
@@ -177,6 +199,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   atividadesRecentesVisiveis = false;
   atividadesRecentes: Registro[] = [];
   correcoesDiscursiva: CorrecaoDiscursiva[] = [];
+  rascunhoRecuperado = false;
   tituloAtividadesRecentes = 'Últimas atividades';
   cronometroSegundos = 0;
   cronometroRodando = false;
@@ -194,6 +217,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private alarmeSomIntervalo: ReturnType<typeof setInterval> | null = null;
   private alarmeSomTimeout: ReturnType<typeof setTimeout> | null = null;
   private readonly cronometroStorageKey = 'rfx-estudos:cronometro';
+  private readonly rascunhoStorageKey = 'rfx-estudos:rascunho-novo-registro';
+  private suspenderPersistenciaRascunho = false;
   private tituloOriginal = 'RFX Estudos';
   private payloadDestinoPendente?: Partial<Registro>;
   private assuntoDestinoPendente?: number;
@@ -206,6 +231,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       PlusOutline,
       DeleteOutline,
     );
+  }
+
+  get questoes(): QuestaoTemporaria[] {
+    return this.listasCorrecoesRapidas.flatMap(lista => lista.questoes);
   }
 
   ngOnInit(): void {
@@ -229,6 +258,12 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.escutarMudancaDeMaterialPlanejado();
     this.escutarMudancaDeQuestaoDiscursiva();
     this.prepararEdicaoSeNecessario();
+    if (!this.modoEdicao && !this.discursivaPlanejadaInicial && !this.projetoInicialId) {
+      this.restaurarRascunhoNovoRegistro();
+    }
+    this.validateForm.valueChanges.subscribe(() => this.salvarRascunhoNovoRegistro());
+    this.novoMaterialForm.valueChanges.subscribe(() => this.salvarRascunhoNovoRegistro());
+    this.novaDiscursivaForm.valueChanges.subscribe(() => this.salvarRascunhoNovoRegistro());
   }
 
   ngOnDestroy(): void {
@@ -392,6 +427,71 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       localStorage.removeItem(this.cronometroStorageKey);
     }
     this.restaurarTituloNavegador();
+  }
+
+  confirmarLimpezaFormulario(): void {
+    if (this.modoEdicao || this.salvando) return;
+    this.modal.confirm({
+      nzTitle: 'Limpar todo o formulário?',
+      nzContent: 'Os valores preenchidos, questões e o rascunho deste novo registro serão apagados.',
+      nzOkText: 'Limpar tudo',
+      nzOkDanger: true,
+      nzCancelText: 'Manter dados',
+      nzOnOk: () => this.limparFormularioRegistro(),
+    });
+  }
+
+  private limparFormularioRegistro(): void {
+    this.suspenderPersistenciaRascunho = true;
+    this.removerRascunhoNovoRegistro();
+    this.limparCronometro();
+    this.validateForm.reset({
+      dataEstudo: new Date(),
+      horarioInicio: new Date(),
+      questoesFeitas: 0,
+      questoesAcertadas: 0,
+      concluido: false,
+    });
+    this.novoMaterialForm.reset({ tipoMaterialId: null, nome: '', link: '', descricao: '' });
+    this.novaDiscursivaForm.reset({ tipo: 'REDACAO', tema: '', enunciado: '', notaMaxima: null });
+    this.modoDiscursiva = false;
+    this.modoTarefaProjeto = false;
+    this.modoTarefaProjetoLegado = false;
+    this.etapasPlanejamentoProjeto = [];
+    this.listaMateriasPlanejadas = [];
+    this.listaAssuntosPlanejamento = [];
+    this.listaDiscursivasPlanejamento = [];
+    this.listaVinculosMateriaisPlanejamento = [];
+    this.listaAssuntos = [];
+    this.listaMateriais = this.bibliotecaMateriais;
+    this.listasCorrecoesRapidas = [];
+    this.nomeNovaListaCorrecao = '';
+    this.correcoesDiscursiva = [];
+    this.questoesAbaAberta = false;
+    this.modalNovaDiscursivaAberto = false;
+    this.modalMaterialAberto = false;
+    this.modalBibliotecaContextualAberto = false;
+    this.modalMateriaPlanejamentoAberto = false;
+    this.modalAssuntoPlanejamentoAberto = false;
+    this.modalDestinoAberto = false;
+    this.novaEtapaMaterialNome = '';
+    this.escopoNovoMaterial = 'ASSUNTO';
+    this.destinosRegistro = [];
+    this.destinoSelecionadoId = undefined;
+    this.tipoRegistroDestinoPendente = undefined;
+    this.assuntoDestinoPendente = undefined;
+    this.planejamentoDestinoPendente = undefined;
+    this.payloadDestinoPendente = undefined;
+    this.atualizarModoRegistro();
+    this.validateForm.markAsPristine();
+    this.validateForm.markAsUntouched();
+    this.novoMaterialForm.markAsPristine();
+    this.novoMaterialForm.markAsUntouched();
+    this.novaDiscursivaForm.markAsPristine();
+    this.novaDiscursivaForm.markAsUntouched();
+    this.suspenderPersistenciaRascunho = false;
+    this.message.success('Formulário limpo.');
+    this.cdr.detectChanges();
   }
 
   inicializarFormulario(): void {
@@ -763,12 +863,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         ordem: this.correcoesDiscursiva.length + 1,
       },
     ];
+    this.salvarRascunhoNovoRegistro();
   }
 
   removerCorrecaoDiscursiva(indice: number): void {
     this.correcoesDiscursiva = this.correcoesDiscursiva
       .filter((_, posicao) => posicao !== indice)
       .map((correcao, posicao) => ({ ...correcao, ordem: posicao + 1 }));
+    this.salvarRascunhoNovoRegistro();
+  }
+
+  persistirRascunho(): void {
+    this.salvarRascunhoNovoRegistro();
   }
 
   mediaCorrecoesDiscursiva(): number | null {
@@ -1321,6 +1427,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           return;
         }
 
+        this.removerRascunhoNovoRegistro();
+        this.suspenderPersistenciaRascunho = true;
         this.validateForm.reset({
           dataEstudo: new Date(),
           horarioInicio: new Date(),
@@ -1329,13 +1437,19 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           concluido: false,
           tipoDiscursiva: null,
         });
+        this.novoMaterialForm.reset({ tipoMaterialId: null, nome: '', link: '', descricao: '' });
+        this.novaDiscursivaForm.reset({ tipo: 'REDACAO', tema: '', enunciado: '', notaMaxima: null });
         this.modoDiscursiva = false;
         this.modoTarefaProjeto = false;
         this.modoTarefaProjetoLegado = false;
         this.etapasPlanejamentoProjeto = [];
         this.listaDiscursivasPlanejamento = [];
-        this.questoes = [];
+        this.listasCorrecoesRapidas = [];
+        this.nomeNovaListaCorrecao = '';
         this.questoesAbaAberta = false;
+        this.correcoesDiscursiva = [];
+        this.rascunhoRecuperado = false;
+        this.suspenderPersistenciaRascunho = false;
         this.carregarDadosIniciais();
       },
       error: (err) => {
@@ -1391,17 +1505,68 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   adicionarQuestao(correta: boolean): void {
-    this.questoes.push({ correta });
+    let lista = this.listasCorrecoesRapidas[0];
+    if (!lista) {
+      lista = { id: 1, nome: 'Correção rápida', questoes: [] };
+      this.listasCorrecoesRapidas = [lista];
+    }
+    lista.questoes.push({ correta });
     this.atualizarTotaisQuestoes();
   }
 
   removerQuestao(index: number): void {
-    this.questoes.splice(index, 1);
+    let indiceRestante = index;
+    for (const lista of this.listasCorrecoesRapidas) {
+      if (indiceRestante < lista.questoes.length) {
+        lista.questoes.splice(indiceRestante, 1);
+        break;
+      }
+      indiceRestante -= lista.questoes.length;
+    }
     this.atualizarTotaisQuestoes();
   }
 
+  adicionarListaCorrecaoRapida(): void {
+    const nome = this.nomeNovaListaCorrecao.trim();
+    if (!nome) {
+      this.message.warning('Informe o nome da lista de correção.');
+      return;
+    }
+    const id = Math.max(0, ...this.listasCorrecoesRapidas.map(lista => lista.id)) + 1;
+    this.listasCorrecoesRapidas = [...this.listasCorrecoesRapidas, { id, nome, questoes: [] }];
+    this.nomeNovaListaCorrecao = '';
+    this.atualizarTotaisQuestoes();
+  }
+
+  removerListaCorrecaoRapida(listaId: number): void {
+    this.listasCorrecoesRapidas = this.listasCorrecoesRapidas.filter(lista => lista.id !== listaId);
+    this.atualizarTotaisQuestoes();
+  }
+
+  adicionarQuestaoNaLista(listaId: number, correta: boolean): void {
+    const lista = this.listasCorrecoesRapidas.find(item => item.id === listaId);
+    if (!lista) return;
+    lista.questoes.push({ correta });
+    this.atualizarTotaisQuestoes();
+  }
+
+  removerQuestaoDaLista(listaId: number, index: number): void {
+    const lista = this.listasCorrecoesRapidas.find(item => item.id === listaId);
+    if (!lista) return;
+    lista.questoes.splice(index, 1);
+    this.atualizarTotaisQuestoes();
+  }
+
+  totalQuestoesDaLista(lista: ListaCorrecaoRapida): number {
+    return lista.questoes.length;
+  }
+
+  acertosDaLista(lista: ListaCorrecaoRapida): number {
+    return lista.questoes.filter(questao => questao.correta).length;
+  }
+
   totalQuestoesCorretas(): number {
-    return this.questoes.filter(questao => questao.correta).length;
+    return this.listasCorrecoesRapidas.reduce((total, lista) => total + this.acertosDaLista(lista), 0);
   }
 
   private atualizarTotaisQuestoes(): void {
@@ -1409,6 +1574,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       questoesFeitas: this.questoes.length,
       questoesAcertadas: this.totalQuestoesCorretas(),
     }, { emitEvent: false });
+    this.salvarRascunhoNovoRegistro();
   }
 
   escutarMudancaDeMateria(): void {
@@ -2204,6 +2370,117 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       });
     }
+  }
+
+  private restaurarRascunhoNovoRegistro(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      const salvo = sessionStorage.getItem(this.rascunhoStorageKey);
+      if (!salvo) return;
+      const rascunho = JSON.parse(salvo) as RascunhoNovoRegistro;
+      if (!rascunho?.valores) return;
+
+      const valores = { ...rascunho.valores } as Record<string, any>;
+      ['dataEstudo', 'horarioInicio', 'tempoEstudado'].forEach(campo => {
+        if (typeof valores[campo] === 'string') valores[campo] = new Date(valores[campo]);
+      });
+      this.suspenderPersistenciaRascunho = true;
+      this.validateForm.patchValue(valores, { emitEvent: false });
+      if (rascunho.material) this.novoMaterialForm.patchValue(rascunho.material, { emitEvent: false });
+      if (rascunho.discursiva) this.novaDiscursivaForm.patchValue(rascunho.discursiva, { emitEvent: false });
+      this.listasCorrecoesRapidas = Array.isArray(rascunho.listasCorrecoesRapidas)
+        ? rascunho.listasCorrecoesRapidas
+        : Array.isArray(rascunho.questoes) && rascunho.questoes.length
+          ? [{ id: 1, nome: 'Correção rápida', questoes: rascunho.questoes }]
+          : [];
+      this.nomeNovaListaCorrecao = rascunho.nomeNovaListaCorrecao || '';
+      this.correcoesDiscursiva = Array.isArray(rascunho.correcoesDiscursiva)
+        ? rascunho.correcoesDiscursiva
+        : [];
+      this.questoesAbaAberta = !!rascunho.questoesAbaAberta;
+      this.modalMaterialAberto = !!rascunho.modalMaterialAberto;
+      this.modalNovaDiscursivaAberto = !!rascunho.modalNovaDiscursivaAberto;
+      this.escopoNovoMaterial = rascunho.escopoNovoMaterial || 'ASSUNTO';
+      this.modoTarefaProjetoLegado = !!rascunho.modoTarefaProjetoLegado;
+      this.suspenderPersistenciaRascunho = false;
+      this.rascunhoRecuperado = true;
+      this.hidratarOpcoesRascunho(valores);
+      this.cdr.detectChanges();
+    } catch (erro) {
+      this.suspenderPersistenciaRascunho = false;
+      console.warn('Não foi possível restaurar o rascunho do registro:', erro);
+    }
+  }
+
+  private hidratarOpcoesRascunho(valores: Record<string, unknown>): void {
+    const materiaId = Number(valores['materia']);
+    const planejamentoId = Number(valores['planejamento']);
+    const planejamentoMateriaId = Number(valores['planejamentoMateria']);
+    const itemId = Number(valores['planejamentoGrupoAssuntoItem']);
+
+    if (materiaId && !planejamentoId) this.carregarAssuntosDaMateria(materiaId);
+    if (!planejamentoId) return;
+
+    this.carregarMateriasDoPlanejamento(planejamentoId);
+    this.carregarVinculosMateriaisDoPlanejamento(planejamentoId);
+    this.carregarDiscursivasPlanejamento(planejamentoId);
+    if (Number(valores['planejamentoProjetoEtapa'])) {
+      this.carregarEtapasPlanejamentoProjeto(planejamentoId);
+    }
+    if (!planejamentoMateriaId) return;
+
+    this.planejamentoService.listarAssuntosDaMateria(planejamentoId, planejamentoMateriaId).subscribe({
+      next: assuntos => {
+        this.listaAssuntosPlanejamento = assuntos;
+        this.cdr.detectChanges();
+      },
+      error: () => this.message.error('Não foi possível restaurar os assuntos do rascunho.'),
+    });
+    if (itemId) {
+      this.planejamentoService
+        .listarMateriaisDisponiveis(planejamentoId, planejamentoMateriaId, itemId)
+        .subscribe({
+          next: materiais => {
+            const materialId = Number(valores['material']);
+            this.listaMateriais = materialId && !materiais.some(item => item.id === materialId)
+              ? [...materiais, ...this.bibliotecaMateriais.filter(item => item.id === materialId)]
+              : materiais;
+            this.cdr.detectChanges();
+          },
+          error: () => this.message.error('Não foi possível restaurar os materiais do rascunho.'),
+        });
+    }
+  }
+
+  private salvarRascunhoNovoRegistro(): void {
+    if (!isPlatformBrowser(this.platformId)
+      || this.modoEdicao
+      || this.suspenderPersistenciaRascunho) return;
+    const rascunho: RascunhoNovoRegistro = {
+      valores: this.validateForm.getRawValue(),
+      material: this.novoMaterialForm.getRawValue(),
+      discursiva: this.novaDiscursivaForm.getRawValue(),
+      questoes: this.questoes,
+      listasCorrecoesRapidas: this.listasCorrecoesRapidas,
+      nomeNovaListaCorrecao: this.nomeNovaListaCorrecao,
+      correcoesDiscursiva: this.correcoesDiscursiva,
+      questoesAbaAberta: this.questoesAbaAberta,
+      modalMaterialAberto: this.modalMaterialAberto,
+      modalNovaDiscursivaAberto: this.modalNovaDiscursivaAberto,
+      escopoNovoMaterial: this.escopoNovoMaterial,
+      modoTarefaProjetoLegado: this.modoTarefaProjetoLegado,
+    };
+    try {
+      sessionStorage.setItem(this.rascunhoStorageKey, JSON.stringify(rascunho));
+    } catch (erro) {
+      console.warn('Não foi possível salvar o rascunho do registro:', erro);
+    }
+  }
+
+  private removerRascunhoNovoRegistro(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    sessionStorage.removeItem(this.rascunhoStorageKey);
+    this.rascunhoRecuperado = false;
   }
 
   private selecionarTipoRegistroDiscursiva(): void {
