@@ -7,6 +7,7 @@ import { Materia, MateriaService } from '../../../services/materia.service';
 import { Material, MaterialService } from '../../../services/material.service';
 import { ProjetoOpcao, ProjetoService } from '../../../services/projeto.service';
 import { PerfilService } from '../../../services/perfil.service';
+import { Ciclo, CicloItem, CicloService } from '../../../services/ciclo.service';
 import {
   TarefaDiaria,
   TarefaDiariaBlocoOpcao,
@@ -33,6 +34,7 @@ export class TarefasDiariasComponent implements OnInit {
   private readonly materiaService = inject(MateriaService);
   private readonly projetoService = inject(ProjetoService);
   private readonly materialService = inject(MaterialService);
+  private readonly cicloService = inject(CicloService);
   protected readonly perfil = inject(PerfilService);
 
   dataSelecionada = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
@@ -40,6 +42,14 @@ export class TarefasDiariasComponent implements OnInit {
   materias: Materia[] = [];
   projetos: ProjetoOpcao[] = [];
   materiais: Material[] = [];
+  ciclos: Ciclo[] = [];
+  cicloSelecionado: Ciclo | null = null;
+  materiasDoCiclo: CicloItem[] = [];
+  cicloModalAberto = false;
+  carregandoCiclos = false;
+  carregandoMateriasCiclo = false;
+  erroCiclo = '';
+  cicloItemSalvandoId: number | null = null;
   blocos: TarefaDiariaBlocoOpcao[] = [];
   readonly carregando = signal(false);
   mostrarTodas = false;
@@ -164,6 +174,112 @@ export class TarefasDiariasComponent implements OnInit {
     };
     this.erro = '';
     this.modalAberto = true;
+  }
+
+  abrirSeletorCiclos(): void {
+    this.cicloModalAberto = true;
+    this.cicloSelecionado = null;
+    this.materiasDoCiclo = [];
+    this.erroCiclo = '';
+    this.carregandoCiclos = true;
+    this.cicloService.listarTodos().subscribe({
+      next: ciclos => {
+        this.ciclos = ciclos.filter(ciclo => !ciclo.categoria?.id
+          || this.formulario.categoriaId == null
+          || ciclo.categoria.id === this.formulario.categoriaId)
+          .sort((a, b) => a.nome.localeCompare(b.nome));
+        this.carregandoCiclos = false;
+      },
+      error: () => {
+        this.carregandoCiclos = false;
+        this.erroCiclo = 'Não foi possível carregar os ciclos.';
+      },
+    });
+  }
+
+  selecionarCiclo(ciclo: Ciclo): void {
+    if (!ciclo.id) return;
+    this.cicloSelecionado = ciclo;
+    this.carregandoMateriasCiclo = true;
+    this.cicloService.listarItens(ciclo.id).subscribe({
+      next: itens => {
+        this.materiasDoCiclo = itens
+          .filter(item => item.materia?.id != null || item.planejamentoGrupoMateria?.id != null)
+          .sort((a, b) => a.ordem - b.ordem);
+        this.carregandoMateriasCiclo = false;
+      },
+      error: () => {
+        this.materiasDoCiclo = [];
+        this.carregandoMateriasCiclo = false;
+        this.erroCiclo = 'Não foi possível carregar as matérias deste ciclo.';
+      },
+    });
+  }
+
+  tipoTarefaDoCiclo(item: CicloItem): 'MATERIA' | 'BLOCO_MATERIAS' | null {
+    if (item.materia?.id != null) return 'MATERIA';
+    if (item.planejamentoGrupoMateria?.id != null) return 'BLOCO_MATERIAS';
+    return null;
+  }
+
+  nomeItemDoCiclo(item: CicloItem): string {
+    return item.materia?.nome ?? item.planejamentoGrupoMateria?.nome ?? 'Item sem nome';
+  }
+
+  itemConcluidoNoCiclo(item: CicloItem): boolean {
+    return !!item.registroConclusao || !!item.concluidoEm;
+  }
+
+  conclusaoItemDoCiclo(item: CicloItem): string {
+    const registro = item.registroConclusao;
+    if (!registro?.dataEstudo || !registro.tempoEstudado) return 'Feito';
+    const [ano, mes, dia] = registro.dataEstudo.substring(0, 10).split('-');
+    return `Feito em ${dia}/${mes}/${ano} · ${registro.tempoEstudado.substring(0, 5)} de estudo`;
+  }
+
+  tarefaDoCiclo(item: CicloItem): TarefaDiaria | undefined {
+    const tipo = this.tipoTarefaDoCiclo(item);
+    const entidadeId = item.materia?.id ?? item.planejamentoGrupoMateria?.id;
+    const categoriaId = this.cicloSelecionado?.categoria?.id;
+    if (!tipo || entidadeId == null) return undefined;
+    return this.resumo().tarefas.find(tarefa => tarefa.tipo === tipo
+      && tarefa.entidadeId === entidadeId
+      && (categoriaId == null || tarefa.categoria?.id === categoriaId));
+  }
+
+  adicionarItemDoCiclo(item: CicloItem): void {
+    const tipo = this.tipoTarefaDoCiclo(item);
+    const entidadeId = item.materia?.id ?? item.planejamentoGrupoMateria?.id;
+    const categoriaId = this.cicloSelecionado?.categoria?.id ?? this.perfil.categoriaId;
+    if (!tipo || entidadeId == null || categoriaId == null || !this.cicloSelecionado?.id || !item.id) return;
+    if (this.tarefaDoCiclo(item)) return;
+
+    this.cicloItemSalvandoId = item.id;
+    this.erroCiclo = '';
+    this.tarefaService.criar({
+      categoriaId,
+      data: this.dataSelecionada,
+      horarioPrevisto: null,
+      tipo,
+      entidadeId,
+      titulo: null,
+    }).subscribe({
+      next: () => {
+        this.cicloItemSalvandoId = null;
+        this.carregar();
+      },
+      error: () => {
+        this.cicloItemSalvandoId = null;
+        this.erroCiclo = 'Não foi possível adicionar este item às tarefas.';
+      },
+    });
+  }
+
+  fecharSeletorCiclos(): void {
+    this.cicloModalAberto = false;
+    this.cicloSelecionado = null;
+    this.materiasDoCiclo = [];
+    this.erroCiclo = '';
   }
 
   editar(tarefa: TarefaDiaria): void {

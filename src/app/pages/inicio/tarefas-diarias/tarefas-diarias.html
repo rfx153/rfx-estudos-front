@@ -18,6 +18,7 @@
         (click)="alternarExibicaoCategorias()">
         {{ mostrarTodas ? 'Mostrar só esta categoria' : 'Mostrar todas' }}
       </button>
+      <button class="daily-tasks-cycles" type="button" (click)="abrirSeletorCiclos()">Ciclos</button>
       <button class="daily-tasks-add" type="button" (click)="abrirCriacao()">Adicionar tarefa</button>
     </div>
   </header>
@@ -156,4 +157,51 @@
       </button>
     </footer>
   </form>
+</div>
+
+<div class="cycle-picker-backdrop" *ngIf="cicloModalAberto" (click)="fecharSeletorCiclos()">
+  <section class="cycle-picker-modal" role="dialog" aria-modal="true" aria-labelledby="cycle-picker-title" (click)="$event.stopPropagation()">
+    <header>
+      <div>
+        <span class="daily-tasks-kicker">Adicionar matéria à tarefa</span>
+        <h3 id="cycle-picker-title">{{ cicloSelecionado ? cicloSelecionado.nome : 'Escolha um ciclo' }}</h3>
+      </div>
+      <button type="button" class="daily-task-close" (click)="fecharSeletorCiclos()" aria-label="Fechar">×</button>
+    </header>
+
+    <button *ngIf="cicloSelecionado" type="button" class="cycle-picker-back" (click)="cicloSelecionado = null; materiasDoCiclo = []; erroCiclo = ''">
+      ← Voltar aos ciclos
+    </button>
+    <p class="daily-tasks-error" *ngIf="erroCiclo">{{ erroCiclo }}</p>
+    <p class="cycle-picker-empty" *ngIf="carregandoCiclos || carregandoMateriasCiclo">
+      {{ carregandoCiclos ? 'Carregando ciclos...' : 'Carregando matérias...' }}
+    </p>
+
+    <div class="cycle-picker-list" *ngIf="!carregandoCiclos && !cicloSelecionado">
+      <button type="button" class="cycle-picker-option" *ngFor="let ciclo of ciclos" (click)="selecionarCiclo(ciclo)">
+        <span><strong>{{ ciclo.nome }}</strong><small>{{ ciclo.categoria?.nome || 'Categoria não informada' }}</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <p class="cycle-picker-empty" *ngIf="!ciclos.length">Não há ciclos disponíveis para esta categoria.</p>
+    </div>
+
+    <div class="cycle-picker-list" *ngIf="!carregandoMateriasCiclo && cicloSelecionado">
+      <article class="cycle-picker-item" *ngFor="let item of materiasDoCiclo; let indice = index" [class.completed]="itemConcluidoNoCiclo(item)" [class.inactive]="!item.ativo">
+        <span class="cycle-picker-number">{{ indice + 1 }}</span>
+        <span class="cycle-picker-copy">
+          <strong>{{ nomeItemDoCiclo(item) }}</strong>
+          <small *ngIf="!itemConcluidoNoCiclo(item)">{{ item.materia ? 'Matéria' : 'Bloco' }} · {{ item.ativo ? 'Na rotação' : 'Pausado' }}</small>
+          <small class="cycle-picker-completion" *ngIf="itemConcluidoNoCiclo(item)">{{ item.materia ? 'Matéria' : 'Bloco' }} · {{ conclusaoItemDoCiclo(item) }}</small>
+        </span>
+        <button
+          type="button"
+          class="cycle-picker-add"
+          [disabled]="!!tarefaDoCiclo(item) || cicloItemSalvandoId === item.id"
+          (click)="adicionarItemDoCiclo(item)">
+          {{ tarefaDoCiclo(item) ? 'Já na agenda' : cicloItemSalvandoId === item.id ? 'Adicionando...' : 'Adicionar' }}
+        </button>
+      </article>
+      <p class="cycle-picker-empty" *ngIf="!materiasDoCiclo.length">Este ciclo não tem matérias disponíveis.</p>
+    </div>
+  </section>
 </div>

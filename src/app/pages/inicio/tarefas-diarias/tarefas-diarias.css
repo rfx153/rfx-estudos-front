@@ -24,6 +24,7 @@
 .daily-tasks-controls input { min-height: 36px; padding: 6px 9px; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; background: var(--surface, #fff); color: var(--text, #0f172a); font: inherit; }
 .daily-tasks-filter { min-height: 38px; padding: 8px 13px; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; background: var(--surface, #fff); color: var(--text-muted, #64748b); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .daily-tasks-filter.active { border-color: var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 10%, var(--surface, #fff)); color: var(--accent, #2563eb); }
+.daily-tasks-cycles { min-height: 38px; padding: 8px 13px; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; background: var(--surface, #fff); color: var(--text, #334155); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .daily-tasks-add { min-height: 38px; padding: 8px 13px; border: 0; border-radius: 7px; background: var(--accent, #2563eb); color: #fff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .daily-tasks-add:disabled { opacity: .6; cursor: wait; }
 .daily-task-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
@@ -59,6 +60,32 @@
 .daily-task-modal > label { display: grid; gap: 6px; color: var(--text-muted, #64748b); font-size: 12px; font-weight: 800; }
 .daily-task-modal select, .daily-task-modal input { min-height: 40px; padding: 8px 10px; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; background: var(--surface, #fff); color: var(--text, #0f172a); font: inherit; }
 .daily-task-close { font-size: 24px; line-height: 1; }
+.cycle-picker-back { justify-self: start; padding: 7px 0; border: 0; background: transparent; color: var(--accent, #2563eb); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.cycle-picker-back { padding: 0; }
+.cycle-picker-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(15, 23, 42, .62); }
+.cycle-picker-modal { display: grid; width: min(100%, 380px); max-height: min(80vh, 520px); gap: 14px; overflow: auto; padding: 20px; border: 1px solid var(--border, #e2e8f0); border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 24px 70px rgba(15, 23, 42, .35); }
+.cycle-picker-modal > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cycle-picker-modal h3 { margin: 3px 0 0; color: var(--text, #0f172a); font-size: 17px; }
+.cycle-picker-list { display: grid; gap: 7px; }
+.cycle-picker-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 12px; border: 1px solid var(--border, #e2e8f0); border-radius: 8px; background: var(--surface-soft, #f8fafc); color: var(--text, #0f172a); text-align: left; }
+.cycle-picker-list > button.cycle-picker-option { cursor: pointer; }
+.cycle-picker-list > button.cycle-picker-option:hover { border-color: var(--accent, #2563eb); }
+.cycle-picker-option strong, .cycle-picker-option small { display: block; }
+.cycle-picker-option strong { font-size: 13px; }
+.cycle-picker-option small { margin-top: 3px; color: var(--text-muted, #64748b); font-size: 10px; }
+.cycle-picker-item { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 8px; background: var(--surface-soft, #f8fafc); }
+.cycle-picker-item.completed { border-color: #86efac; background: #dcfce7; }
+.cycle-picker-item.inactive { opacity: .62; }
+.cycle-picker-number { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 7px; background: #a1a1aa; color: white; font-size: 11px; font-weight: 850; }
+.cycle-picker-item.completed .cycle-picker-number { background: #22c55e; }
+.cycle-picker-copy { min-width: 0; }
+.cycle-picker-copy strong { display: block; color: var(--text, #0f172a); font-size: 12px; }
+.cycle-picker-item.completed .cycle-picker-copy strong, .cycle-picker-item.completed .cycle-picker-completion { color: #166534; }
+.cycle-picker-copy small { display: block; margin-top: 3px; color: var(--text-muted, #64748b); font-size: 9px; font-weight: 750; text-transform: uppercase; }
+.cycle-picker-copy .cycle-picker-completion { color: #166534; }
+.cycle-picker-add { flex: 0 0 auto; padding: 6px 9px; border: 1px solid var(--border, #cbd5e1); border-radius: 6px; background: var(--surface, #fff); color: var(--text-muted, #475569); font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+.cycle-picker-add:disabled { cursor: default; opacity: .8; }
+.cycle-picker-empty { margin: 0; padding: 14px; border: 1px dashed var(--border, #cbd5e1); border-radius: 8px; color: var(--text-muted, #64748b); font-size: 12px; text-align: center; }
 
 @media (max-width: 700px) {
   .daily-tasks-header { align-items: stretch; flex-direction: column; }

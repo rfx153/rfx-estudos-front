@@ -31,6 +31,7 @@
           aria-label="Selecionar categoria"
           aria-haspopup="listbox"
           [attr.aria-expanded]="seletorAberto"
+          [attr.title]="menuRecolhido ? (perfil.categoriaAtiva()?.nome || 'Geral') : null"
           (click)="alternarSeletor()">
           <span class="profile-selector-icon" aria-hidden="true">
             @if (perfil.geral) { <span nz-icon nzType="appstore"></span> } @else { <span nz-icon nzType="bank"></span> }
@@ -80,7 +81,7 @@
       </div>
 
       @if (!perfil.geral) {
-        <a class="new-record-button" routerLink="/novo-registro" routerLinkActive="active" (click)="fecharMenu()">
+        <a class="new-record-button" routerLink="/novo-registro" routerLinkActive="active" title="Novo registro" (click)="fecharMenu()">
           <span nz-icon nzType="plus" aria-hidden="true"></span> Novo registro
         </a>
       }
@@ -88,32 +89,34 @@
       <nav class="sidebar-nav" aria-label="Navegação principal">
         @if (perfil.geral) {
           <span class="nav-section-title">Visão global</span>
-          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="fecharMenu()"><span nz-icon nzType="appstore" class="nav-icon"></span>Visão geral</a>
-          <a routerLink="/visualizar-registros" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="history" class="nav-icon"></span>Histórico</a>
-          <a routerLink="/planejamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="calendar" class="nav-icon"></span>Planejamentos</a>
-          <a routerLink="/projetos" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Projetos</a>
-          <a routerLink="/metas" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="aim" class="nav-icon"></span>Metas</a>
-          <a routerLink="/ciclos" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="sync" class="nav-icon"></span>Ciclos</a>
-          <a routerLink="/caminho" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Caminho</a>
-          <a routerLink="/acompanhamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="bar-chart" class="nav-icon"></span>Estatísticas</a>
+          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" title="Visão geral" (click)="fecharMenu()"><span nz-icon nzType="appstore" class="nav-icon"></span>Visão geral</a>
+          <a routerLink="/visualizar-registros" routerLinkActive="active-link" title="Histórico" (click)="fecharMenu()"><span nz-icon nzType="history" class="nav-icon"></span>Histórico</a>
+          <a routerLink="/planejamento" routerLinkActive="active-link" title="Planejamentos" (click)="fecharMenu()"><span nz-icon nzType="calendar" class="nav-icon"></span>Planejamentos</a>
+          <a routerLink="/projetos" routerLinkActive="active-link" title="Projetos" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Projetos</a>
+          <a routerLink="/metas" routerLinkActive="active-link" title="Metas" (click)="fecharMenu()"><span nz-icon nzType="aim" class="nav-icon"></span>Metas</a>
+          <a routerLink="/ciclos" routerLinkActive="active-link" title="Ciclos" (click)="fecharMenu()"><span nz-icon nzType="sync" class="nav-icon"></span>Ciclos</a>
+          <a routerLink="/caminho" routerLinkActive="active-link" title="Caminho" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Caminho</a>
+          <a routerLink="/acompanhamento" routerLinkActive="active-link" title="Estatísticas" (click)="fecharMenu()"><span nz-icon nzType="bar-chart" class="nav-icon"></span>Estatísticas</a>
 
           <div class="nav-divider"></div>
-          <span class="nav-section-title">Configurações</span>
-          <a routerLink="/materiais" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="read" class="nav-icon"></span>Biblioteca</a>
-          <a routerLink="/materias" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="setting" class="nav-icon"></span>Configurações</a>
+          <span class="nav-section-title">Materiais</span>
+          <a routerLink="/materiais" routerLinkActive="active-link" title="Biblioteca de materiais" (click)="fecharMenu()"><span nz-icon nzType="read" class="nav-icon"></span>Biblioteca</a>
         } @else {
           <span class="nav-section-title">Ambiente de estudo</span>
-          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="fecharMenu()"><span nz-icon nzType="home" class="nav-icon"></span>Início</a>
-          <a routerLink="/visualizar-registros" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="history" class="nav-icon"></span>Histórico</a>
-          <a routerLink="/planejamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="calendar" class="nav-icon"></span>Planejamento</a>
-          <a routerLink="/projetos" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Projetos</a>
-          <a routerLink="/metas" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="aim" class="nav-icon"></span>Metas</a>
-          <a routerLink="/ciclos" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="sync" class="nav-icon"></span>Ciclos</a>
-          <a routerLink="/caminho" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Caminho</a>
-          <a routerLink="/acompanhamento" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="bar-chart" class="nav-icon"></span>Acompanhamento</a>
-          <a routerLink="/metodologia" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="experiment" class="nav-icon"></span>Metodologia</a>
-          <a routerLink="/materiais" routerLinkActive="active-link" (click)="fecharMenu()"><span nz-icon nzType="book" class="nav-icon"></span>Materiais</a>
+          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" title="Início" (click)="fecharMenu()"><span nz-icon nzType="home" class="nav-icon"></span>Início</a>
+          <a routerLink="/visualizar-registros" routerLinkActive="active-link" title="Histórico" (click)="fecharMenu()"><span nz-icon nzType="history" class="nav-icon"></span>Histórico</a>
+          <a routerLink="/planejamento" routerLinkActive="active-link" title="Planejamento" (click)="fecharMenu()"><span nz-icon nzType="calendar" class="nav-icon"></span>Planejamento</a>
+          <a routerLink="/projetos" routerLinkActive="active-link" title="Projetos" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Projetos</a>
+          <a routerLink="/metas" routerLinkActive="active-link" title="Metas" (click)="fecharMenu()"><span nz-icon nzType="aim" class="nav-icon"></span>Metas</a>
+          <a routerLink="/ciclos" routerLinkActive="active-link" title="Ciclos" (click)="fecharMenu()"><span nz-icon nzType="sync" class="nav-icon"></span>Ciclos</a>
+          <a routerLink="/caminho" routerLinkActive="active-link" title="Caminho" (click)="fecharMenu()"><span nz-icon nzType="deployment-unit" class="nav-icon"></span>Caminho</a>
+          <a routerLink="/acompanhamento" routerLinkActive="active-link" title="Acompanhamento" (click)="fecharMenu()"><span nz-icon nzType="bar-chart" class="nav-icon"></span>Acompanhamento</a>
+          <a routerLink="/metodologia" routerLinkActive="active-link" title="Metodologia" (click)="fecharMenu()"><span nz-icon nzType="experiment" class="nav-icon"></span>Metodologia</a>
+          <a routerLink="/materiais" routerLinkActive="active-link" title="Materiais" (click)="fecharMenu()"><span nz-icon nzType="book" class="nav-icon"></span>Materiais</a>
         }
+        <div class="nav-divider"></div>
+        <span class="nav-section-title">Configurações</span>
+        <a routerLink="/materias" routerLinkActive="active-link" title="Configurações" (click)="fecharMenu()"><span nz-icon nzType="setting" class="nav-icon"></span>Configurações</a>
       </nav>
     </div>
 
@@ -127,7 +130,7 @@
     </button>
 
     <div class="sidebar-footer">
-      <button type="button" class="theme-toggle" (click)="alternarTema()" [attr.aria-label]="modoEscuro ? 'Ativar modo claro' : 'Ativar modo escuro'">
+      <button type="button" class="theme-toggle" (click)="alternarTema()" [attr.aria-label]="modoEscuro ? 'Ativar modo claro' : 'Ativar modo escuro'" [attr.title]="menuRecolhido ? (modoEscuro ? 'Ativar modo claro' : 'Ativar modo escuro') : null">
         <span aria-hidden="true">{{ modoEscuro ? '☀' : '☾' }}</span>
         {{ modoEscuro ? 'Tema claro' : 'Tema escuro' }}
       </button>
