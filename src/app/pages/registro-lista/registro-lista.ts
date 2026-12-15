@@ -552,6 +552,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.planejamentoService.listarTodos().subscribe({
       next: (planejamentos) => {
         this.listaPlanejamentos = planejamentos;
+        if (this.modoEdicao) this.atualizarModoRegistro();
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -2259,6 +2260,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.validateForm.patchValue(
       {
         materia: registro.materia?.id ?? null,
+        assunto: registro.assunto?.id ?? null,
         planejamento: registro.planejamento?.id ?? null,
         planejamentoProjetoEtapa: registro.planejamentoProjetoEtapa?.id ?? null,
         planejamentoTarefa: registro.planejamentoTarefa?.id ?? null,
