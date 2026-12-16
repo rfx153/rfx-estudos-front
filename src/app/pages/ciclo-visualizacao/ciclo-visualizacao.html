@@ -49,11 +49,13 @@
             nzDanger
             nzSize="small"
             type="button"
-            class="restart-cycle-button"
+            class="restart-cycle-button cycle-action-icon-button"
+            title="Reiniciar ciclo"
+            aria-label="Reiniciar ciclo"
             [disabled]="!quadro.itens.length || (reiniciandoCicloId !== null && !estaReiniciando(quadro.ciclo.id))"
             [nzLoading]="estaReiniciando(quadro.ciclo.id)"
             (click)="confirmarReinicio(quadro)">
-            Reiniciar ciclo
+            <span nz-icon nzType="sync" aria-hidden="true"></span>
           </button>
         </div>
       </header>
@@ -76,11 +78,13 @@
             nz-button
             nzSize="small"
             type="button"
-            class="complete-item-button"
+            class="complete-item-button cycle-action-icon-button"
+            [title]="'Marcar ' + tipoItem(item).toLowerCase() + ' como feito'"
+            [attr.aria-label]="'Marcar ' + tipoItem(item).toLowerCase() + ' ' + nomeItem(item) + ' como feito'"
             [disabled]="concluindoItemId !== null && !estaConcluindo(item.id)"
             [nzLoading]="estaConcluindo(item.id)"
             (click)="confirmarConclusaoManual(quadro, item)">
-            Marcar feito
+            <span nz-icon nzType="check" aria-hidden="true"></span>
           </button>
           <button
             *ngIf="!perfil.geral && itemConcluido(item)"
@@ -88,11 +92,13 @@
             nzDanger
             nzSize="small"
             type="button"
-            class="uncomplete-item-button"
+            class="uncomplete-item-button cycle-action-icon-button"
+            [title]="'Desmarcar ' + tipoItem(item).toLowerCase() + ' como feito'"
+            [attr.aria-label]="'Desmarcar ' + tipoItem(item).toLowerCase() + ' ' + nomeItem(item)"
             [disabled]="desmarcandoItemId !== null && !estaDesmarcando(item.id)"
             [nzLoading]="estaDesmarcando(item.id)"
             (click)="confirmarDesmarcacao(quadro, item)">
-            Desmarcar feito
+            <span nz-icon nzType="undo" aria-hidden="true"></span>
           </button>
         </li>
       </ol>

@@ -13,17 +13,27 @@
         <small *ngIf="sessaoEstudoFinalizada">Sessão encerrada · {{ registrosAgrupadosNaSessao.length }} registro(s) agrupados</small>
       </div>
       <div class="study-session-controls">
-        <button nz-button nzType="primary" type="button" *ngIf="!sessaoEstudoIniciada || sessaoEstudoFinalizada" (click)="iniciarSessaoEstudo()">
-          {{ sessaoEstudoFinalizada ? 'Nova sessão' : 'Iniciar sessão' }}
+        <button nz-button nzType="primary" type="button" class="register-icon-button" *ngIf="!sessaoEstudoIniciada || sessaoEstudoFinalizada" (click)="iniciarSessaoEstudo()" [title]="sessaoEstudoFinalizada ? 'Nova sessão' : 'Iniciar sessão'" [attr.aria-label]="sessaoEstudoFinalizada ? 'Nova sessão' : 'Iniciar sessão'">
+          <span nz-icon nzType="play-circle" aria-hidden="true"></span>
         </button>
-        <button nz-button type="button" *ngIf="sessaoEstudoRodando" (click)="pausarSessaoEstudo()">Pausar sessão</button>
-        <button nz-button type="button" *ngIf="sessaoEstudoIniciada && !sessaoEstudoRodando && !sessaoEstudoFinalizada" (click)="iniciarSessaoEstudo()">Continuar</button>
-        <button nz-button nzDanger type="button" *ngIf="sessaoEstudoIniciada && !sessaoEstudoFinalizada" (click)="encerrarSessaoEstudo()">Encerrar sessão</button>
-        <button nz-button type="button" [disabled]="!sessaoEstudoSegundos && !sessaoEstudoIniciada && !registrosAgrupadosNaSessao.length" (click)="zerarSessaoEstudo()">Zerar</button>
-        <button nz-button type="button" (click)="abrirModalAlarme(true)">
-          {{ sessaoAlarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + sessaoAlarmeRestanteFormatado }}
+        <button nz-button type="button" class="register-icon-button" *ngIf="sessaoEstudoRodando" (click)="pausarSessaoEstudo()" title="Pausar sessão" aria-label="Pausar sessão">
+          <span nz-icon nzType="pause-circle" aria-hidden="true"></span>
         </button>
-        <button nz-button type="button" (click)="alternarVisibilidadeSessaoEstudo()">Ocultar relógio</button>
+        <button nz-button type="button" class="register-icon-button" *ngIf="sessaoEstudoIniciada && !sessaoEstudoRodando && !sessaoEstudoFinalizada" (click)="iniciarSessaoEstudo()" title="Continuar sessão" aria-label="Continuar sessão">
+          <span nz-icon nzType="play-circle" aria-hidden="true"></span>
+        </button>
+        <button nz-button nzDanger type="button" class="register-icon-button" *ngIf="sessaoEstudoIniciada && !sessaoEstudoFinalizada" (click)="encerrarSessaoEstudo()" title="Encerrar sessão" aria-label="Encerrar sessão">
+          <span nz-icon nzType="stop" aria-hidden="true"></span>
+        </button>
+        <button nz-button type="button" class="register-icon-button" [disabled]="!sessaoEstudoSegundos && !sessaoEstudoIniciada && !registrosAgrupadosNaSessao.length" (click)="zerarSessaoEstudo()" title="Zerar sessão" aria-label="Zerar sessão">
+          <span nz-icon nzType="reload" aria-hidden="true"></span>
+        </button>
+        <button nz-button type="button" class="register-icon-button" (click)="abrirModalAlarme(true)" [title]="sessaoAlarmeMetaSegundos === null ? 'Definir alarme da sessão' : 'Alarme da sessão em ' + sessaoAlarmeRestanteFormatado" [attr.aria-label]="sessaoAlarmeMetaSegundos === null ? 'Definir alarme da sessão' : 'Alarme da sessão em ' + sessaoAlarmeRestanteFormatado">
+          <span nz-icon nzType="bell" aria-hidden="true"></span>
+        </button>
+        <button nz-button type="button" class="register-icon-button" (click)="alternarVisibilidadeSessaoEstudo()" title="Ocultar sessão" aria-label="Ocultar sessão">
+          <span nz-icon nzType="eye-invisible" aria-hidden="true"></span>
+        </button>
       </div>
       <ul class="study-session-records" *ngIf="registrosAgrupadosNaSessao.length">
         <li *ngFor="let registro of registrosAgrupadosNaSessao">
@@ -32,20 +42,36 @@
         </li>
       </ul>
     </section>
-    <div class="register-cycle-shortcut" *ngIf="(!ehRegistroDiscursivo && !ehRegistroTarefaProjeto) || (!modoEdicao && !perfil.geral && !sessaoEstudoVisivel)">
-      <button nz-button type="button" *ngIf="!modoEdicao && !perfil.geral && !sessaoEstudoVisivel" (click)="alternarVisibilidadeSessaoEstudo()">Exibir sessão</button>
-      <button nz-button type="button" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto" (click)="abrirCiclos()">
+    <div class="register-cycle-shortcut" *ngIf="(!ehRegistroDiscursivo && !ehRegistroTarefaProjeto) || !modoEdicao || (!perfil.geral && !sessaoEstudoVisivel)">
+      <button nz-button type="button" class="register-icon-button" *ngIf="!modoEdicao" (click)="abrirTarefas()" title="Tarefas" aria-label="Tarefas">
+        <span nz-icon nzType="unordered-list" aria-hidden="true"></span>
+      </button>
+      <button nz-button type="button" class="register-icon-button" *ngIf="!modoEdicao && !perfil.geral && !sessaoEstudoVisivel" (click)="alternarVisibilidadeSessaoEstudo()" title="Exibir sessão" aria-label="Exibir sessão">
+        <span nz-icon nzType="eye" aria-hidden="true"></span>
+      </button>
+      <button nz-button type="button" class="register-icon-button" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto" (click)="abrirCiclos()" title="Ciclos" aria-label="Ciclos">
         <span nz-icon nzType="sync" aria-hidden="true"></span>
-        Ciclos
       </button>
     </div>
+    <nz-modal
+      [(nzVisible)]="tarefasModalAberto"
+      nzTitle="Tarefas"
+      [nzWidth]="1000"
+      [nzFooter]="null"
+      (nzOnCancel)="tarefasModalAberto = false">
+      <ng-container *nzModalContent>
+        <app-tarefas-diarias *ngIf="tarefasModalAberto"></app-tarefas-diarias>
+      </ng-container>
+    </nz-modal>
     <form nz-form [formGroup]="validateForm" (ngSubmit)="submitForm()" nzLayout="vertical">
       <section class="study-timer study-timer-collapsed" *ngIf="!cronometroVisivel; else cronometroCompleto" aria-label="Cronômetro de estudo oculto">
         <div class="study-timer-hidden-status">
           <strong>Cronômetro oculto</strong>
           <small>{{ cronometroRodando ? 'Continua rodando em segundo plano.' : 'A contagem está pausada.' }}</small>
         </div>
-        <button nz-button type="button" (click)="alternarVisibilidadeCronometro()">Exibir relógio</button>
+        <button nz-button type="button" class="register-icon-button" (click)="alternarVisibilidadeCronometro()" title="Exibir cronômetro" aria-label="Exibir cronômetro">
+          <span nz-icon nzType="eye" aria-hidden="true"></span>
+        </button>
       </section>
 
       <ng-template #cronometroCompleto>
@@ -61,18 +87,27 @@
             nz-button
             type="button"
             *ngIf="modoEdicao && tempoRegistroEditadoSegundos > 0 && !tempoRegistroCarregadoNoCronometro"
-            (click)="continuarCronometroDoRegistro()">
-            Continuar do tempo salvo ({{ tempoRegistroEditadoFormatado }})
+            class="register-icon-button"
+            (click)="continuarCronometroDoRegistro()"
+            [title]="'Continuar do tempo salvo (' + tempoRegistroEditadoFormatado + ')'"
+            [attr.aria-label]="'Continuar do tempo salvo (' + tempoRegistroEditadoFormatado + ')'">
+            <span nz-icon nzType="play-circle" aria-hidden="true"></span>
           </button>
-          <button nz-button nzType="primary" type="button" *ngIf="!cronometroRodando" (click)="iniciarCronometro()">
-            {{ cronometroSegundos ? 'Continuar' : 'Iniciar' }}
+          <button nz-button nzType="primary" type="button" class="register-icon-button" *ngIf="!cronometroRodando" (click)="iniciarCronometro()" [title]="cronometroSegundos ? 'Continuar cronômetro' : 'Iniciar cronômetro'" [attr.aria-label]="cronometroSegundos ? 'Continuar cronômetro' : 'Iniciar cronômetro'">
+            <span nz-icon nzType="play-circle" aria-hidden="true"></span>
           </button>
-          <button nz-button type="button" *ngIf="cronometroRodando" (click)="pausarCronometro()">Pausar</button>
-          <button nz-button type="button" [disabled]="!cronometroSegundos" (click)="zerarCronometro()">Zerar</button>
-          <button nz-button type="button" (click)="abrirModalAlarme()">
-            {{ alarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + alarmeRestanteFormatado }}
+          <button nz-button type="button" class="register-icon-button" *ngIf="cronometroRodando" (click)="pausarCronometro()" title="Pausar cronômetro" aria-label="Pausar cronômetro">
+            <span nz-icon nzType="pause-circle" aria-hidden="true"></span>
           </button>
-          <button nz-button type="button" (click)="alternarVisibilidadeCronometro()">Ocultar relógio</button>
+          <button nz-button type="button" class="register-icon-button" [disabled]="!cronometroSegundos" (click)="zerarCronometro()" title="Zerar cronômetro" aria-label="Zerar cronômetro">
+            <span nz-icon nzType="reload" aria-hidden="true"></span>
+          </button>
+          <button nz-button type="button" class="register-icon-button" (click)="abrirModalAlarme()" [title]="alarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + alarmeRestanteFormatado" [attr.aria-label]="alarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + alarmeRestanteFormatado">
+            <span nz-icon nzType="bell" aria-hidden="true"></span>
+          </button>
+          <button nz-button type="button" class="register-icon-button" (click)="alternarVisibilidadeCronometro()" title="Ocultar cronômetro" aria-label="Ocultar cronômetro">
+            <span nz-icon nzType="eye-invisible" aria-hidden="true"></span>
+          </button>
         </div>
       </section>
       </ng-template>
@@ -1087,48 +1122,13 @@
 
 <nz-modal
   [(nzVisible)]="ciclosModalAberto"
-  [nzTitle]="cicloSelecionado?.nome || 'Escolha um ciclo'"
+  nzTitle="Ciclos de estudo"
   [nzFooter]="null"
-  [nzWidth]="420"
+  [nzWidth]="'min(1100px, calc(100vw - 32px))'"
+  [nzBodyStyle]="{ 'max-height': '82vh', 'overflow-y': 'auto' }"
   (nzOnCancel)="fecharCiclos()">
   <ng-container *nzModalContent>
-    <button *ngIf="cicloSelecionado" class="cycle-view-back" nz-button nzType="link" type="button" (click)="voltarParaListaDeCiclos()">
-      ← Voltar aos ciclos
-    </button>
-    <p class="cycle-view-error" *ngIf="erroCiclos" role="alert">{{ erroCiclos }}</p>
-    <p class="cycle-view-empty" *ngIf="carregandoCiclos || carregandoItensCiclo">
-      {{ carregandoCiclos ? 'Carregando ciclos...' : 'Carregando matérias...' }}
-    </p>
-
-    <div class="cycle-view-list" *ngIf="!carregandoCiclos && !cicloSelecionado">
-      <button
-        *ngFor="let ciclo of ciclosDisponiveis"
-        class="cycle-view-option"
-        type="button"
-        (click)="selecionarCicloParaVisualizar(ciclo)">
-        <span>
-          <strong>{{ ciclo.nome }}</strong>
-          <small>{{ ciclo.categoria?.nome || 'Categoria não informada' }}{{ ciclo.ativo ? '' : ' · Pausado' }}</small>
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
-      <p class="cycle-view-empty" *ngIf="!ciclosDisponiveis.length">Não há ciclos disponíveis para esta categoria.</p>
-    </div>
-
-    <div class="cycle-view-list" *ngIf="!carregandoItensCiclo && cicloSelecionado">
-      <article
-        *ngFor="let item of itensCicloSelecionado; let indice = index"
-        class="cycle-view-item"
-        [class.completed]="itemCicloConcluido(item)"
-        [class.inactive]="!item.ativo">
-        <span class="cycle-view-number">{{ indice + 1 }}</span>
-        <span class="cycle-view-copy">
-          <strong>{{ nomeDoItemCiclo(item) }}</strong>
-          <small>{{ item.materia ? 'Matéria' : 'Bloco' }} · {{ itemCicloConcluido(item) ? 'Concluído' : (item.ativo ? 'Na rotação' : 'Pausado') }}</small>
-        </span>
-      </article>
-      <p class="cycle-view-empty" *ngIf="!itensCicloSelecionado.length">Este ciclo ainda não tem matérias ou blocos.</p>
-    </div>
+    <app-ciclo-visualizacao *ngIf="ciclosModalAberto"></app-ciclo-visualizacao>
   </ng-container>
 </nz-modal>
 

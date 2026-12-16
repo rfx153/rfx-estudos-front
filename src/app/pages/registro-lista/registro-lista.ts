@@ -33,10 +33,11 @@ import {
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { classeDesempenho } from '../../shared/desempenho';
 import { PerfilService } from '../../services/perfil.service';
-import { Ciclo, CicloItem, CicloService } from '../../services/ciclo.service';
 import { Projeto, ProjetoEtapa, ProjetoService, ProjetoTarefa } from '../../services/projeto.service';
 import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 import { MaterialFieldsComponent } from '../../shared/forms/material-fields/material-fields';
+import { TarefasDiariasComponent } from '../inicio/tarefas-diarias/tarefas-diarias';
+import { CicloVisualizacaoComponent } from '../ciclo-visualizacao/ciclo-visualizacao';
 import {
   formatarAproveitamento,
   percentualAproveitamento,
@@ -117,6 +118,8 @@ interface RascunhoNovoRegistro {
     RegistroDetalhesModalComponent,
     FormActionsComponent,
     MaterialFieldsComponent,
+    TarefasDiariasComponent,
+    CicloVisualizacaoComponent,
   ],
   templateUrl: 'registro-lista.html',
   styleUrl: 'registro-lista.css',
@@ -127,7 +130,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private planejamentoService = inject(PlanejamentoService);
   private materialService = inject(MaterialService);
   private projetoService = inject(ProjetoService);
-  private cicloService = inject(CicloService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
   private iconService = inject(NzIconService);
@@ -149,13 +151,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   listaVinculosMateriaisPlanejamento: PlanejamentoMaterialVinculo[] = [];
   listaTiposMaterial: TipoMaterial[] = [];
   listaProjetos: Projeto[] = [];
-  ciclosDisponiveis: Ciclo[] = [];
-  cicloSelecionado: Ciclo | null = null;
-  itensCicloSelecionado: CicloItem[] = [];
   ciclosModalAberto = false;
-  carregandoCiclos = false;
-  carregandoItensCiclo = false;
-  erroCiclos = '';
+  tarefasModalAberto = false;
   sessaoEstudoSegundos = 0;
   sessaoEstudoRodando = false;
   sessaoEstudoIniciada = false;
@@ -304,66 +301,14 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   abrirCiclos(): void {
     this.ciclosModalAberto = true;
-    this.cicloSelecionado = null;
-    this.itensCicloSelecionado = [];
-    this.erroCiclos = '';
-    this.carregandoCiclos = true;
-    const categoriaId = this.perfil.categoriaId;
-    this.cicloService.listarTodos().subscribe({
-      next: ciclos => {
-        this.ciclosDisponiveis = ciclos
-          .filter(ciclo => !ciclo.categoria?.id || categoriaId == null || ciclo.categoria.id === categoriaId)
-          .sort((a, b) => a.nome.localeCompare(b.nome));
-        this.carregandoCiclos = false;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.carregandoCiclos = false;
-        this.erroCiclos = 'Não foi possível carregar os ciclos.';
-        this.cdr.detectChanges();
-      },
-    });
   }
 
-  selecionarCicloParaVisualizar(ciclo: Ciclo): void {
-    if (!ciclo.id) return;
-    this.cicloSelecionado = ciclo;
-    this.itensCicloSelecionado = [];
-    this.erroCiclos = '';
-    this.carregandoItensCiclo = true;
-    this.cicloService.listarItens(ciclo.id).subscribe({
-      next: itens => {
-        this.itensCicloSelecionado = [...itens].sort((a, b) => a.ordem - b.ordem);
-        this.carregandoItensCiclo = false;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.carregandoItensCiclo = false;
-        this.erroCiclos = 'Não foi possível carregar os itens deste ciclo.';
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  nomeDoItemCiclo(item: CicloItem): string {
-    return item.materia?.nome ?? item.planejamentoGrupoMateria?.nome ?? 'Item sem nome';
-  }
-
-  itemCicloConcluido(item: CicloItem): boolean {
-    return !!item.registroConclusao || !!item.concluidoEm;
-  }
-
-  voltarParaListaDeCiclos(): void {
-    this.cicloSelecionado = null;
-    this.itensCicloSelecionado = [];
-    this.erroCiclos = '';
+  abrirTarefas(): void {
+    this.tarefasModalAberto = true;
   }
 
   fecharCiclos(): void {
     this.ciclosModalAberto = false;
-    this.cicloSelecionado = null;
-    this.itensCicloSelecionado = [];
-    this.erroCiclos = '';
   }
 
   get tempoRegistroEditadoFormatado(): string {

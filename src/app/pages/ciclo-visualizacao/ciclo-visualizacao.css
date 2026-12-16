@@ -55,6 +55,11 @@
 .subject-info { display: grid; min-width: 0; gap: 2px; }
 .subject-info strong, .subject-info small { display: block; }
 .complete-item-button, .uncomplete-item-button { white-space: nowrap; }
+.cycle-action-icon-button { display: inline-grid; width: 34px; min-width: 34px; height: 30px; padding: 0; place-items: center; font-size: 16px; }
+:host-context(.dark-theme) .cycle-action-icon-button:not(.ant-btn-dangerous) { border-color: var(--border); background: var(--surface); color: var(--text); }
+:host-context(.dark-theme) .cycle-action-icon-button:not(:disabled):not(.ant-btn-dangerous):hover { border-color: var(--accent); color: var(--accent); }
+:host-context(.dark-theme) .cycle-action-icon-button.ant-btn-dangerous { border-color: color-mix(in srgb, #ff4d4f 55%, var(--border)); background: var(--surface); color: #ff7875; }
+:host-context(.dark-theme) .cycle-action-icon-button.ant-btn-dangerous:not(:disabled):hover { border-color: #ff7875; background: color-mix(in srgb, #ff4d4f 12%, var(--surface)); color: #ff9c9e; }
 .empty-column, .state-card { padding: 30px 18px; color: var(--text-muted, #64748b); text-align: center; }
 .state-card strong { color: var(--text, #0f172a); }
 

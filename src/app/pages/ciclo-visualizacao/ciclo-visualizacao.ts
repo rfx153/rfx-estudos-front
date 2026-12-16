@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { Ciclo, CicloItem, CicloService } from '../../services/ciclo.service';
@@ -24,7 +25,7 @@ interface CiclosPorCategoria {
 @Component({
   selector: 'app-ciclo-visualizacao',
   standalone: true,
-  imports: [CommonModule, RouterLink, NzButtonModule, NzModalModule],
+  imports: [CommonModule, RouterLink, NzButtonModule, NzIconModule, NzModalModule],
   templateUrl: './ciclo-visualizacao.html',
   styleUrl: './ciclo-visualizacao.css',
 })
