@@ -21,6 +21,12 @@
         </nz-form-control>
       </nz-form-item>
 
+      <nz-form-item class="form-field">
+        <nz-form-control>
+          <input type="text" nz-input formControlName="descricao" placeholder="Descrição (opcional)" />
+        </nz-form-control>
+      </nz-form-item>
+
       <nz-form-item class="color-form-item">
         <nz-form-control nzErrorTip="Escolha uma cor válida.">
           <label class="color-picker-label">
@@ -67,6 +73,7 @@
               {{ categoria.ativo ? 'Ativa' : 'Inativa' }}
             </nz-tag>
           </div>
+          <p class="category-description" *ngIf="categoria.descricao">{{ categoria.descricao }}</p>
           <div class="manager-actions">
             <button
               nz-button
@@ -82,6 +89,7 @@
         </ng-container>
         <ng-template #editarCategoria>
           <input nz-input [(ngModel)]="nomeCategoriaEdicao" [ngModelOptions]="{standalone: true}" />
+          <input nz-input [(ngModel)]="descricaoCategoriaEdicao" [ngModelOptions]="{standalone: true}" placeholder="Descrição (opcional)" />
           <input
             class="category-color-input"
             type="color"

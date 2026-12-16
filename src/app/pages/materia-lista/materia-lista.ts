@@ -72,6 +72,7 @@ export class MateriaListaComponent implements OnInit {
   categoriaEditandoId: number | null = null;
   tipoRegistroEditandoId: number | null = null;
   nomeCategoriaEdicao = '';
+  descricaoCategoriaEdicao = '';
   corCategoriaEdicao = '#64748B';
   nomeTipoRegistroEdicao = '';
   excluindo = false;
@@ -97,6 +98,7 @@ export class MateriaListaComponent implements OnInit {
     });
     this.categoriaForm = this.fb.group({
       nome: [null, [Validators.required]],
+      descricao: [''],
       cor: ['#2563EB', [Validators.required, Validators.pattern(/^#[0-9A-Fa-f]{6}$/)]]
     });
     this.tipoRegistroForm = this.fb.group({
@@ -129,12 +131,13 @@ export class MateriaListaComponent implements OnInit {
 
     this.salvandoCategoria = true;
     const nome = this.categoriaForm.value.nome.trim();
+    const descricao = this.categoriaForm.value.descricao?.trim() || null;
     const cor = this.categoriaForm.value.cor;
 
-    this.categoriaService.criar({ nome, cor }).subscribe({
+    this.categoriaService.criar({ nome, descricao, cor }).subscribe({
       next: categoria => {
         this.listaCategorias = [...this.listaCategorias, categoria].sort((a, b) => a.nome.localeCompare(b.nome));
-        this.categoriaForm.reset({ nome: null, cor: '#2563EB' });
+        this.categoriaForm.reset({ nome: null, descricao: '', cor: '#2563EB' });
         this.salvandoCategoria = false;
         this.perfilService.recarregar();
         this.message.success('Categoria salva com sucesso.');
@@ -200,6 +203,7 @@ export class MateriaListaComponent implements OnInit {
   iniciarEdicaoCategoria(categoria: Categoria): void {
     this.categoriaEditandoId = categoria.id;
     this.nomeCategoriaEdicao = categoria.nome;
+    this.descricaoCategoriaEdicao = categoria.descricao ?? '';
     this.corCategoriaEdicao = categoria.cor;
   }
 
@@ -209,6 +213,7 @@ export class MateriaListaComponent implements OnInit {
 
     this.categoriaService.atualizar(categoria.id, {
       nome,
+      descricao: this.descricaoCategoriaEdicao.trim(),
       cor: this.corCategoriaEdicao,
     }).subscribe({
       next: atualizada => {
@@ -231,6 +236,8 @@ export class MateriaListaComponent implements OnInit {
 
     this.categoriaService.atualizar(categoria.id, {
       nome: categoria.nome,
+      descricao: categoria.descricao,
+      cor: categoria.cor,
       ativo: ativar
     }).subscribe({
       next: atualizada => {

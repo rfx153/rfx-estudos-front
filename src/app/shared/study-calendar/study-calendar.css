@@ -70,6 +70,15 @@
 }
 
 .calendar-day.has-study { border-color: rgba(34, 197, 94, .18); background: #dff3e5; }
+.calendar-day.performance-neutral,
+.calendar-day.performance-red,
+.calendar-day.performance-orange,
+.calendar-day.performance-yellow,
+.calendar-day.performance-light-green,
+.calendar-day.performance-green {
+  border-color: color-mix(in srgb, var(--performance-color) 26%, transparent);
+  background: var(--performance-bg);
+}
 .calendar-day.today { border-color: var(--accent, #1677ff); box-shadow: inset 0 0 0 1px var(--accent, #1677ff); }
 .calendar-day.outside-month { background: transparent; opacity: .38; }
 .calendar-day.clickable { cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
@@ -94,11 +103,23 @@
   white-space: nowrap;
 }
 
+.calendar-day-summary .calendar-performance-value {
+  color: var(--performance-color, #64748b);
+  font-weight: 900;
+}
+
 .calendar-day-summary i { font-style: normal; font-size: 13px; }
-.calendar-legend { display: flex; justify-content: flex-end; gap: 18px; padding: 16px 22px 20px; color: var(--text-muted, #64748b); font-size: 12px; font-weight: 700; }
+.calendar-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 16px; padding: 16px 22px 20px; color: var(--text-muted, #64748b); font-size: 12px; font-weight: 700; }
 .calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.calendar-legend .legend-title { color: var(--text, #334155); }
 .legend-swatch { display: inline-block; width: 13px; height: 13px; border-radius: 3px; }
 .legend-swatch.studied { background: #dff3e5; }
+.legend-swatch.performance-neutral,
+.legend-swatch.performance-red,
+.legend-swatch.performance-orange,
+.legend-swatch.performance-yellow,
+.legend-swatch.performance-light-green,
+.legend-swatch.performance-green { background: var(--performance-bg); }
 .legend-swatch.today { border: 2px solid var(--accent, #1677ff); background: transparent; }
 
 .day-activity-list {
@@ -179,6 +200,15 @@
 :host-context(.dark-theme) .calendar-panel { border-color: rgba(148, 163, 184, .18); box-shadow: 0 14px 34px rgba(0, 0, 0, .25); }
 :host-context(.dark-theme) .calendar-day { background: #1e293b; }
 :host-context(.dark-theme) .calendar-day.has-study { border-color: rgba(74, 222, 128, .25); background: #153b2a; }
+:host-context(.dark-theme) .calendar-day.performance-neutral,
+:host-context(.dark-theme) .calendar-day.performance-red,
+:host-context(.dark-theme) .calendar-day.performance-orange,
+:host-context(.dark-theme) .calendar-day.performance-yellow,
+:host-context(.dark-theme) .calendar-day.performance-light-green,
+:host-context(.dark-theme) .calendar-day.performance-green {
+  border-color: color-mix(in srgb, var(--performance-color) 38%, transparent);
+  background: var(--performance-bg);
+}
 :host-context(.dark-theme) .calendar-day-summary span { border-color: rgba(134, 239, 172, .18); background: rgba(20, 83, 45, .55); color: #bbf7d0; }
 :host-context(.dark-theme) .legend-swatch.studied { background: #153b2a; }
 :host-context(.dark-theme) .activity-type { background: #1e293b; }

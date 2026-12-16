@@ -71,7 +71,7 @@
                 <span class="profile-option-icon"><span nz-icon nzType="bank"></span></span>
                 <span class="profile-option-copy">
                   <strong>{{ categoria.nome }}</strong>
-                  <small>{{ categoria.nome === 'SEM CATEGORIA' ? 'Itens não classificados' : 'Ambiente de estudo' }}</small>
+                  <small>{{ categoria.descricao || (categoria.nome === 'SEM CATEGORIA' ? 'Itens não classificados' : 'Ambiente de estudo') }}</small>
                 </span>
                 @if (perfil.categoriaAtiva()?.id === categoria.id) { <span class="profile-option-check" aria-hidden="true">✓</span> }
               </button>

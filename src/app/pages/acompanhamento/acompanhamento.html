@@ -94,20 +94,20 @@
       (navegar)="navegarMesCalendario($event)">
     </app-study-calendar>
 
-    <section class="period-empty content-card" *ngIf="abaAtiva !== 'calendario' && !registros.length">
+    <section class="period-empty content-card" *ngIf="abaAtiva !== 'calendario' && !registros.length && !(abaAtiva === 'desempenho' && temDadosDesempenhoSemanal)">
       <span class="empty-chart" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <strong>Você não possui atividades cadastradas nesse período</strong>
       <p>Altere o intervalo ou registre uma nova sessão de estudo.</p>
       <a routerLink="/novo-registro">Inicie uma atividade agora</a>
     </section>
 
-    <section *ngIf="registros.length && abaAtiva === 'desempenho'" class="tab-panel" aria-labelledby="performance-title">
+    <section *ngIf="(registros.length || temDadosDesempenhoSemanal) && abaAtiva === 'desempenho'" class="tab-panel" aria-labelledby="performance-title">
       <div class="section-heading">
         <div>
           <span class="eyebrow">Visão geral</span>
           <h2 id="performance-title">Desempenho acumulado</h2>
         </div>
-        <span>{{ registros.length }} registros analisados</span>
+        <span>{{ registros.length }} registros no intervalo</span>
       </div>
 
       <div class="metrics-grid">
@@ -130,6 +130,96 @@
           <span>Matérias estudadas</span>
           <strong>{{ totalMaterias }}</strong>
           <small>com atividade registrada</small>
+        </article>
+      </div>
+
+      <article class="content-card weekly-performance-card">
+        <div class="card-heading">
+          <div>
+            <h3>Desempenho por semana</h3>
+            <p>Aproveitamento ponderado pelas questões das últimas 12 semanas.</p>
+          </div>
+          <span class="weekly-chart-legend"><i aria-hidden="true"></i>Acertos</span>
+        </div>
+
+        <div class="weekly-chart-empty" *ngIf="!temDadosDesempenhoSemanal">
+          Registre questões para acompanhar sua evolução semanal.
+        </div>
+        <div class="weekly-chart-scroll" *ngIf="temDadosDesempenhoSemanal">
+          <svg class="weekly-chart" viewBox="0 0 850 300" role="img" aria-label="Gráfico de aproveitamento semanal nas últimas 12 semanas">
+            <g class="weekly-grid">
+              <line x1="48" x2="830" y1="54" y2="54"></line>
+              <line x1="48" x2="830" y1="101.5" y2="101.5"></line>
+              <line x1="48" x2="830" y1="149" y2="149"></line>
+              <line x1="48" x2="830" y1="196.5" y2="196.5"></line>
+              <line x1="48" x2="830" y1="244" y2="244"></line>
+            </g>
+            <g class="weekly-axis-labels">
+              <text x="40" y="58" text-anchor="end">100%</text>
+              <text x="40" y="105.5" text-anchor="end">75%</text>
+              <text x="40" y="153" text-anchor="end">50%</text>
+              <text x="40" y="200.5" text-anchor="end">25%</text>
+              <text x="40" y="248" text-anchor="end">0%</text>
+            </g>
+            <g class="weekly-series">
+              <line
+                *ngFor="let semana of semanasDesempenho"
+                [attr.x1]="semana.x - 66"
+                [attr.y1]="semana.yAnterior"
+                [attr.x2]="semana.x"
+                [attr.y2]="semana.y"
+                [class.visible]="semana.linhaAnterior">
+              </line>
+              <ng-container *ngFor="let semana of semanasDesempenho">
+                <circle *ngIf="semana.percentual !== null" [attr.cx]="semana.x" [attr.cy]="semana.y" r="5">
+                  <title>Semana de {{ semana.rotulo }}: {{ semana.percentual }}% em {{ semana.questoes }} questões</title>
+                </circle>
+              </ng-container>
+            </g>
+            <g class="weekly-axis-labels weekly-date-labels">
+              <text *ngFor="let semana of semanasDesempenho" [attr.x]="semana.x" y="273" text-anchor="middle">{{ semana.rotulo }}</text>
+            </g>
+          </svg>
+        </div>
+      </article>
+
+      <div class="performance-rankings">
+        <article class="content-card ranking-card ranking-best">
+          <div class="card-heading">
+            <div>
+              <h3>Melhor desempenho</h3>
+              <p>Matérias com maior percentual de acertos.</p>
+            </div>
+          </div>
+          <div class="ranking-empty" *ngIf="!melhoresMaterias.length">Ainda não há questões registradas para comparar.</div>
+          <div class="ranking-row" *ngFor="let materia of melhoresMaterias">
+            <div class="ranking-copy">
+              <strong>{{ materia.nome }}</strong>
+              <small>{{ materia.questoes }} questões</small>
+            </div>
+            <div class="ranking-track"><span [style.width.%]="materia.percentualAcertos"></span></div>
+            <strong class="ranking-percent performance-score" [ngClass]="classeDesempenho(materia.percentualAcertos)">{{ materia.percentualAcertos }}%</strong>
+          </div>
+        </article>
+
+        <article class="content-card ranking-card ranking-needs-work">
+          <div class="card-heading">
+            <div>
+              <h3>Para reforçar</h3>
+              <p>Matérias com menor percentual de acertos.</p>
+            </div>
+          </div>
+          <div class="ranking-empty" *ngIf="!materiasParaMelhorar.length">
+            {{ melhoresMaterias.length ? 'Registre questões em outra matéria para comparar.' : 'Ainda não há questões registradas para comparar.' }}
+          </div>
+          <div class="ranking-row" *ngFor="let materia of materiasParaMelhorar">
+            <div class="ranking-copy">
+              <strong>{{ materia.nome }}</strong>
+              <small>{{ materia.questoes }} questões</small>
+            </div>
+            <div class="ranking-track"><span [style.width.%]="materia.percentualAcertos"></span></div>
+            <strong class="ranking-percent performance-score" [ngClass]="classeDesempenho(materia.percentualAcertos)">{{ materia.percentualAcertos }}%</strong>
+          </div>
         </article>
       </div>
 
@@ -238,6 +328,63 @@
                 <small>{{ formatarTempo(materia.minutos) }} · {{ materia.percentualTotal }}%</small>
               </div>
             </article>
+          </div>
+        </section>
+
+        <section class="discipline-treemap" aria-labelledby="discipline-treemap-title">
+          <header class="treemap-heading">
+            <div>
+              <span class="eyebrow">Distribuição por disciplina</span>
+              <h3 id="discipline-treemap-title">Onde seu tempo e suas questões se concentram</h3>
+            </div>
+            <div class="treemap-switch" role="group" aria-label="Métrica do gráfico por disciplina">
+              <button
+                type="button"
+                [class.active]="modoDistribuicaoDisciplina === 'tempo'"
+                [attr.aria-pressed]="modoDistribuicaoDisciplina === 'tempo'"
+                (click)="alternarDistribuicaoDisciplina('tempo')">
+                Tempo gasto por disciplina
+              </button>
+              <button
+                type="button"
+                [class.active]="modoDistribuicaoDisciplina === 'questoes'"
+                [attr.aria-pressed]="modoDistribuicaoDisciplina === 'questoes'"
+                (click)="alternarDistribuicaoDisciplina('questoes')">
+                Questões resolvidas
+              </button>
+            </div>
+          </header>
+
+          <div class="treemap-empty" *ngIf="!distribuicaoDisciplinas.length">
+            {{ modoDistribuicaoDisciplina === 'tempo' ? 'Não há tempo registrado por disciplina neste período.' : 'Não há questões registradas por disciplina neste período.' }}
+          </div>
+          <div class="treemap-scroll" *ngIf="distribuicaoDisciplinas.length">
+            <svg class="discipline-treemap-svg" viewBox="0 0 1000 560" role="img" aria-label="Distribuição das disciplinas no período selecionado">
+              <g
+                *ngFor="let bloco of distribuicaoDisciplinas"
+                class="treemap-cell"
+                [attr.transform]="'translate(' + bloco.x + ' ' + bloco.y + ')'">
+                <title>{{ bloco.nome }} · {{ formatarValorDistribuicao(bloco.valor) }} · {{ bloco.percentual }}%</title>
+                <rect [attr.width]="bloco.largura" [attr.height]="bloco.altura" [attr.fill]="bloco.cor" rx="8"></rect>
+                <ng-container *ngIf="bloco.mostrarRotulo">
+                  <text
+                    class="treemap-subject"
+                    [attr.x]="bloco.largura / 2"
+                    [attr.y]="bloco.altura / 2 - 3"
+                    [attr.font-size]="bloco.tamanhoFonte"
+                    text-anchor="middle">
+                    {{ bloco.rotulo }}
+                  </text>
+                  <text
+                    class="treemap-share"
+                    [attr.x]="bloco.largura / 2"
+                    [attr.y]="bloco.altura / 2 + 17"
+                    text-anchor="middle">
+                    {{ bloco.percentual }}%
+                  </text>
+                </ng-container>
+              </g>
+            </svg>
           </div>
         </section>
       </article>

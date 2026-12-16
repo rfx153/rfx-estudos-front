@@ -116,6 +116,7 @@
 
 .manager-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -137,6 +138,14 @@
   align-items: center;
   min-width: 0;
   gap: 8px;
+}
+
+.category-description {
+  flex: 1 0 100%;
+  margin: -4px 0 0 21px;
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .manager-actions {

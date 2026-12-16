@@ -19,22 +19,30 @@
         [class.has-study]="dia.quantidade > 0"
         [class.clickable]="dia.quantidade > 0"
         [class.today]="dia.hoje"
+        [ngClass]="classeDesempenhoDia(dia)"
         [attr.tabindex]="dia.quantidade ? 0 : null"
         (click)="abrirDia(dia)"
         (keydown.enter)="abrirDia(dia)"
         (keydown.space)="$event.preventDefault(); abrirDia(dia)"
-        [attr.aria-label]="dia.data + (dia.quantidade ? ': ' + dia.quantidade + ' atividades, ' + formatarTempo(dia.minutos) : ': sem atividades')">
+        [attr.aria-label]="descricaoAcessivelDia(dia)">
         <span class="calendar-day-number">{{ dia.dia }}</span>
         <div class="calendar-day-summary" *ngIf="dia.quantidade">
           <span><i aria-hidden="true">▱</i> {{ dia.quantidade }} ativ.</span>
           <span><i aria-hidden="true">◷</i> {{ formatarTempo(dia.minutos) }}</span>
+          <span class="calendar-performance-value performance-score" *ngIf="dia.questoes"><i aria-hidden="true">✓</i> {{ percentualDesempenhoDia(dia) }}%</span>
         </div>
       </article>
     </div>
   </div>
 
   <footer class="calendar-legend">
-    <span><i class="legend-swatch studied" aria-hidden="true"></i> Dia com estudo</span>
+    <span class="legend-title">Acertos:</span>
+    <span><i class="legend-swatch performance-red" aria-hidden="true"></i>&lt;60%</span>
+    <span><i class="legend-swatch performance-orange" aria-hidden="true"></i>60–69%</span>
+    <span><i class="legend-swatch performance-yellow" aria-hidden="true"></i>70–79%</span>
+    <span><i class="legend-swatch performance-light-green" aria-hidden="true"></i>80–89%</span>
+    <span><i class="legend-swatch performance-green" aria-hidden="true"></i>90–100%</span>
+    <span><i class="legend-swatch performance-neutral" aria-hidden="true"></i>Sem questões</span>
     <span><i class="legend-swatch today" aria-hidden="true"></i> Hoje</span>
   </footer>
 </section>

@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { Registro } from '../../services/registro.service';
-import { calcularPercentualDesempenho } from '../desempenho';
+import { calcularPercentualDesempenho, classeDesempenho } from '../desempenho';
 
 export interface DiaCalendario {
   data: string;
@@ -11,6 +11,8 @@ export interface DiaCalendario {
   hoje: boolean;
   quantidade: number;
   minutos: number;
+  questoes: number;
+  acertos: number;
   registros: Registro[];
 }
 
@@ -73,6 +75,24 @@ export class StudyCalendarComponent {
 
   percentualQuestoes(registro: Registro): number {
     return calcularPercentualDesempenho(registro.questoesFeitas, registro.questoesAcertadas);
+  }
+
+  percentualDesempenhoDia(dia: DiaCalendario): number {
+    return calcularPercentualDesempenho(dia.questoes, dia.acertos);
+  }
+
+  classeDesempenhoDia(dia: DiaCalendario): string {
+    return classeDesempenho(this.percentualDesempenhoDia(dia), dia.questoes > 0);
+  }
+
+  descricaoAcessivelDia(dia: DiaCalendario): string {
+    const atividade = dia.quantidade
+      ? `${dia.quantidade} atividades, ${this.formatarTempo(dia.minutos)}`
+      : 'sem atividades';
+    const desempenho = dia.questoes
+      ? `, ${dia.acertos} acertos em ${dia.questoes} questões (${this.percentualDesempenhoDia(dia)}%)`
+      : ', sem questões respondidas';
+    return `${dia.data}: ${atividade}${desempenho}`;
   }
 
   corMateria(nome?: string): string {

@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment.development';
 export interface Categoria {
   id: number;
   nome: string;
+  descricao?: string | null;
   ativo: boolean;
   cor: string;
 }

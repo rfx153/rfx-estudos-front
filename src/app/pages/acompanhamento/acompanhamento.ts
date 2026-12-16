@@ -17,7 +17,7 @@ interface ResumoMateria {
   percentualAcertos: number;
   percentualTempo: number;
   percentualTotal: number;
-  cor: string;
+  intensidade: number;
 }
 
 interface SegmentoMateria {
@@ -33,6 +33,38 @@ interface ResumoDia {
   minutos: number;
   percentual: number;
   segmentos: SegmentoMateria[];
+}
+
+interface ResumoSemanaDesempenho {
+  inicio: Date;
+  rotulo: string;
+  questoes: number;
+  percentual: number | null;
+  x: number;
+  y: number;
+  linhaAnterior: boolean;
+  yAnterior: number;
+}
+
+interface TreemapMateria {
+  nome: string;
+  rotulo: string;
+  valor: number;
+  percentual: number;
+  x: number;
+  y: number;
+  largura: number;
+  altura: number;
+  cor: string;
+  mostrarRotulo: boolean;
+  tamanhoFonte: number;
+}
+
+interface RetanguloTreemap {
+  x: number;
+  y: number;
+  largura: number;
+  altura: number;
 }
 
 interface ResumoTipo {
@@ -74,6 +106,11 @@ export class AcompanhamentoComponent implements OnInit {
   percentualAcertos = 0;
   totalMaterias = 0;
   materias: ResumoMateria[] = [];
+  melhoresMaterias: ResumoMateria[] = [];
+  materiasParaMelhorar: ResumoMateria[] = [];
+  semanasDesempenho: ResumoSemanaDesempenho[] = [];
+  modoDistribuicaoDisciplina: 'tempo' | 'questoes' = 'tempo';
+  distribuicaoDisciplinas: TreemapMateria[] = [];
   dias: ResumoDia[] = [];
   tipos: ResumoTipo[] = [];
   private readonly coresMaterias = [
@@ -185,6 +222,21 @@ export class AcompanhamentoComponent implements OnInit {
     return 'Evolução no período';
   }
 
+  get temDadosDesempenhoSemanal(): boolean {
+    return this.semanasDesempenho.some(semana => semana.percentual !== null);
+  }
+
+  alternarDistribuicaoDisciplina(modo: 'tempo' | 'questoes'): void {
+    this.modoDistribuicaoDisciplina = modo;
+    this.atualizarTreemapDisciplinas();
+  }
+
+  formatarValorDistribuicao(valor: number): string {
+    return this.modoDistribuicaoDisciplina === 'tempo'
+      ? this.formatarTempo(valor)
+      : `${valor} ${valor === 1 ? 'questão' : 'questões'}`;
+  }
+
   formatarTempo(minutos: number): string {
     const horas = Math.floor(minutos / 60);
     const minutosRestantes = minutos % 60;
@@ -256,6 +308,9 @@ export class AcompanhamentoComponent implements OnInit {
 
     this.materias = this.criarResumoMaterias();
     this.totalMaterias = this.materias.length;
+    this.atualizarTreemapDisciplinas();
+    this.atualizarRankingsMaterias();
+    this.semanasDesempenho = this.criarResumoSemanasDesempenho();
     this.dias = this.criarResumoDias();
     this.tipos = this.criarResumoTipos();
   }
@@ -282,6 +337,171 @@ export class AcompanhamentoComponent implements OnInit {
         cor: this.corDaMateria(item.nome)
       }))
       .sort((a, b) => b.minutos - a.minutos);
+  }
+
+  private atualizarRankingsMaterias(): void {
+    const ranking = this.materias
+      .filter(materia => materia.questoes > 0)
+      .sort((a, b) => b.percentualAcertos - a.percentualAcertos || b.questoes - a.questoes);
+    const quantidade = Math.min(5, Math.ceil(ranking.length / 2));
+
+    this.melhoresMaterias = ranking.slice(0, quantidade);
+    this.materiasParaMelhorar = ranking.length > 1
+      ? ranking.slice(quantidade).reverse().slice(0, 5)
+      : [];
+  }
+
+  private atualizarTreemapDisciplinas(): void {
+    const itens = this.materias
+      .map(materia => ({
+        nome: materia.nome,
+        valor: this.modoDistribuicaoDisciplina === 'tempo' ? materia.minutos : materia.questoes
+      }))
+      .filter(item => item.valor > 0)
+      .sort((a, b) => b.valor - a.valor);
+    const limiteItens = 16;
+
+    if (itens.length > limiteItens) {
+      const principais = itens.slice(0, limiteItens - 1);
+      const outras = itens.slice(limiteItens - 1).reduce((total, item) => total + item.valor, 0);
+      principais.push({ nome: 'Outras disciplinas', valor: outras });
+      itens.splice(0, itens.length, ...principais.sort((a, b) => b.valor - a.valor));
+    }
+
+    const total = itens.reduce((soma, item) => soma + item.valor, 0);
+    if (!total) {
+      this.distribuicaoDisciplinas = [];
+      return;
+    }
+
+    const larguraTotal = 1000;
+    const alturaTotal = 560;
+    const maiorValor = Math.max(...itens.map(item => item.valor));
+    let retangulo: RetanguloTreemap = { x: 0, y: 0, largura: larguraTotal, altura: alturaTotal };
+    let pendentes = itens.map(item => ({
+      ...item,
+      area: (item.valor / total) * larguraTotal * alturaTotal,
+      intensidade: 24 + Math.round((item.valor / maiorValor) * 36)
+    }));
+    const posicionados: Array<typeof pendentes[number] & { x: number; y: number; largura: number; altura: number }> = [];
+
+    while (pendentes.length && retangulo.largura > 0 && retangulo.altura > 0) {
+      const menorLado = Math.min(retangulo.largura, retangulo.altura);
+      const faixa: typeof pendentes = [pendentes[0]];
+      let indiceFaixa = 1;
+      while (indiceFaixa < pendentes.length) {
+        const proximaFaixa = [...faixa, pendentes[indiceFaixa]];
+        if (this.piorProporcaoTreemap(proximaFaixa, menorLado) > this.piorProporcaoTreemap(faixa, menorLado)) break;
+        faixa.push(pendentes[indiceFaixa]);
+        indiceFaixa++;
+      }
+
+      const areaFaixa = faixa.reduce((soma, item) => soma + item.area, 0);
+      if (retangulo.largura >= retangulo.altura) {
+        const larguraFaixa = areaFaixa / retangulo.altura;
+        let y = retangulo.y;
+        faixa.forEach(item => {
+          const altura = larguraFaixa ? item.area / larguraFaixa : 0;
+          posicionados.push({ ...item, x: retangulo.x, y, largura: larguraFaixa, altura });
+          y += altura;
+        });
+        retangulo = { ...retangulo, x: retangulo.x + larguraFaixa, largura: retangulo.largura - larguraFaixa };
+      } else {
+        const alturaFaixa = areaFaixa / retangulo.largura;
+        let x = retangulo.x;
+        faixa.forEach(item => {
+          const largura = alturaFaixa ? item.area / alturaFaixa : 0;
+          posicionados.push({ ...item, x, y: retangulo.y, largura, altura: alturaFaixa });
+          x += largura;
+        });
+        retangulo = { ...retangulo, y: retangulo.y + alturaFaixa, altura: retangulo.altura - alturaFaixa };
+      }
+      pendentes = pendentes.slice(faixa.length);
+    }
+
+    this.distribuicaoDisciplinas = posicionados.map(item => {
+      const x = item.x + 4;
+      const y = item.y + 4;
+      const largura = Math.max(0, item.largura - 8);
+      const altura = Math.max(0, item.altura - 8);
+      const mostrarRotulo = largura >= 82 && altura >= 54;
+      return {
+        nome: item.nome,
+        rotulo: item.nome.length > 15 ? `${item.nome.slice(0, 13)}…` : item.nome,
+        valor: item.valor,
+        percentual: Math.round((item.valor / total) * 1000) / 10,
+        x,
+        y,
+        largura,
+        altura,
+        intensidade: item.intensidade,
+        mostrarRotulo,
+        tamanhoFonte: Math.max(11, Math.min(18, largura / Math.max(6, item.nome.length)))
+      };
+    });
+  }
+
+  private piorProporcaoTreemap(itens: Array<{ area: number }>, lado: number): number {
+    if (!itens.length) return Number.POSITIVE_INFINITY;
+    const soma = itens.reduce((total, item) => total + item.area, 0);
+    const menor = Math.min(...itens.map(item => item.area));
+    const maior = Math.max(...itens.map(item => item.area));
+    const ladoQuadrado = lado * lado;
+    return Math.max(
+      (ladoQuadrado * maior) / (soma * soma),
+      (soma * soma) / (ladoQuadrado * menor)
+    );
+  }
+
+  private criarResumoSemanasDesempenho(): ResumoSemanaDesempenho[] {
+    const hoje = new Date();
+    const fimReferencia = this.fimPeriodo ?? this.dataReferencia;
+    const referencia = fimReferencia > hoje ? hoje : fimReferencia;
+    const segundaAtual = this.inicioDaSemana(referencia);
+    const primeiraSemana = this.adicionarDias(segundaAtual, -7 * 11);
+    const acumulados = new Map<string, { questoes: number; acertos: number }>();
+
+    this.todosRegistros.forEach(registro => {
+      const data = this.dataDeCampo(registro.dataEstudo?.substring(0, 10) ?? '');
+      if (!data) return;
+      const segunda = this.inicioDaSemana(data);
+      if (segunda < primeiraSemana || segunda > segundaAtual) return;
+
+      const chave = this.dataLocal(segunda);
+      const acumulado = acumulados.get(chave) ?? { questoes: 0, acertos: 0 };
+      acumulado.questoes += registro.questoesFeitas || 0;
+      acumulado.acertos += registro.questoesAcertadas || 0;
+      acumulados.set(chave, acumulado);
+    });
+
+    return Array.from({ length: 12 }, (_, indice) => {
+      const inicio = this.adicionarDias(primeiraSemana, indice * 7);
+      const chave = this.dataLocal(inicio);
+      const acumulado = acumulados.get(chave) ?? { questoes: 0, acertos: 0 };
+      const percentual = acumulado.questoes
+        ? Math.round((acumulado.acertos / acumulado.questoes) * 100)
+        : null;
+      const anterior = indice ? acumulados.get(this.dataLocal(this.adicionarDias(inicio, -7))) : undefined;
+      const percentualAnterior = anterior?.questoes
+        ? Math.round((anterior.acertos / anterior.questoes) * 100)
+        : null;
+
+      return {
+        inicio,
+        rotulo: inicio.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        questoes: acumulado.questoes,
+        percentual,
+        x: 58 + indice * 66,
+        y: percentual === null ? 244 : 244 - percentual * 1.9,
+        linhaAnterior: percentual !== null && percentualAnterior !== null,
+        yAnterior: percentualAnterior === null ? 244 : 244 - percentualAnterior * 1.9
+      };
+    });
+  }
+
+  private inicioDaSemana(data: Date): Date {
+    const deslocamentoAteSegunda = data.getDay() === 0 ? -6 : 1 - data.getDay();
+    return this.adicionarDias(data, deslocamentoAteSegunda);
   }
 
   private criarResumoDias(): ResumoDia[] {
@@ -434,14 +654,22 @@ export class AcompanhamentoComponent implements OnInit {
     const inicioGrade = this.adicionarDias(primeiroDia, -primeiroDia.getDay());
     const fimGrade = this.adicionarDias(ultimoDia, 6 - ultimoDia.getDay());
     const hoje = this.dataLocal(new Date());
-    const resumos = new Map<string, { quantidade: number; minutos: number; registros: Registro[] }>();
+    const resumos = new Map<string, {
+      quantidade: number;
+      minutos: number;
+      questoes: number;
+      acertos: number;
+      registros: Registro[];
+    }>();
 
     this.todosRegistros.forEach(registro => {
       const data = registro.dataEstudo?.substring(0, 10);
       if (!data) return;
-      const resumo = resumos.get(data) ?? { quantidade: 0, minutos: 0, registros: [] };
+      const resumo = resumos.get(data) ?? { quantidade: 0, minutos: 0, questoes: 0, acertos: 0, registros: [] };
       resumo.quantidade += 1;
       resumo.minutos += this.tempoParaMinutos(registro.tempoEstudado);
+      resumo.questoes += registro.questoesFeitas || 0;
+      resumo.acertos += registro.questoesAcertadas || 0;
       resumo.registros.push(registro);
       resumos.set(data, resumo);
     });
@@ -457,6 +685,8 @@ export class AcompanhamentoComponent implements OnInit {
         hoje: dataChave === hoje,
         quantidade: resumo?.quantidade ?? 0,
         minutos: resumo?.minutos ?? 0,
+        questoes: resumo?.questoes ?? 0,
+        acertos: resumo?.acertos ?? 0,
         registros: [...(resumo?.registros ?? [])].sort(
           (a, b) => (a.horarioInicio ?? '').localeCompare(b.horarioInicio ?? '')
         )
