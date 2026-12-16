@@ -8,18 +8,25 @@ export interface MetaSemanal {
   categoriaId: number;
   categoriaNome: string;
   inicioSemana: string;
-  metaMinutos: number;
+  metaMinutos: number | null;
+  metaQuestoes: number | null;
+  metaPercentualAcertos: number | null;
 }
 
 export interface MetaSemanalResumo extends MetaSemanal {
   categoriaCor: string;
   tempoRealizadoMinutos: number;
+  questoesRealizadas: number;
+  questoesAcertadas: number;
+  percentualAcertosRealizado: number | null;
 }
 
 export interface MetaSemanalPayload {
   categoriaId?: number;
   inicioSemana: string;
-  metaMinutos: number;
+  metaMinutos: number | null;
+  metaQuestoes: number | null;
+  metaPercentualAcertos: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

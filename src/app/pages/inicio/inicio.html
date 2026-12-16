@@ -21,7 +21,9 @@
         </div>
         <strong>{{ horasEstudadasHoje }}</strong>
         <small *ngIf="metaDiariaHoje as meta; else semMetaDia">
-          Meta diária: {{ formatarMinutos(meta.metaMinutos) }}
+          <span *ngIf="meta.metaMinutos">Meta diária de tempo: {{ formatarMinutos(meta.metaMinutos) }}</span>
+          <span *ngIf="meta.metaQuestoes">Meta diária de questões: {{ meta.metaQuestoes }}</span>
+          <span *ngIf="meta.metaPercentualAcertos">Meta diária de acertos: {{ meta.metaPercentualAcertos }}%</span>
         </small>
         <ng-template #semMetaDia><small>Sem meta diária definida</small></ng-template>
       </article>
@@ -32,7 +34,12 @@
           <span class="general-stat-icon" aria-hidden="true">▤</span>
         </div>
         <strong>{{ formatarMinutos(minutosSemanaGeral) }}</strong>
-        <small>{{ metaSemanaGeral ? 'Meta semanal: ' + formatarMinutos(metaSemanaGeral) : 'Sem meta semanal definida' }}</small>
+        <small>
+          <span *ngIf="metaSemanaGeral">Tempo: {{ formatarMinutos(metaSemanaGeral) }} · </span>
+          <span *ngIf="metaQuestoesSemanaGeral">Questões: {{ questoesSemanaGeral }}/{{ metaQuestoesSemanaGeral }} · </span>
+          <span *ngIf="!metaSemanaGeral && !metaQuestoesSemanaGeral">Sem meta semanal definida</span>
+          <span *ngIf="metaSemanaGeral || metaQuestoesSemanaGeral">Meta semanal</span>
+        </small>
       </article>
 
       <article class="general-stat-card">
@@ -41,7 +48,12 @@
           <span class="general-stat-icon" aria-hidden="true">▥</span>
         </div>
         <strong>{{ formatarMinutos(minutosMesGeral) }}</strong>
-        <small>{{ metaMesGeral ? 'Meta mensal: ' + formatarMinutos(metaMesGeral) : 'Sem meta mensal definida' }}</small>
+        <small>
+          <span *ngIf="metaMesGeral">Tempo: {{ formatarMinutos(metaMesGeral) }} · </span>
+          <span *ngIf="metaQuestoesMesGeral">Questões: {{ questoesMesGeral }}/{{ metaQuestoesMesGeral }} · </span>
+          <span *ngIf="!metaMesGeral && !metaQuestoesMesGeral">Sem meta mensal definida</span>
+          <span *ngIf="metaMesGeral || metaQuestoesMesGeral">Meta mensal</span>
+        </small>
       </article>
 
       <article class="general-stat-card">
@@ -184,15 +196,32 @@
       </div>
     </section>
 
+    <div class="stats-goals-toolbar">
+      <span>Metas de hoje</span>
+      <button
+        class="daily-goals-toggle"
+        type="button"
+        (click)="alternarMetasDiarias()"
+        [attr.aria-expanded]="metasDiariasVisiveis">
+        {{ metasDiariasVisiveis ? 'Ocultar metas' : 'Ver metas' }}
+      </button>
+    </div>
+
     <div class="stats-grid">
       <nz-card class="stat-card hours-card">
         <span class="stat-label">Horas estudadas</span>
         <strong>{{ horasEstudadasHoje }}</strong>
+        <ng-container *ngIf="metasDiariasVisiveis && metaDiariaHoje as meta">
+          <small class="stat-goal" *ngIf="meta.metaMinutos">Meta: {{ formatarMinutos(meta.metaMinutos) }}</small>
+        </ng-container>
       </nz-card>
 
       <nz-card class="stat-card questions-card">
         <span class="stat-label">Questões feitas</span>
         <strong>{{ questoesFeitasHoje }}</strong>
+        <ng-container *ngIf="metasDiariasVisiveis && metaDiariaHoje as meta">
+          <small class="stat-goal" *ngIf="meta.metaQuestoes">Meta: {{ meta.metaQuestoes }} questões</small>
+        </ng-container>
       </nz-card>
 
       <nz-card class="stat-card subjects-card">
@@ -207,6 +236,9 @@
           [ngClass]="classeDesempenho(percentualComoNumero(percentualAcertosHoje), !!questoesFeitasHoje)">
           {{ percentualAcertosHoje }}
         </strong>
+        <ng-container *ngIf="metasDiariasVisiveis && metaDiariaHoje as meta">
+          <small class="stat-goal" *ngIf="meta.metaPercentualAcertos">Meta: {{ meta.metaPercentualAcertos }}% de acertos</small>
+        </ng-container>
       </nz-card>
     </div>
 
@@ -249,40 +281,6 @@
             <span class="chart-day">{{ dia.rotulo }}</span>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="goals-section" aria-label="Suas metas">
-      <div class="goals-heading">
-        <div>
-          <span class="eyebrow">Foco do dia</span>
-          <h2>Meta de hoje</h2>
-        </div>
-        <span class="goals-caption">Acompanhe seu progresso</span>
-      </div>
-
-      <div class="goals-grid">
-        <article class="goal-card" *ngIf="metaDiariaHoje as meta; else metaDiariaNaoCadastrada">
-          <div class="goal-icon">H</div>
-          <div class="goal-content">
-            <div class="goal-title">
-              <strong>Horas de estudo</strong>
-              <span>{{ formatarMinutos(meta.tempoRealizadoMinutos) }} / {{ formatarMinutos(meta.metaMinutos) }}</span>
-            </div>
-            <div class="goal-track"><span [style.width.%]="percentualMetaDiaria()"></span></div>
-            <small>{{ percentualMetaDiaria() }}% concluído</small>
-          </div>
-        </article>
-
-        <ng-template #metaDiariaNaoCadastrada>
-          <article class="goal-card">
-            <div class="goal-icon">H</div>
-            <div class="goal-content">
-              <div class="goal-title"><strong>Horas de estudo</strong></div>
-              <small>Nenhuma meta diária cadastrada para hoje.</small>
-            </div>
-          </article>
-        </ng-template>
       </div>
     </section>
 

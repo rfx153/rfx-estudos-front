@@ -69,80 +69,161 @@
   <p *ngIf="tipoMeta === 'MENSAL' && carregandoMensal" class="mensagem">Carregando metas mensais...</p>
 
   <section class="general-goals-view" *ngIf="perfilGeral && !carregandoGeral">
-    <article class="global-goal-card" *ngIf="metasResumoGeral.length; else semMetasGerais">
-      <span class="global-goal-period">{{ tituloResumoGeral }}</span>
-      <div class="global-goal-heading">
-        <div>
-          <span>{{ rotuloMetaGlobal }}</span>
-          <strong>{{ formatarDuracao(realizadoGeral) }} <small>/ {{ formatarDuracao(metaGeral) }}</small></strong>
-          <small>Faltam {{ formatarDuracao(restanteGeral) }}</small>
+    <ng-container *ngIf="metasResumoGeral.length; else semMetasGerais">
+      <article class="global-goal-card" *ngIf="metaGeral > 0">
+        <span class="global-goal-period">{{ tituloResumoGeral }}</span>
+        <div class="global-goal-heading">
+          <div>
+            <span>{{ rotuloMetaGlobal }}</span>
+            <strong>{{ formatarDuracao(realizadoGeral) }} <small>/ {{ formatarDuracao(metaGeral) }}</small></strong>
+            <small>Faltam {{ formatarDuracao(restanteGeral) }}</small>
+          </div>
+          <strong>{{ porcentagemGeral | number:'1.0-0' }}%</strong>
         </div>
-        <strong>{{ porcentagemGeral | number:'1.0-0' }}%</strong>
-      </div>
-      <div class="global-goal-track" role="progressbar" aria-label="Progresso global" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemGeral">
-        <span [style.width.%]="porcentagemGeral"></span>
-      </div>
-    </article>
+        <div class="global-goal-track" role="progressbar" aria-label="Progresso global" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemGeral">
+          <span [style.width.%]="porcentagemGeral"></span>
+        </div>
+      </article>
+
+      <article class="global-goal-card" *ngIf="questoesMetaGeral > 0">
+        <span class="global-goal-period">{{ tituloResumoGeral }}</span>
+        <div class="global-goal-heading">
+          <div>
+            <span>Meta global de questões do período</span>
+            <strong>{{ questoesRealizadasGeral }} <small>/ {{ questoesMetaGeral }} questões</small></strong>
+            <small>Questões registradas nas categorias deste período</small>
+          </div>
+          <strong>{{ porcentagemQuestoesGeral | number:'1.0-0' }}%</strong>
+        </div>
+        <div class="global-goal-track" role="progressbar" aria-label="Progresso global de questões" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemQuestoesGeral">
+          <span [style.width.%]="porcentagemQuestoesGeral"></span>
+        </div>
+      </article>
+
+      <section class="category-goals">
+        <h2>Metas por categoria</h2>
+        <article class="category-goal-row daily-category-goal" *ngFor="let meta of metasResumoGeral" [style.--category-color]="meta.categoriaCor">
+          <div class="category-goal-heading"><strong><i aria-hidden="true"></i>{{ meta.categoriaNome }}</strong></div>
+          <div class="daily-goal-metrics">
+            <div class="daily-goal-metric" *ngIf="meta.metaMinutos">
+              <span>Tempo de estudo</span>
+              <strong>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} / {{ formatarDuracao(meta.metaMinutos) }}</strong>
+              <div class="category-goal-track" role="progressbar" aria-label="Meta de tempo" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemResumoGeral(meta)"><span [style.width.%]="porcentagemResumoGeral(meta)"></span></div>
+            </div>
+            <div class="daily-goal-metric" *ngIf="meta.metaQuestoes">
+              <span>Questões</span>
+              <strong>{{ meta.questoesRealizadas ?? 0 }} / {{ meta.metaQuestoes }}</strong>
+              <div class="category-goal-track" role="progressbar" aria-label="Meta de questões" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemQuestoesResumo(meta)"><span [style.width.%]="porcentagemQuestoesResumo(meta)"></span></div>
+            </div>
+            <div class="daily-goal-metric" *ngIf="meta.metaPercentualAcertos">
+              <span>Percentual de acertos</span>
+              <strong>{{ meta.percentualAcertosRealizado == null ? '—' : meta.percentualAcertosRealizado + '%' }} / {{ meta.metaPercentualAcertos }}%</strong>
+              <div class="category-goal-track" role="progressbar" aria-label="Meta de percentual de acertos" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemAcertosResumo(meta)"><span [style.width.%]="porcentagemAcertosResumo(meta)"></span></div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </ng-container>
 
     <ng-template #semMetasGerais>
       <div class="vazio general-goals-empty">Nenhuma meta cadastrada para este período.</div>
     </ng-template>
-
-    <section class="category-goals" *ngIf="metasResumoGeral.length">
-      <h2>Metas por categoria</h2>
-      <article
-        class="category-goal-row"
-        *ngFor="let meta of metasResumoGeral"
-        [style.--category-color]="meta.categoriaCor">
-        <div class="category-goal-heading">
-          <strong><i aria-hidden="true"></i>{{ meta.categoriaNome }}</strong>
-          <span>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} / {{ formatarDuracao(meta.metaMinutos) }}</span>
-        </div>
-        <div class="category-goal-track" role="progressbar" [attr.aria-label]="'Progresso de ' + meta.categoriaNome" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemResumoGeral(meta)">
-          <span [style.width.%]="porcentagemResumoGeral(meta)"></span>
-        </div>
-      </article>
-    </section>
   </section>
 
   <ng-template #metaDiariaCard let-meta>
-    <app-meta-progress-card
-      [title]="formatarData(meta.data)"
-      [remainingMinutes]="restanteDiaria(meta)"
-      [goalMinutes]="meta.metaMinutos"
-      [progress]="porcentagemDiaria(meta)"
-      [studiedMinutes]="meta.tempoRealizadoMinutos"
-      detailSuffix="estudados no dia"
-      [showActions]="!perfilGeral"
-      [capitalizeTitle]="true"
-      (edit)="editarDiaria(meta)"
-      (remove)="excluirDiaria(meta)" />
+    <article class="daily-goal-card" [style.--category-color]="meta.categoriaCor">
+      <header class="daily-goal-heading">
+        <div>
+          <h2>{{ formatarData(meta.data) }}</h2>
+          <small>{{ meta.categoriaNome }}</small>
+        </div>
+        <div class="daily-goal-actions">
+          <button type="button" (click)="editarDiaria(meta)">Editar</button>
+          <button type="button" class="remove" (click)="excluirDiaria(meta)">Remover</button>
+        </div>
+      </header>
+      <div class="daily-goal-metrics">
+        <div class="daily-goal-metric" *ngIf="meta.metaMinutos">
+          <span>Tempo de estudo</span>
+          <strong>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} / {{ formatarDuracao(meta.metaMinutos) }}</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta diária de tempo" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemDiaria(meta)"><span [style.width.%]="porcentagemDiaria(meta)"></span></div>
+        </div>
+        <div class="daily-goal-metric" *ngIf="meta.metaQuestoes">
+          <span>Questões</span>
+          <strong>{{ meta.questoesRealizadas }} / {{ meta.metaQuestoes }}</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta diária de questões" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemQuestoesDiaria(meta)"><span [style.width.%]="porcentagemQuestoesDiaria(meta)"></span></div>
+        </div>
+        <div class="daily-goal-metric" *ngIf="meta.metaPercentualAcertos">
+          <span>Percentual de acertos</span>
+          <strong>{{ meta.percentualAcertosRealizado == null ? '—' : meta.percentualAcertosRealizado + '%' }} / {{ meta.metaPercentualAcertos }}%</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta diária de acertos" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemAcertosDiaria(meta)"><span [style.width.%]="porcentagemAcertosDiaria(meta)"></span></div>
+        </div>
+      </div>
+    </article>
   </ng-template>
 
   <ng-template #metaSemanalCard let-meta>
-    <app-meta-progress-card
-      title="Total de estudo da semana"
-      [remainingMinutes]="restanteSemanal(meta)"
-      [goalMinutes]="meta.metaMinutos"
-      [progress]="porcentagemSemanal(meta)"
-      [studiedMinutes]="meta.tempoRealizadoMinutos"
-      detailSuffix="estudados na semana, considerando todas as matérias"
-      [showActions]="!perfilGeral"
-      (edit)="editarSemanal(meta)"
-      (remove)="excluirSemanal(meta)" />
+    <article class="daily-goal-card" [style.--category-color]="meta.categoriaCor">
+      <header class="daily-goal-heading">
+        <div>
+          <h2>Semana de {{ formatarData(meta.inicioSemana) }}</h2>
+          <small>{{ meta.categoriaNome }}</small>
+        </div>
+        <div class="daily-goal-actions" *ngIf="!perfilGeral">
+          <button type="button" (click)="editarSemanal(meta)">Editar</button>
+          <button type="button" class="remove" (click)="excluirSemanal(meta)">Remover</button>
+        </div>
+      </header>
+      <div class="daily-goal-metrics">
+        <div class="daily-goal-metric" *ngIf="meta.metaMinutos">
+          <span>Tempo de estudo na semana</span>
+          <strong>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} / {{ formatarDuracao(meta.metaMinutos) }}</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta semanal de tempo" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemSemanal(meta)"><span [style.width.%]="porcentagemSemanal(meta)"></span></div>
+        </div>
+        <div class="daily-goal-metric" *ngIf="meta.metaQuestoes">
+          <span>Questões na semana</span>
+          <strong>{{ meta.questoesRealizadas }} / {{ meta.metaQuestoes }}</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta semanal de questões" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemQuestoesResumo(meta)"><span [style.width.%]="porcentagemQuestoesResumo(meta)"></span></div>
+        </div>
+        <div class="daily-goal-metric" *ngIf="meta.metaPercentualAcertos">
+          <span>Acertos na semana</span>
+          <strong>{{ meta.percentualAcertosRealizado == null ? '—' : meta.percentualAcertosRealizado + '%' }} / {{ meta.metaPercentualAcertos }}%</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta semanal de acertos" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemAcertosResumo(meta)"><span [style.width.%]="porcentagemAcertosResumo(meta)"></span></div>
+        </div>
+      </div>
+    </article>
   </ng-template>
 
   <ng-template #metaMensalCard let-meta>
-    <app-meta-progress-card
-      title="Meta mensal"
-      [remainingMinutes]="restanteMensal(meta)"
-      [goalMinutes]="meta.metaMinutos"
-      [progress]="porcentagemMensal(meta)"
-      [studiedMinutes]="meta.tempoRealizadoMinutos"
-      detailSuffix="registrados no mês"
-      [showActions]="!perfilGeral"
-      (edit)="editarMensal(meta)"
-      (remove)="excluirMensal(meta)" />
+    <article class="daily-goal-card" [style.--category-color]="meta.categoriaCor">
+      <header class="daily-goal-heading">
+        <div>
+          <h2>{{ meta.categoriaNome }}</h2>
+          <small>{{ formatarMes(meta.mesReferencia) }}</small>
+        </div>
+        <div class="daily-goal-actions" *ngIf="!perfilGeral">
+          <button type="button" (click)="editarMensal(meta)">Editar</button>
+          <button type="button" class="remove" (click)="excluirMensal(meta)">Remover</button>
+        </div>
+      </header>
+      <div class="daily-goal-metrics">
+        <div class="daily-goal-metric" *ngIf="meta.metaMinutos">
+          <span>Tempo de estudo no mês</span>
+          <strong>{{ formatarDuracao(meta.tempoRealizadoMinutos) }} / {{ formatarDuracao(meta.metaMinutos) }}</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta mensal de tempo" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemMensal(meta)"><span [style.width.%]="porcentagemMensal(meta)"></span></div>
+        </div>
+        <div class="daily-goal-metric" *ngIf="meta.metaQuestoes">
+          <span>Questões no mês</span>
+          <strong>{{ meta.questoesRealizadas }} / {{ meta.metaQuestoes }}</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta mensal de questões" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemQuestoesResumo(meta)"><span [style.width.%]="porcentagemQuestoesResumo(meta)"></span></div>
+        </div>
+        <div class="daily-goal-metric" *ngIf="meta.metaPercentualAcertos">
+          <span>Acertos no mês</span>
+          <strong>{{ meta.percentualAcertosRealizado == null ? '—' : meta.percentualAcertosRealizado + '%' }} / {{ meta.metaPercentualAcertos }}%</strong>
+          <div class="category-goal-track" role="progressbar" aria-label="Meta mensal de acertos" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="porcentagemAcertosResumo(meta)"><span [style.width.%]="porcentagemAcertosResumo(meta)"></span></div>
+        </div>
+      </div>
+    </article>
   </ng-template>
 
   <ng-template #metaMateriaCard let-meta>
@@ -223,8 +304,15 @@
         <input type="date" name="dataMetaDiaria" [(ngModel)]="formularioDiario.data" required />
       </label>
       <label>Horas de estudo
-        <input type="number" name="horasMetaDiaria" min="0.25" step="0.25" [(ngModel)]="formularioDiario.horas" required />
+        <input type="number" name="horasMetaDiaria" min="0.25" step="0.25" [(ngModel)]="formularioDiario.horas" placeholder="Opcional" />
       </label>
+      <label>Quantidade de questões
+        <input type="number" name="questoesMetaDiaria" min="1" step="1" [(ngModel)]="formularioDiario.questoes" placeholder="Opcional" />
+      </label>
+      <label>Percentual mínimo de acertos (%)
+        <input type="number" name="percentualMetaDiaria" min="1" max="100" step="1" [(ngModel)]="formularioDiario.percentualAcertos" placeholder="Opcional" />
+      </label>
+      <p class="modal-ajuda">Preencha pelo menos uma meta: tempo, questões ou percentual de acertos.</p>
       <footer>
         <button type="button" (click)="cancelarEdicaoDiaria()">Cancelar</button>
         <button class="primary" type="submit" [disabled]="salvandoDiaria">{{ salvandoDiaria ? 'Salvando...' : 'Salvar meta' }}</button>
@@ -237,7 +325,7 @@
       <header>
         <div>
           <p class="eyebrow">Meta semanal</p>
-          <h2>{{ metaSemanalEmEdicao ? 'Editar meta semanal de horas' : 'Nova meta semanal de horas' }}</h2>
+          <h2>{{ metaSemanalEmEdicao ? 'Editar meta semanal' : 'Nova meta semanal' }}</h2>
         </div>
         <button type="button" class="fechar" (click)="cancelarEdicaoSemanal()" aria-label="Fechar">×</button>
       </header>
@@ -248,9 +336,16 @@
           <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
         </select>
       </label>
-      <label>Horas de estudo
-        <input type="number" name="horasMetaSemanal" min="0.25" step="0.25" [(ngModel)]="horasMetaSemanal" required />
+      <label>Horas de estudo (opcional)
+        <input type="number" name="horasMetaSemanal" min="0.25" step="0.25" [(ngModel)]="horasMetaSemanal" />
       </label>
+      <label>Quantidade de questões (opcional)
+        <input type="number" name="questoesMetaSemanal" min="1" step="1" [(ngModel)]="questoesMetaSemanal" />
+      </label>
+      <label>Percentual mínimo de acertos (opcional)
+        <input type="number" name="percentualAcertosMetaSemanal" min="1" max="100" step="1" [(ngModel)]="percentualAcertosMetaSemanal" />
+      </label>
+      <p class="modal-ajuda">Informe pelo menos uma das metas acima. Os valores são acompanhados para a semana inteira.</p>
       <footer>
         <button type="button" (click)="cancelarEdicaoSemanal()">Cancelar</button>
         <button class="primary" type="submit" [disabled]="salvandoSemanal">{{ salvandoSemanal ? 'Salvando...' : 'Salvar meta' }}</button>
@@ -274,9 +369,16 @@
           <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
         </select>
       </label>
-      <label>Horas no mês
-        <input type="number" name="horasMetaMensal" min="0.25" step="0.25" [(ngModel)]="horasMetaMensal" required />
+      <label>Horas de estudo (opcional)
+        <input type="number" name="horasMetaMensal" min="0.25" step="0.25" [(ngModel)]="horasMetaMensal" />
       </label>
+      <label>Quantidade de questões (opcional)
+        <input type="number" name="questoesMetaMensal" min="1" step="1" [(ngModel)]="questoesMetaMensal" />
+      </label>
+      <label>Percentual mínimo de acertos (opcional)
+        <input type="number" name="percentualAcertosMetaMensal" min="1" max="100" step="1" [(ngModel)]="percentualAcertosMetaMensal" />
+      </label>
+      <p class="modal-ajuda">Informe pelo menos uma das metas acima. Os valores são acompanhados para o mês inteiro.</p>
       <footer>
         <button type="button" (click)="cancelarEdicaoMensal()">Cancelar</button>
         <button class="primary" type="submit" [disabled]="salvandoMensal">{{ salvandoMensal ? 'Salvando...' : 'Salvar meta' }}</button>

@@ -8,18 +8,25 @@ export interface MetaDiaria {
   categoriaId: number;
   categoriaNome: string;
   data: string;
-  metaMinutos: number;
+  metaMinutos: number | null;
+  metaQuestoes: number | null;
+  metaPercentualAcertos: number | null;
 }
 
 export interface MetaDiariaResumo extends MetaDiaria {
   categoriaCor: string;
   tempoRealizadoMinutos: number;
+  questoesRealizadas: number;
+  questoesAcertadas: number;
+  percentualAcertosRealizado: number | null;
 }
 
 export interface MetaDiariaPayload {
   categoriaId?: number;
   data: string;
-  metaMinutos: number;
+  metaMinutos: number | null;
+  metaQuestoes: number | null;
+  metaPercentualAcertos: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -40,8 +40,13 @@ interface MetaResumoGeral {
   categoriaId: number;
   categoriaNome: string;
   categoriaCor: string;
-  metaMinutos: number;
+  metaMinutos: number | null;
   tempoRealizadoMinutos: number;
+  metaQuestoes?: number | null;
+  metaPercentualAcertos?: number | null;
+  questoesRealizadas?: number;
+  questoesAcertadas?: number;
+  percentualAcertosRealizado?: number | null;
 }
 
 @Component({
@@ -88,7 +93,12 @@ export class MetasComponent implements OnInit {
   salvandoDiaria = false;
   modalDiariaAberto = false;
   metaDiariaEmEdicao: MetaDiaria | null = null;
-  formularioDiario = { data: '', horas: 1 };
+  formularioDiario = {
+    data: '',
+    horas: null as number | null,
+    questoes: null as number | null,
+    percentualAcertos: null as number | null,
+  };
   inicioSemanal = '';
   fimSemanal = '';
   metaSemanal: MetaSemanalResumo | null = null;
@@ -97,7 +107,9 @@ export class MetasComponent implements OnInit {
   salvandoSemanal = false;
   modalSemanalAberto = false;
   metaSemanalEmEdicao: MetaSemanal | null = null;
-  horasMetaSemanal = 10;
+  horasMetaSemanal: number | null = null;
+  questoesMetaSemanal: number | null = null;
+  percentualAcertosMetaSemanal: number | null = null;
   referenciaMensal = new Date();
   mesReferencia = '';
   metasMensais: MetaMensalResumo[] = [];
@@ -105,7 +117,9 @@ export class MetasComponent implements OnInit {
   salvandoMensal = false;
   modalMensalAberto = false;
   metaMensalEmEdicao: MetaMensal | null = null;
-  horasMetaMensal = 40;
+  horasMetaMensal: number | null = null;
+  questoesMetaMensal: number | null = null;
+  percentualAcertosMetaMensal: number | null = null;
   categoriaCriacaoId: number | null = null;
 
   ngOnInit(): void {
@@ -174,7 +188,7 @@ export class MetasComponent implements OnInit {
   }
 
   get metaGeral(): number {
-    return this.metasResumoGeral.reduce((total, meta) => total + meta.metaMinutos, 0);
+    return this.metasResumoGeral.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0);
   }
 
   get restanteGeral(): number {
@@ -185,10 +199,34 @@ export class MetasComponent implements OnInit {
     return this.metaGeral ? Math.min(100, (this.realizadoGeral / this.metaGeral) * 100) : 0;
   }
 
+  get questoesMetaGeral(): number {
+    return this.metasResumoGeral.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0);
+  }
+
+  get questoesRealizadasGeral(): number {
+    return this.metasResumoGeral.reduce((total, meta) => total + (meta.questoesRealizadas ?? 0), 0);
+  }
+
+  get porcentagemQuestoesGeral(): number {
+    return this.questoesMetaGeral
+      ? Math.min(100, (this.questoesRealizadasGeral / this.questoesMetaGeral) * 100)
+      : 0;
+  }
+
   porcentagemResumoGeral(meta: MetaResumoGeral): number {
     return meta.metaMinutos
       ? Math.min(100, (meta.tempoRealizadoMinutos / meta.metaMinutos) * 100)
       : 0;
+  }
+
+  porcentagemQuestoesResumo(meta: MetaResumoGeral): number {
+    if (!meta.metaQuestoes) return 0;
+    return Math.min(100, ((meta.questoesRealizadas ?? 0) / meta.metaQuestoes) * 100);
+  }
+
+  porcentagemAcertosResumo(meta: MetaResumoGeral): number {
+    if (!meta.metaPercentualAcertos || meta.percentualAcertosRealizado == null) return 0;
+    return Math.min(100, (meta.percentualAcertosRealizado / meta.metaPercentualAcertos) * 100);
   }
 
   get categoriaCriacaoNome(): string {
@@ -277,7 +315,9 @@ export class MetasComponent implements OnInit {
 
   abrirCriacaoSemanal(): void {
     this.metaSemanalEmEdicao = null;
-    this.horasMetaSemanal = 10;
+    this.horasMetaSemanal = null;
+    this.questoesMetaSemanal = null;
+    this.percentualAcertosMetaSemanal = null;
     this.erro = '';
     this.categoriaCriacaoId = this.perfil.categoriaId;
     this.modalSemanalAberto = true;
@@ -290,8 +330,12 @@ export class MetasComponent implements OnInit {
       categoriaNome: meta.categoriaNome,
       inicioSemana: meta.inicioSemana,
       metaMinutos: meta.metaMinutos,
+      metaQuestoes: meta.metaQuestoes,
+      metaPercentualAcertos: meta.metaPercentualAcertos,
     };
-    this.horasMetaSemanal = meta.metaMinutos / 60;
+    this.horasMetaSemanal = meta.metaMinutos == null ? null : meta.metaMinutos / 60;
+    this.questoesMetaSemanal = meta.metaQuestoes;
+    this.percentualAcertosMetaSemanal = meta.metaPercentualAcertos;
     this.erro = '';
     this.modalSemanalAberto = true;
   }
@@ -299,7 +343,9 @@ export class MetasComponent implements OnInit {
   cancelarEdicaoSemanal(): void {
     this.metaSemanalEmEdicao = null;
     this.modalSemanalAberto = false;
-    this.horasMetaSemanal = 10;
+    this.horasMetaSemanal = null;
+    this.questoesMetaSemanal = null;
+    this.percentualAcertosMetaSemanal = null;
     this.categoriaCriacaoId = null;
   }
 
@@ -309,16 +355,20 @@ export class MetasComponent implements OnInit {
       this.erro = 'Escolha em qual categoria a meta será salva.';
       return;
     }
-    const metaMinutos = Math.round(Number(this.horasMetaSemanal) * 60);
-    if (!Number.isFinite(metaMinutos) || metaMinutos <= 0) {
-      this.erro = 'Informe uma quantidade de horas maior que zero.';
+    const valoresMeta = this.validarValoresMetaPeriodo(
+      this.horasMetaSemanal,
+      this.questoesMetaSemanal,
+      this.percentualAcertosMetaSemanal,
+    );
+    if (!valoresMeta) {
+      this.erro = 'Informe pelo menos uma meta válida: horas, questões ou percentual entre 1% e 100%.';
       return;
     }
 
     const payload = {
       categoriaId: categoriaId ?? undefined,
       inicioSemana: this.metaSemanalEmEdicao?.inicioSemana ?? this.inicioSemanal,
-      metaMinutos,
+      ...valoresMeta,
     };
     const requisicao = this.metaSemanalEmEdicao
       ? this.metaSemanalService.atualizar(this.metaSemanalEmEdicao.id, payload)
@@ -353,7 +403,7 @@ export class MetasComponent implements OnInit {
   }
 
   restanteSemanal(meta: MetaSemanalResumo): number {
-    return Math.max(0, meta.metaMinutos - meta.tempoRealizadoMinutos);
+    return Math.max(0, (meta.metaMinutos ?? 0) - meta.tempoRealizadoMinutos);
   }
 
   navegarDiarias(direcao: number): void {
@@ -367,7 +417,9 @@ export class MetasComponent implements OnInit {
     this.metaDiariaEmEdicao = null;
     this.formularioDiario = {
       data: formatDate(new Date(), 'yyyy-MM-dd', 'en-US'),
-      horas: 1,
+      horas: null,
+      questoes: null,
+      percentualAcertos: null,
     };
     this.erro = '';
     this.categoriaCriacaoId = this.perfil.categoriaId;
@@ -381,10 +433,14 @@ export class MetasComponent implements OnInit {
       categoriaNome: meta.categoriaNome,
       data: meta.data,
       metaMinutos: meta.metaMinutos,
+      metaQuestoes: meta.metaQuestoes,
+      metaPercentualAcertos: meta.metaPercentualAcertos,
     };
     this.formularioDiario = {
       data: meta.data,
-      horas: meta.metaMinutos / 60,
+      horas: meta.metaMinutos == null ? null : meta.metaMinutos / 60,
+      questoes: meta.metaQuestoes,
+      percentualAcertos: meta.metaPercentualAcertos,
     };
     this.erro = '';
     this.modalDiariaAberto = true;
@@ -393,7 +449,7 @@ export class MetasComponent implements OnInit {
   cancelarEdicaoDiaria(): void {
     this.metaDiariaEmEdicao = null;
     this.modalDiariaAberto = false;
-    this.formularioDiario = { data: '', horas: 1 };
+    this.formularioDiario = { data: '', horas: null, questoes: null, percentualAcertos: null };
     this.categoriaCriacaoId = null;
   }
 
@@ -403,9 +459,17 @@ export class MetasComponent implements OnInit {
       this.erro = 'Escolha em qual categoria a meta será salva.';
       return;
     }
-    const metaMinutos = Math.round(Number(this.formularioDiario.horas) * 60);
-    if (!this.formularioDiario.data || !Number.isFinite(metaMinutos) || metaMinutos <= 0) {
-      this.erro = 'Informe a data e uma quantidade de horas maior que zero.';
+    const horas = this.formularioDiario.horas == null ? null : Number(this.formularioDiario.horas);
+    const metaMinutos = horas == null ? null : Math.round(horas * 60);
+    const metaQuestoes = this.formularioDiario.questoes == null ? null : Number(this.formularioDiario.questoes);
+    const metaPercentualAcertos = this.formularioDiario.percentualAcertos == null
+      ? null
+      : Number(this.formularioDiario.percentualAcertos);
+    const valoresInvalidos = (metaMinutos !== null && (!Number.isFinite(metaMinutos) || metaMinutos <= 0))
+      || (metaQuestoes !== null && (!Number.isInteger(metaQuestoes) || metaQuestoes <= 0))
+      || (metaPercentualAcertos !== null && (!Number.isInteger(metaPercentualAcertos) || metaPercentualAcertos < 1 || metaPercentualAcertos > 100));
+    if (!this.formularioDiario.data || valoresInvalidos || (metaMinutos === null && metaQuestoes === null && metaPercentualAcertos === null)) {
+      this.erro = 'Informe a data e pelo menos uma meta válida: horas, questões ou percentual entre 1% e 100%.';
       return;
     }
 
@@ -413,6 +477,8 @@ export class MetasComponent implements OnInit {
       categoriaId: categoriaId ?? undefined,
       data: this.formularioDiario.data,
       metaMinutos,
+      metaQuestoes,
+      metaPercentualAcertos,
     };
     const requisicao = this.metaDiariaEmEdicao
       ? this.metaDiariaService.atualizar(this.metaDiariaEmEdicao.id, payload)
@@ -447,7 +513,17 @@ export class MetasComponent implements OnInit {
   }
 
   restanteDiaria(meta: MetaDiariaResumo): number {
-    return Math.max(0, meta.metaMinutos - meta.tempoRealizadoMinutos);
+    return Math.max(0, (meta.metaMinutos ?? 0) - meta.tempoRealizadoMinutos);
+  }
+
+  porcentagemQuestoesDiaria(meta: MetaDiariaResumo): number {
+    if (!meta.metaQuestoes) return 0;
+    return Math.min(100, (meta.questoesRealizadas / meta.metaQuestoes) * 100);
+  }
+
+  porcentagemAcertosDiaria(meta: MetaDiariaResumo): number {
+    if (!meta.metaPercentualAcertos || meta.percentualAcertosRealizado == null) return 0;
+    return Math.min(100, (meta.percentualAcertosRealizado / meta.metaPercentualAcertos) * 100);
   }
 
   formatarData(data: string): string {
@@ -455,6 +531,13 @@ export class MetasComponent implements OnInit {
       weekday: 'long',
       day: '2-digit',
       month: '2-digit',
+      year: 'numeric',
+    });
+  }
+
+  formatarMes(data: string): string {
+    return this.dataLocal(data).toLocaleDateString('pt-BR', {
+      month: 'long',
       year: 'numeric',
     });
   }
@@ -609,7 +692,9 @@ export class MetasComponent implements OnInit {
 
   abrirCriacaoMensal(): void {
     this.metaMensalEmEdicao = null;
-    this.horasMetaMensal = 40;
+    this.horasMetaMensal = null;
+    this.questoesMetaMensal = null;
+    this.percentualAcertosMetaMensal = null;
     this.erro = '';
     this.categoriaCriacaoId = this.perfil.categoriaId;
     this.modalMensalAberto = true;
@@ -622,8 +707,12 @@ export class MetasComponent implements OnInit {
       categoriaNome: meta.categoriaNome,
       mesReferencia: meta.mesReferencia,
       metaMinutos: meta.metaMinutos,
+      metaQuestoes: meta.metaQuestoes,
+      metaPercentualAcertos: meta.metaPercentualAcertos,
     };
-    this.horasMetaMensal = meta.metaMinutos / 60;
+    this.horasMetaMensal = meta.metaMinutos == null ? null : meta.metaMinutos / 60;
+    this.questoesMetaMensal = meta.metaQuestoes;
+    this.percentualAcertosMetaMensal = meta.metaPercentualAcertos;
     this.erro = '';
     this.modalMensalAberto = true;
   }
@@ -631,7 +720,9 @@ export class MetasComponent implements OnInit {
   cancelarEdicaoMensal(): void {
     this.metaMensalEmEdicao = null;
     this.modalMensalAberto = false;
-    this.horasMetaMensal = 40;
+    this.horasMetaMensal = null;
+    this.questoesMetaMensal = null;
+    this.percentualAcertosMetaMensal = null;
     this.categoriaCriacaoId = null;
   }
 
@@ -641,16 +732,20 @@ export class MetasComponent implements OnInit {
       this.erro = 'Escolha em qual categoria a meta será salva.';
       return;
     }
-    const metaMinutos = Math.round(Number(this.horasMetaMensal) * 60);
-    if (!Number.isFinite(metaMinutos) || metaMinutos <= 0) {
-      this.erro = 'Informe uma quantidade de horas maior que zero.';
+    const valoresMeta = this.validarValoresMetaPeriodo(
+      this.horasMetaMensal,
+      this.questoesMetaMensal,
+      this.percentualAcertosMetaMensal,
+    );
+    if (!valoresMeta) {
+      this.erro = 'Informe pelo menos uma meta válida: horas, questões ou percentual entre 1% e 100%.';
       return;
     }
 
     const payload = {
       categoriaId: categoriaId ?? undefined,
       mesReferencia: this.metaMensalEmEdicao?.mesReferencia ?? this.mesReferencia,
-      metaMinutos,
+      ...valoresMeta,
     };
     const requisicao = this.metaMensalEmEdicao
       ? this.metaMensalService.atualizar(this.metaMensalEmEdicao.id, payload)
@@ -685,7 +780,24 @@ export class MetasComponent implements OnInit {
   }
 
   restanteMensal(meta: MetaMensalResumo): number {
-    return Math.max(0, meta.metaMinutos - meta.tempoRealizadoMinutos);
+    return Math.max(0, (meta.metaMinutos ?? 0) - meta.tempoRealizadoMinutos);
+  }
+
+  private validarValoresMetaPeriodo(
+    horas: number | null,
+    questoes: number | null,
+    percentualAcertos: number | null,
+  ): { metaMinutos: number | null; metaQuestoes: number | null; metaPercentualAcertos: number | null } | null {
+    const metaMinutos = horas == null ? null : Math.round(Number(horas) * 60);
+    const metaQuestoes = questoes == null ? null : Number(questoes);
+    const metaPercentualAcertos = percentualAcertos == null ? null : Number(percentualAcertos);
+    const valoresInvalidos = (metaMinutos !== null && (!Number.isFinite(metaMinutos) || metaMinutos <= 0))
+      || (metaQuestoes !== null && (!Number.isInteger(metaQuestoes) || metaQuestoes <= 0))
+      || (metaPercentualAcertos !== null && (!Number.isInteger(metaPercentualAcertos) || metaPercentualAcertos < 1 || metaPercentualAcertos > 100));
+    if (valoresInvalidos || (metaMinutos === null && metaQuestoes === null && metaPercentualAcertos === null)) {
+      return null;
+    }
+    return { metaMinutos, metaQuestoes, metaPercentualAcertos };
   }
 
   private atualizarPeriodoMensal(): void {

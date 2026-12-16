@@ -88,6 +88,7 @@ export class InicioComponent implements OnInit {
   saudacao = 'Bom dia, Rafael.';
   perfilVisivel = false;
   metaDiariaHoje: MetaDiariaResumo | null = null;
+  metasDiariasVisiveis = false;
   carregandoResumoSemanal = true;
   possuiEstudosResumoSemanal = false;
   resumoSemanalVisivel = false;
@@ -96,8 +97,12 @@ export class InicioComponent implements OnInit {
   dataPainelGeral = '';
   minutosSemanaGeral = 0;
   metaSemanaGeral = 0;
+  questoesSemanaGeral = 0;
+  metaQuestoesSemanaGeral = 0;
   minutosMesGeral = 0;
   metaMesGeral = 0;
+  questoesMesGeral = 0;
+  metaQuestoesMesGeral = 0;
   metasAtingidasGeral = 0;
   totalMetasGeral = 0;
   areasDesenvolvimento: AreaDesenvolvimento[] = [];
@@ -239,13 +244,17 @@ export class InicioComponent implements OnInit {
 
         this.minutosSemanaGeral = this.somarMinutos(registrosSemana);
         this.minutosMesGeral = this.somarMinutos(registrosMes);
-        this.metaSemanaGeral = metasSemanais.reduce((total, meta) => total + meta.metaMinutos, 0);
-        this.metaMesGeral = metasMensais.reduce((total, meta) => total + meta.metaMinutos, 0);
+        this.metaSemanaGeral = metasSemanais.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0);
+        this.metaMesGeral = metasMensais.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0);
+        this.questoesSemanaGeral = metasSemanais.reduce((total, meta) => total + meta.questoesRealizadas, 0);
+        this.metaQuestoesSemanaGeral = metasSemanais.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0);
+        this.questoesMesGeral = metasMensais.reduce((total, meta) => total + meta.questoesRealizadas, 0);
+        this.metaQuestoesMesGeral = metasMensais.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0);
         this.totalMetasGeral = metasSemanais.length + metasMensais.length;
         this.metasAtingidasGeral = [
           ...metasSemanais,
           ...metasMensais,
-        ].filter(meta => meta.tempoRealizadoMinutos >= meta.metaMinutos).length;
+        ].filter(meta => this.metaPeriodoAtingida(meta)).length;
 
         this.areasDesenvolvimento = this.criarAreasDesenvolvimento(
           categorias,
@@ -271,7 +280,7 @@ export class InicioComponent implements OnInit {
       categoriaId: number;
       categoriaNome: string;
       categoriaCor: string;
-      metaMinutos: number;
+      metaMinutos: number | null;
       tempoRealizadoMinutos: number;
     }>,
   ): AreaDesenvolvimento[] {
@@ -303,7 +312,7 @@ export class InicioComponent implements OnInit {
       );
     });
     const metaPorCategoria = new Map(
-      metasSemanais.map(meta => [meta.categoriaId, meta.metaMinutos]),
+      metasSemanais.map(meta => [meta.categoriaId, meta.metaMinutos ?? 0]),
     );
     const totalDistribuido = Array.from(minutosPorCategoria.values())
       .reduce((total, minutos) => total + minutos, 0);
@@ -346,6 +355,24 @@ export class InicioComponent implements OnInit {
       return faixa;
     });
     return `conic-gradient(${faixas.join(', ')})`;
+  }
+
+  private metaPeriodoAtingida(meta: {
+    metaMinutos: number | null;
+    tempoRealizadoMinutos: number;
+    metaQuestoes: number | null;
+    questoesRealizadas: number;
+    metaPercentualAcertos: number | null;
+    percentualAcertosRealizado: number | null;
+  }): boolean {
+    const criterios: boolean[] = [];
+    if (meta.metaMinutos != null) criterios.push(meta.tempoRealizadoMinutos >= meta.metaMinutos);
+    if (meta.metaQuestoes != null) criterios.push(meta.questoesRealizadas >= meta.metaQuestoes);
+    if (meta.metaPercentualAcertos != null) {
+      criterios.push(meta.percentualAcertosRealizado != null
+        && meta.percentualAcertosRealizado >= meta.metaPercentualAcertos);
+    }
+    return criterios.length > 0 && criterios.every(Boolean);
   }
 
   private somarMinutos(registros: Registro[]): number {
@@ -472,30 +499,44 @@ export class InicioComponent implements OnInit {
     return `${horas}h ${String(minutos).padStart(2, '0')}min`;
   }
 
-  percentualMetaDiaria(): number {
-    if (!this.metaDiariaHoje?.metaMinutos) return 0;
-    return Math.min(
-      Math.round((this.metaDiariaHoje.tempoRealizadoMinutos / this.metaDiariaHoje.metaMinutos) * 100),
-      100
-    );
+  alternarMetasDiarias(): void {
+    this.metasDiariasVisiveis = !this.metasDiariasVisiveis;
   }
 
   private carregarMetaDiariaDeHoje(): void {
     const hoje = this.formatarDataLocal(new Date());
     this.metaDiariaService.resumir(hoje, hoje).subscribe({
       next: metas => {
-        this.metaDiariaHoje = metas.length
-          ? {
-              ...metas[0],
-              categoriaId: metas.length === 1 ? metas[0].categoriaId : 0,
-              categoriaNome: metas.length === 1 ? metas[0].categoriaNome : 'GERAL',
-              metaMinutos: metas.reduce((total, meta) => total + meta.metaMinutos, 0),
-              tempoRealizadoMinutos: metas.reduce(
-                (total, meta) => total + meta.tempoRealizadoMinutos,
-                0,
-              ),
-            }
-          : null;
+        if (!metas.length) {
+          this.metaDiariaHoje = null;
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const metasPercentuais = metas.filter(meta => meta.metaPercentualAcertos != null);
+        const pesoMetasPercentuais = metasPercentuais.reduce((total, meta) => total + (meta.metaQuestoes ?? 1), 0);
+        const questoesRealizadas = metas.reduce((total, meta) => total + meta.questoesRealizadas, 0);
+        const questoesAcertadas = metas.reduce((total, meta) => total + meta.questoesAcertadas, 0);
+        this.metaDiariaHoje = {
+          ...metas[0],
+          categoriaId: metas.length === 1 ? metas[0].categoriaId : 0,
+          categoriaNome: metas.length === 1 ? metas[0].categoriaNome : 'GERAL',
+          metaMinutos: metas.some(meta => meta.metaMinutos != null)
+            ? metas.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0)
+            : null,
+          metaQuestoes: metas.some(meta => meta.metaQuestoes != null)
+            ? metas.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0)
+            : null,
+          metaPercentualAcertos: pesoMetasPercentuais
+            ? Math.round(metasPercentuais.reduce((total, meta) => total + meta.metaPercentualAcertos! * (meta.metaQuestoes ?? 1), 0) / pesoMetasPercentuais)
+            : null,
+          tempoRealizadoMinutos: metas.reduce((total, meta) => total + meta.tempoRealizadoMinutos, 0),
+          questoesRealizadas,
+          questoesAcertadas,
+          percentualAcertosRealizado: questoesRealizadas
+            ? Math.round((questoesAcertadas / questoesRealizadas) * 100)
+            : null,
+        };
         this.cdr.detectChanges();
       },
       error: erro => {

@@ -8,18 +8,25 @@ export interface MetaMensal {
   categoriaId: number;
   categoriaNome: string;
   mesReferencia: string;
-  metaMinutos: number;
+  metaMinutos: number | null;
+  metaQuestoes: number | null;
+  metaPercentualAcertos: number | null;
 }
 
 export interface MetaMensalResumo extends MetaMensal {
   categoriaCor: string;
   tempoRealizadoMinutos: number;
+  questoesRealizadas: number;
+  questoesAcertadas: number;
+  percentualAcertosRealizado: number | null;
 }
 
 export interface MetaMensalPayload {
   categoriaId?: number;
   mesReferencia: string;
-  metaMinutos: number;
+  metaMinutos: number | null;
+  metaQuestoes: number | null;
+  metaPercentualAcertos: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

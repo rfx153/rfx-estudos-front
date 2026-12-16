@@ -27,6 +27,18 @@
 .category-goal-heading > span { flex: 0 0 auto; color: var(--text, #334155); font-size: 12px; font-weight: 750; }
 .category-goal-track { height: 6px; }
 .category-goal-track span { background: var(--category-color); }
+.daily-goal-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.daily-goal-metric { display: grid; align-content: start; gap: 7px; }
+.daily-goal-metric > span { color: var(--text-muted, #64748b); font-size: 12px; font-weight: 750; }
+.daily-goal-metric > strong { color: var(--text, #0f172a); font-size: 14px; }
+.daily-category-goal .category-goal-heading { margin-bottom: 14px; }
+.daily-goal-card { --category-color: #64748b; display: grid; gap: 16px; padding: 18px; border: 1px solid var(--border, #e5e7eb); border-left: 4px solid var(--category-color); border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 5px 18px rgba(15, 23, 42, .04); }
+.daily-goal-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.daily-goal-heading h2 { margin: 0; color: var(--text, #0f172a); font-size: 16px; text-transform: capitalize; }
+.daily-goal-heading small { display: block; margin-top: 5px; color: var(--category-color); font-size: 12px; font-weight: 750; }
+.daily-goal-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.daily-goal-actions button { border: 0; border-radius: 7px; padding: 7px 10px; background: var(--surface-soft, #f1f5f9); color: var(--text, #334155); font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
+.daily-goal-actions button.remove { color: #dc2626; }
 .general-goals-empty { padding: 24px; border: 1px dashed var(--border, #cbd5e1); border-radius: 12px; background: var(--surface-soft, #f8fafc); text-align: center; }
 .periodo-card { border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 5px 18px rgba(15, 23, 42, .04); }
 .periodo-card { padding: 18px; }
@@ -44,4 +56,4 @@
 .metas-categoria-cabecalho span { color: var(--text-muted, #64748b); font-size: 12px; font-weight: 750; }
 .mensagem, .vazio { margin: 0; color: var(--text-muted, #64748b); }.erro { color: #dc2626; }
 .modal-fundo { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(15, 23, 42, .5); }.modal { width: min(100%, 480px); display: grid; gap: 18px; padding: 22px; border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 24px 70px rgba(15,23,42,.3); }.modal header, .modal footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }.modal label { display: grid; gap: 6px; color: var(--text-muted, #64748b); font-size: 13px; font-weight: 700; }.modal select, .modal input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 8px 10px; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; background: var(--surface, #fff); color: var(--text, #0f172a); font: inherit; }.duracao { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }.fechar, .modal footer button:not(.primary) { border: 0; border-radius: 7px; padding: 8px 10px; background: transparent; color: var(--text-muted, #64748b); font: inherit; font-weight: 700; cursor: pointer; }.fechar { font-size: 24px; line-height: 1; }.modal-ajuda { margin: -5px 0 0; color: var(--text-muted, #64748b); font-size: 13px; }
-@media (max-width: 640px) { .tipo-meta-seletor { width: 100%; }.tipo-meta-seletor button { flex: 1; }.global-goal-heading { align-items: flex-start; }.category-goal-heading { align-items: flex-start; flex-direction: column; gap: 5px; }.category-goal-heading > span { padding-left: 17px; } }
+@media (max-width: 640px) { .tipo-meta-seletor { width: 100%; }.tipo-meta-seletor button { flex: 1; }.global-goal-heading { align-items: flex-start; }.category-goal-heading { align-items: flex-start; flex-direction: column; gap: 5px; }.category-goal-heading > span { padding-left: 17px; }.daily-goal-heading { align-items: flex-start; flex-direction: column; }.daily-goal-actions { align-self: flex-end; } }
