@@ -15,27 +15,36 @@ import { AcompanhamentoComponent } from './pages/acompanhamento/acompanhamento';
 import { MaterialListaComponent } from './pages/material-lista/material-lista';
 import { ProjetoListaComponent } from './pages/projeto-lista/projeto-lista';
 import { ProjetoDetalheComponent } from './pages/projeto-detalhe/projeto-detalhe';
+import { LoginComponent } from './pages/login/login';
+import { authChildGuard, guestGuard } from './services/auth.guard';
 
 export const routes: Routes = [
-  { path: '', component: InicioComponent },
-  { path: 'novo-registro', component: RegistroListaComponent },
-  { path: 'visualizar-registros', component: VisualizarRegistrosComponent },
-  { path: 'planejamentos', redirectTo: 'planejamento', pathMatch: 'full' },
-  { path: 'planejamentos/novo', component: PlanejamentoDetalheComponent },
-  { path: 'planejamentos/:id', component: PlanejamentoDetalheComponent },
-  { path: 'planejamento', component: PlanejamentoVisualizacaoComponent },
-  { path: 'planejamento/:id', component: PlanejamentoVisualizacaoComponent },
-  { path: 'metodologia', component: MetodologiaComponent },
-  { path: 'caminho', component: CaminhoComponent },
-  { path: 'metas', component: MetasComponent },
-  { path: 'ciclos', component: CicloVisualizacaoComponent },
-  { path: 'ciclos/editar', component: CiclosComponent },
-  { path: 'ciclos/:id', component: CicloVisualizacaoComponent },
-  { path: 'materias', component: MateriaListaComponent },
-  { path: 'materiais', component: MaterialListaComponent },
-  { path: 'acompanhamento', component: AcompanhamentoComponent },
-  { path: 'projetos', component: ProjetoListaComponent },
-  { path: 'projetos/novo', component: ProjetoDetalheComponent },
-  { path: 'projetos/:id', component: ProjetoDetalheComponent },
-  { path: '**', redirectTo: '' } // Rota coringa para evitar erros 404
+  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
+  {
+    path: '',
+    canActivateChild: [authChildGuard],
+    children: [
+      { path: '', component: InicioComponent },
+      { path: 'novo-registro', component: RegistroListaComponent },
+      { path: 'visualizar-registros', component: VisualizarRegistrosComponent },
+      { path: 'planejamentos', redirectTo: 'planejamento', pathMatch: 'full' },
+      { path: 'planejamentos/novo', component: PlanejamentoDetalheComponent },
+      { path: 'planejamentos/:id', component: PlanejamentoDetalheComponent },
+      { path: 'planejamento', component: PlanejamentoVisualizacaoComponent },
+      { path: 'planejamento/:id', component: PlanejamentoVisualizacaoComponent },
+      { path: 'metodologia', component: MetodologiaComponent },
+      { path: 'caminho', component: CaminhoComponent },
+      { path: 'metas', component: MetasComponent },
+      { path: 'ciclos', component: CicloVisualizacaoComponent },
+      { path: 'ciclos/editar', component: CiclosComponent },
+      { path: 'ciclos/:id', component: CicloVisualizacaoComponent },
+      { path: 'materias', component: MateriaListaComponent },
+      { path: 'materiais', component: MaterialListaComponent },
+      { path: 'acompanhamento', component: AcompanhamentoComponent },
+      { path: 'projetos', component: ProjetoListaComponent },
+      { path: 'projetos/novo', component: ProjetoDetalheComponent },
+      { path: 'projetos/:id', component: ProjetoDetalheComponent },
+      { path: '**', redirectTo: '' },
+    ],
+  },
 ];

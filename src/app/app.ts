@@ -1,7 +1,10 @@
 import { Component, HostListener, OnInit, PLATFORM_ID, effect, inject, signal, ViewEncapsulation } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { PerfilService } from './services/perfil.service';
+import { AuthService } from './services/auth.service';
 import { NzIconModule, NzIconService } from 'ng-zorro-antd/icon';
 import {
   AimOutline,
@@ -41,12 +44,15 @@ export class App {
   private platformId = inject(PLATFORM_ID);
   private iconService = inject(NzIconService);
   protected readonly perfil = inject(PerfilService);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly title = signal('rfx-estudos-front');
   modoEscuro = false;
   menuAberto = false;
   seletorAberto = false;
   menuRecolhido = false;
+  isLoginRoute = false;
 
   constructor() {
     this.iconService.addIcon(
@@ -85,7 +91,11 @@ export class App {
   }
 
   ngOnInit(): void {
-    this.perfil.inicializar();
+    this.isLoginRoute = this.router.url.startsWith('/login');
+    this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(event => {
+      this.isLoginRoute = (event as NavigationEnd).urlAfterRedirects.startsWith('/login');
+    });
+    if (this.auth.estaAutenticado()) this.perfil.inicializar();
     if (!this.estaNoBrowser()) return;
 
     const preferenciaSalva = localStorage.getItem('rfx-theme');

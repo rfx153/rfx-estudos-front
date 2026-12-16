@@ -13,6 +13,7 @@ import { registerLocaleData } from '@angular/common';
 import pt from '@angular/common/locales/pt';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { perfilHttpInterceptor } from './services/perfil-http.interceptor';
+import { authHttpInterceptor } from './services/auth-http.interceptor';
 
 // Registra o idioma português para formatação de datas, números, etc.
 registerLocaleData(pt);
@@ -22,7 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes), 
     provideClientHydration(),
-    provideHttpClient(withInterceptors([perfilHttpInterceptor])),
+    provideHttpClient(withInterceptors([authHttpInterceptor, perfilHttpInterceptor])),
     provideAnimationsAsync(), // <-- Garante que os efeitos visuais do NG-ZORRO funcionem lisos
     provideNzI18n(pt_BR), // <-- Força os componentes do Zorro a falarem Português
     provideNzNativeDateAdapter({ locale: 'pt-BR', firstDayOfWeek: 1 }),

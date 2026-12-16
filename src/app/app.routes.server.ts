@@ -3,6 +3,7 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
 export const serverRoutes: ServerRoute[] = [
   {
     path: '**',
-    renderMode: RenderMode.Prerender
+    // Credentials exist only in the browser, so private app routes are client rendered.
+    renderMode: RenderMode.Client
   }
 ];

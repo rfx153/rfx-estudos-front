@@ -1,0 +1,37 @@
+<main class="login-page">
+  <section class="login-card" aria-labelledby="login-title">
+    <div class="login-brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M13.6 2 5 14.7h5.8L9.4 22 19 9.3h-6.1L13.6 2Z" /></svg>
+    </div>
+    <span class="login-eyebrow">Seu espaço de estudos</span>
+    <h1 id="login-title">Entrar na RFX Estudos</h1>
+    <p class="login-description">Acesse seu planejamento e acompanhe sua evolução.</p>
+
+    <form (ngSubmit)="entrar()" #formulario="ngForm">
+      <label for="usuario">Usuário</label>
+      <input
+        id="usuario"
+        name="usuario"
+        type="text"
+        [(ngModel)]="usuario"
+        autocomplete="username"
+        required
+        autofocus />
+
+      <label for="senha">Senha</label>
+      <input
+        id="senha"
+        name="senha"
+        type="password"
+        [(ngModel)]="senha"
+        autocomplete="current-password"
+        required />
+
+      <p class="login-error" *ngIf="erro" role="alert">{{ erro }}</p>
+      <button type="submit" [disabled]="formulario.invalid || carregando">
+        {{ carregando ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+    <small class="login-private-note">Acesso privado</small>
+  </section>
+</main>

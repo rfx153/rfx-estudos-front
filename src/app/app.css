@@ -426,10 +426,42 @@
   color: var(--sidebar-strong);
 }
 
+.logout-toggle { margin-top: 4px; }
+
 .app-content {
   min-height: 100vh;
   margin-left: 280px;
   transition: margin-left .22s ease;
+}
+
+.login-mode .app-sidebar,
+.login-mode .mobile-topbar,
+.login-mode .sidebar-backdrop,
+.login-mode .app-profile-loading,
+.login-mode .profile-error {
+  display: none !important;
+}
+
+.login-mode .app-content {
+  margin-left: 0;
+}
+
+.login-mode .app-shell {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.app-profile-loading {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-radius: 0;
+  background: var(--surface, #fff);
 }
 
 @media (min-width: 901px) {

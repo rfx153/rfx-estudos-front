@@ -1,4 +1,4 @@
-<div class="app-layout" [class.sidebar-collapsed]="menuRecolhido">
+<div class="app-layout" [class.sidebar-collapsed]="menuRecolhido" [class.login-mode]="isLoginRoute">
   <header class="mobile-topbar">
     <a class="brand compact" routerLink="/" aria-label="RFX Estudos">
       <span class="brand-mark" aria-hidden="true">
@@ -134,6 +134,10 @@
         <span aria-hidden="true">{{ modoEscuro ? '☀' : '☾' }}</span>
         {{ modoEscuro ? 'Tema claro' : 'Tema escuro' }}
       </button>
+      <button type="button" class="theme-toggle logout-toggle" (click)="auth.sair()" [attr.title]="menuRecolhido ? 'Sair' : null">
+        <span aria-hidden="true">↪</span>
+        Sair
+      </button>
     </div>
   </aside>
 
@@ -146,11 +150,10 @@
       @if (perfil.erro()) {
         <p class="profile-error">{{ perfil.erro() }}</p>
       }
-      @if (perfil.pronto()) {
-        <router-outlet></router-outlet>
-      } @else {
-        <p class="profile-loading">Carregando perfil...</p>
-      }
+      <router-outlet></router-outlet>
     </main>
+    @if (!perfil.pronto() && !isLoginRoute) {
+      <p class="profile-loading app-profile-loading">Carregando perfil...</p>
+    }
   </div>
 </div>

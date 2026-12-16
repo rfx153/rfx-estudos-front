@@ -23,7 +23,7 @@ const rotaTarefaDiaria = /\/api\/tarefas-diarias(\/\d+)?\/?$/;
 
 export const perfilHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) => {
   const perfil = inject(PerfilService);
-  if (requisicao.url.includes('/api/categorias')) {
+  if (requisicao.url.includes('/api/categorias') || requisicao.url.includes('/api/auth/')) {
     return proximo(requisicao);
   }
   perfil.inicializar();

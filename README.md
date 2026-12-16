@@ -10,6 +10,13 @@ To start a local development server, run:
 ng serve
 ```
 
+### Acesso local
+
+O acesso é validado pela API. No backend, configure `RFX_AUTH_USERNAME` e
+`RFX_AUTH_PASSWORD` no arquivo `.env` (há valores locais de exemplo em
+`../rfx-estudos-back/.env.example`). Em produção, defina essas variáveis no
+ambiente do serviço de backend e mantenha a aplicação atrás de HTTPS.
+
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
 ## Code scaffolding
