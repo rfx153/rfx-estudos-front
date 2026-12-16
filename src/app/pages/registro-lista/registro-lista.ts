@@ -156,6 +156,14 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   carregandoCiclos = false;
   carregandoItensCiclo = false;
   erroCiclos = '';
+  sessaoEstudoSegundos = 0;
+  sessaoEstudoRodando = false;
+  sessaoEstudoIniciada = false;
+  sessaoEstudoFinalizada = false;
+  sessaoEstudoVisivel = true;
+  sessaoAlarmeMetaSegundos: number | null = null;
+  alarmeSessaoEmConfiguracao = false;
+  registrosAgrupadosNaSessao: Array<{ nome: string; tempoEstudado: string }> = [];
   private bibliotecaMateriais: Material[] = [];
 
   // Listas fictícias iniciais (ajuste conforme criar os services delas depois)
@@ -220,6 +228,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   alarmeMinutos: number | null = 25;
   alarmeMetaSegundos: number | null = null;
   private cronometroIntervalo: ReturnType<typeof setInterval> | null = null;
+  private sessaoEstudoIntervalo: ReturnType<typeof setInterval> | null = null;
+  private sessaoEstudoInicioMs: number | null = null;
+  private sessaoEstudoAcumuladoMs = 0;
   private cronometroInicioMs: number | null = null;
   private cronometroAcumuladoMs = 0;
   private audioContext: AudioContext | null = null;
@@ -278,6 +289,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.salvarEstadoCronometro();
     this.pararIntervaloCronometro();
+    if (this.sessaoEstudoRodando) this.pausarSessaoEstudo();
+    else this.pararIntervaloSessaoEstudo();
     this.pararSomAlarme();
     this.restaurarTituloNavegador();
     if (this.audioContext && this.audioContext.state !== 'closed') {
@@ -357,6 +370,99 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return this.formatarSegundos(this.tempoRegistroEditadoSegundos);
   }
 
+  get sessaoEstudoFormatada(): string {
+    return this.formatarSegundos(this.sessaoEstudoSegundos);
+  }
+
+  formatarTempoRegistroDaSessao(tempo: string): string {
+    return this.formatarSegundos(this.horaEmSegundos(tempo));
+  }
+
+  iniciarSessaoEstudo(): void {
+    if (this.sessaoEstudoRodando) return;
+    if (!this.sessaoEstudoIniciada || this.sessaoEstudoFinalizada) {
+      this.sessaoEstudoSegundos = 0;
+      this.sessaoEstudoAcumuladoMs = 0;
+      this.registrosAgrupadosNaSessao = [];
+      this.sessaoAlarmeMetaSegundos = null;
+    }
+    this.sessaoEstudoInicioMs = Date.now();
+    this.sessaoEstudoIniciada = true;
+    this.sessaoEstudoFinalizada = false;
+    this.sessaoEstudoRodando = true;
+    this.iniciarIntervaloSessaoEstudo();
+  }
+
+  pausarSessaoEstudo(): void {
+    if (!this.sessaoEstudoRodando || this.sessaoEstudoInicioMs === null) return;
+    this.sessaoEstudoAcumuladoMs += Date.now() - this.sessaoEstudoInicioMs;
+    this.sessaoEstudoInicioMs = null;
+    this.sessaoEstudoSegundos = Math.floor(this.sessaoEstudoAcumuladoMs / 1000);
+    this.sessaoEstudoRodando = false;
+    this.pararIntervaloSessaoEstudo();
+  }
+
+  zerarSessaoEstudo(): void {
+    this.modal.confirm({
+      nzTitle: 'Zerar sessão de estudo?',
+      nzContent: 'O tempo e os registros agrupados nesta sessão serão apagados.',
+      nzOkText: 'Zerar sessão',
+      nzOkDanger: true,
+      nzCancelText: 'Cancelar',
+      nzOnOk: () => {
+        this.pararIntervaloSessaoEstudo();
+        this.sessaoEstudoSegundos = 0;
+        this.sessaoEstudoAcumuladoMs = 0;
+        this.sessaoEstudoInicioMs = null;
+        this.sessaoEstudoRodando = false;
+        this.sessaoEstudoIniciada = false;
+        this.sessaoEstudoFinalizada = false;
+        this.sessaoAlarmeMetaSegundos = null;
+        this.registrosAgrupadosNaSessao = [];
+      },
+    });
+  }
+
+  alternarVisibilidadeSessaoEstudo(): void {
+    this.sessaoEstudoVisivel = !this.sessaoEstudoVisivel;
+  }
+
+  encerrarSessaoEstudo(): void {
+    if (!this.sessaoEstudoIniciada || this.sessaoEstudoFinalizada) return;
+    if (this.sessaoEstudoRodando) this.pausarSessaoEstudo();
+    this.sessaoEstudoFinalizada = true;
+    this.sessaoAlarmeMetaSegundos = null;
+  }
+
+  private iniciarIntervaloSessaoEstudo(): void {
+    this.pararIntervaloSessaoEstudo();
+    this.sessaoEstudoIntervalo = setInterval(() => {
+      if (!this.sessaoEstudoRodando || this.sessaoEstudoInicioMs === null) return;
+      const tempoAtual = this.sessaoEstudoAcumuladoMs + Date.now() - this.sessaoEstudoInicioMs;
+      this.sessaoEstudoSegundos = Math.floor(tempoAtual / 1000);
+      this.verificarAlarmeSessaoEstudo();
+      this.cdr.detectChanges();
+    }, 1000);
+  }
+
+  private pararIntervaloSessaoEstudo(): void {
+    if (this.sessaoEstudoIntervalo) clearInterval(this.sessaoEstudoIntervalo);
+    this.sessaoEstudoIntervalo = null;
+  }
+
+  private incluirRegistroNaSessao(registro: Registro): void {
+    if (!this.sessaoEstudoIniciada || this.sessaoEstudoFinalizada) return;
+    const nome = registro.materia?.nome
+      ?? registro.projeto?.nome
+      ?? registro.assunto?.nome
+      ?? registro.tipoRegistro?.nome
+      ?? 'Registro de estudo';
+    this.registrosAgrupadosNaSessao.push({
+      nome,
+      tempoEstudado: registro.tempoEstudado ?? '00:00:00',
+    });
+  }
+
   get materiaObrigatoria(): boolean {
     return this.perfil.geral || this.perfil.categoriaAtiva()?.nome === 'CONCURSO';
   }
@@ -381,6 +487,19 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return [horas, minutos, segundos].map(valor => String(valor).padStart(2, '0')).join(':');
   }
 
+  get sessaoAlarmeRestanteFormatado(): string {
+    if (this.sessaoAlarmeMetaSegundos === null) return '';
+    return this.formatarSegundos(Math.max(0, this.sessaoAlarmeMetaSegundos - this.sessaoEstudoSegundos));
+  }
+
+  get alarmeMetaEmConfiguracao(): number | null {
+    return this.alarmeSessaoEmConfiguracao ? this.sessaoAlarmeMetaSegundos : this.alarmeMetaSegundos;
+  }
+
+  get alarmeRestanteEmConfiguracao(): string {
+    return this.alarmeSessaoEmConfiguracao ? this.sessaoAlarmeRestanteFormatado : this.alarmeRestanteFormatado;
+  }
+
   alternarVisibilidadeCronometro(): void {
     this.cronometroVisivel = !this.cronometroVisivel;
     if (this.cronometroVisivel) {
@@ -391,7 +510,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.salvarEstadoCronometro();
   }
 
-  abrirModalAlarme(): void {
+  abrirModalAlarme(sessao = false): void {
+    this.alarmeSessaoEmConfiguracao = sessao;
+    const meta = sessao ? this.sessaoAlarmeMetaSegundos : this.alarmeMetaSegundos;
+    if (meta !== null) {
+      const decorrido = sessao ? this.sessaoEstudoSegundos : this.cronometroSegundos;
+      const restante = Math.max(0, meta - decorrido);
+      this.alarmeHoras = Math.floor(restante / 3600);
+      this.alarmeMinutos = Math.floor((restante % 3600) / 60);
+    } else {
+      this.alarmeHoras = 0;
+      this.alarmeMinutos = 25;
+    }
     this.modalAlarmeAberto = true;
   }
 
@@ -402,16 +532,24 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     }
 
     const duracaoSegundos = ((this.alarmeHoras ?? 0) * 60 + (this.alarmeMinutos ?? 0)) * 60;
-    this.alarmeMetaSegundos = this.cronometroSegundos + duracaoSegundos;
+    if (this.alarmeSessaoEmConfiguracao) {
+      this.sessaoAlarmeMetaSegundos = this.sessaoEstudoSegundos + duracaoSegundos;
+    } else {
+      this.alarmeMetaSegundos = this.cronometroSegundos + duracaoSegundos;
+    }
     this.prepararAudioAlarme();
     this.salvarEstadoCronometro();
     this.modalAlarmeAberto = false;
-    this.message.success(`Alarme definido para daqui a ${this.formatarDuracaoAlarme(duracaoSegundos)}.`);
+    this.message.success(`Alarme ${this.alarmeSessaoEmConfiguracao ? 'da sessão ' : ''}definido para daqui a ${this.formatarDuracaoAlarme(duracaoSegundos)}.`);
   }
 
   cancelarAlarme(): void {
-    this.alarmeMetaSegundos = null;
-    this.salvarEstadoCronometro();
+    if (this.alarmeSessaoEmConfiguracao) {
+      this.sessaoAlarmeMetaSegundos = null;
+    } else {
+      this.alarmeMetaSegundos = null;
+      this.salvarEstadoCronometro();
+    }
     this.modalAlarmeAberto = false;
     this.message.info('Alarme cancelado.');
   }
@@ -454,6 +592,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   private iniciarContagemCronometro(): void {
+    if (!this.sessaoEstudoFinalizada) this.iniciarSessaoEstudo();
     if (this.cronometroSegundos === 0) {
       this.validateForm.patchValue({ horarioInicio: new Date() });
     }
@@ -470,6 +609,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.acumularTempoCronometro();
     this.cronometroRodando = false;
     this.pararIntervaloCronometro();
+    this.pausarSessaoEstudo();
     this.atualizarTempoEstudado();
     this.atualizarTituloNavegador();
     this.salvarEstadoCronometro();
@@ -484,7 +624,10 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       nzOkText: 'Zerar',
       nzOkDanger: true,
       nzCancelText: 'Cancelar',
-      nzOnOk: () => this.limparCronometro(),
+      nzOnOk: () => {
+        this.pausarSessaoEstudo();
+        this.limparCronometro();
+      },
     });
   }
 
@@ -1493,6 +1636,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       next: (registroSalvo) => {
         this.salvando = false;
         this.limparCronometro();
+        if (!this.modoEdicao) this.incluirRegistroNaSessao(registroSalvo);
         this.message.success(
           this.modoEdicao ? 'Registro atualizado com sucesso.' : 'Registro salvo com sucesso.',
         );
@@ -2749,6 +2893,23 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.modal.warning({
       nzTitle: 'Tempo esgotado!',
       nzContent: 'O tempo configurado no cronômetro foi atingido. Clique abaixo para interromper o alarme.',
+      nzOkText: 'Parar alarme',
+      nzCentered: true,
+      nzClosable: false,
+      nzMaskClosable: false,
+      nzKeyboard: false,
+      nzOnOk: () => this.pararSomAlarme(),
+    });
+  }
+
+  private verificarAlarmeSessaoEstudo(): void {
+    if (this.sessaoAlarmeMetaSegundos === null || this.sessaoEstudoSegundos < this.sessaoAlarmeMetaSegundos) return;
+
+    this.sessaoAlarmeMetaSegundos = null;
+    this.soarAlarme();
+    this.modal.warning({
+      nzTitle: 'Tempo da sessão esgotado!',
+      nzContent: 'O tempo configurado para a sessão foi atingido. Clique abaixo para interromper o alarme.',
       nzOkText: 'Parar alarme',
       nzCentered: true,
       nzClosable: false,

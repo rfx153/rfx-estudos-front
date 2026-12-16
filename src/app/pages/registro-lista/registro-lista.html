@@ -3,8 +3,38 @@
     <div class="draft-recovery-banner" *ngIf="rascunhoRecuperado" role="status">
       Rascunho recuperado. Seus valores serão mantidos enquanto você navega pelas outras telas.
     </div>
-    <div class="register-cycle-shortcut" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto">
-      <button nz-button type="button" (click)="abrirCiclos()">
+    <section class="study-session-card" *ngIf="!modoEdicao && !perfil.geral && sessaoEstudoVisivel" aria-label="Sessão de estudo">
+      <div class="study-session-summary">
+        <span class="study-session-kicker">Sessão de estudo</span>
+        <strong>{{ sessaoEstudoFormatada }}</strong>
+        <small *ngIf="!sessaoEstudoIniciada">Use este relógio para acompanhar o tempo total da sessão, separado do registro atual.</small>
+        <small *ngIf="sessaoEstudoRodando">Em andamento · {{ registrosAgrupadosNaSessao.length }} registro(s) nesta sessão</small>
+        <small *ngIf="sessaoEstudoIniciada && !sessaoEstudoRodando && !sessaoEstudoFinalizada">Pausada · {{ registrosAgrupadosNaSessao.length }} registro(s) nesta sessão</small>
+        <small *ngIf="sessaoEstudoFinalizada">Sessão encerrada · {{ registrosAgrupadosNaSessao.length }} registro(s) agrupados</small>
+      </div>
+      <div class="study-session-controls">
+        <button nz-button nzType="primary" type="button" *ngIf="!sessaoEstudoIniciada || sessaoEstudoFinalizada" (click)="iniciarSessaoEstudo()">
+          {{ sessaoEstudoFinalizada ? 'Nova sessão' : 'Iniciar sessão' }}
+        </button>
+        <button nz-button type="button" *ngIf="sessaoEstudoRodando" (click)="pausarSessaoEstudo()">Pausar sessão</button>
+        <button nz-button type="button" *ngIf="sessaoEstudoIniciada && !sessaoEstudoRodando && !sessaoEstudoFinalizada" (click)="iniciarSessaoEstudo()">Continuar</button>
+        <button nz-button nzDanger type="button" *ngIf="sessaoEstudoIniciada && !sessaoEstudoFinalizada" (click)="encerrarSessaoEstudo()">Encerrar sessão</button>
+        <button nz-button type="button" [disabled]="!sessaoEstudoSegundos && !sessaoEstudoIniciada && !registrosAgrupadosNaSessao.length" (click)="zerarSessaoEstudo()">Zerar</button>
+        <button nz-button type="button" (click)="abrirModalAlarme(true)">
+          {{ sessaoAlarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + sessaoAlarmeRestanteFormatado }}
+        </button>
+        <button nz-button type="button" (click)="alternarVisibilidadeSessaoEstudo()">Ocultar relógio</button>
+      </div>
+      <ul class="study-session-records" *ngIf="registrosAgrupadosNaSessao.length">
+        <li *ngFor="let registro of registrosAgrupadosNaSessao">
+          <span>{{ registro.nome }}</span>
+          <small>{{ formatarTempoRegistroDaSessao(registro.tempoEstudado) }}</small>
+        </li>
+      </ul>
+    </section>
+    <div class="register-cycle-shortcut" *ngIf="(!ehRegistroDiscursivo && !ehRegistroTarefaProjeto) || (!modoEdicao && !perfil.geral && !sessaoEstudoVisivel)">
+      <button nz-button type="button" *ngIf="!modoEdicao && !perfil.geral && !sessaoEstudoVisivel" (click)="alternarVisibilidadeSessaoEstudo()">Exibir sessão</button>
+      <button nz-button type="button" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto" (click)="abrirCiclos()">
         <span nz-icon nzType="sync" aria-hidden="true"></span>
         Ciclos
       </button>
@@ -49,13 +79,13 @@
 
       <nz-modal
         [(nzVisible)]="modalAlarmeAberto"
-        nzTitle="Configurar alarme"
+        [nzTitle]="alarmeSessaoEmConfiguracao ? 'Configurar alarme da sessão' : 'Configurar alarme'"
         [nzCentered]="true"
         [nzFooter]="rodapeModalAlarme"
         (nzOnCancel)="modalAlarmeAberto = false">
         <ng-container *nzModalContent>
           <div class="timer-alarm-modal">
-            <p>Escolha depois de quanto tempo de cronômetro o alarme deve soar.</p>
+            <p>Escolha depois de quanto tempo {{ alarmeSessaoEmConfiguracao ? 'de sessão' : 'de cronômetro' }} o alarme deve soar.</p>
             <div class="timer-alarm-fields">
               <label>
                 <span>Horas</span>
@@ -66,19 +96,19 @@
                 <nz-input-number [(ngModel)]="alarmeMinutos" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="59" [nzStep]="1"></nz-input-number>
               </label>
             </div>
-            <div class="timer-alarm-current" *ngIf="alarmeMetaSegundos !== null" role="status">
-              Alarme atual em <strong>{{ alarmeRestanteFormatado }}</strong>
+            <div class="timer-alarm-current" *ngIf="alarmeMetaEmConfiguracao !== null" role="status">
+              Alarme atual em <strong>{{ alarmeRestanteEmConfiguracao }}</strong>
             </div>
-            <small>O alarme acompanha o cronômetro: ao pausar a contagem, o tempo do alarme também pausa.</small>
+            <small>O alarme acompanha o relógio escolhido: ao pausar a contagem, o tempo do alarme também pausa.</small>
           </div>
         </ng-container>
       </nz-modal>
 
       <ng-template #rodapeModalAlarme>
         <button nz-button type="button" (click)="modalAlarmeAberto = false">Fechar</button>
-        <button nz-button nzDanger type="button" *ngIf="alarmeMetaSegundos !== null" (click)="cancelarAlarme()">Cancelar alarme</button>
+        <button nz-button nzDanger type="button" *ngIf="alarmeMetaEmConfiguracao !== null" (click)="cancelarAlarme()">Cancelar alarme</button>
         <button nz-button nzType="primary" type="button" [disabled]="!alarmeDuracaoValida" (click)="definirAlarme()">
-          {{ alarmeMetaSegundos === null ? 'Ativar alarme' : 'Atualizar alarme' }}
+          {{ alarmeMetaEmConfiguracao === null ? 'Ativar alarme' : 'Atualizar alarme' }}
         </button>
       </ng-template>
 
