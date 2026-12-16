@@ -165,7 +165,7 @@
               <nz-select formControlName="planejamento" nzShowSearch nzAllowClear nzPlaceHolder="Sem planejamento">
                 <nz-option *ngFor="let planejamento of planejamentosDisponiveis" [nzLabel]="planejamento.nome" [nzValue]="planejamento.id"></nz-option>
               </nz-select>
-              <small>Opcional. Deixe vazio para fazer um registro avulso.</small>
+              <small class="register-field-hint">Opcional. Deixe vazio para fazer um registro avulso.</small>
             </nz-form-control>
           </nz-form-item>
         </div>
@@ -650,7 +650,7 @@
           <nz-form-item>
             <nz-form-label>Conclusão</nz-form-label>
             <nz-form-control>
-              <label>
+              <label class="completion-checkbox">
                 <input type="checkbox" formControlName="concluido" />
                 {{ ehRegistroTarefaProjeto ? 'Concluir tarefa com este registro' : 'Sessão concluída' }}
               </label>
@@ -721,6 +721,7 @@
           nz-button
           nzDanger
           type="button"
+          class="clear-register-button"
           [disabled]="salvando"
           (click)="confirmarLimpezaFormulario()">
           Limpar tudo

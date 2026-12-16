@@ -252,6 +252,10 @@
   gap: 2px;
 }
 
+.study-timer-hidden-status strong {
+  color: var(--text, #0f172a);
+}
+
 .study-timer-hidden-status small {
   color: var(--text-muted, #64748b);
 }
@@ -452,6 +456,40 @@ nz-form-label {
   min-height: 32px;
   padding: 0 10px;
   font-weight: 750;
+}
+
+.register-field-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+}
+
+.completion-checkbox {
+  color: var(--text, #0f172a);
+}
+
+:host-context(.dark-theme) .question-log-button {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+:host-context(.dark-theme) .question-log-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+:host-context(.dark-theme) .clear-register-button {
+  border-color: color-mix(in srgb, #ff4d4f 55%, var(--border));
+  background: var(--surface);
+  color: #ff7875;
+}
+
+:host-context(.dark-theme) .clear-register-button:not(:disabled):hover {
+  border-color: #ff7875;
+  background: color-mix(in srgb, #ff4d4f 12%, var(--surface));
+  color: #ff9c9e;
 }
 
 .question-log-modal {
