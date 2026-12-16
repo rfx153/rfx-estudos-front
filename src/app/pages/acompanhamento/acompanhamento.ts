@@ -109,6 +109,7 @@ export class AcompanhamentoComponent implements OnInit {
   melhoresMaterias: ResumoMateria[] = [];
   materiasParaMelhorar: ResumoMateria[] = [];
   semanasDesempenho: ResumoSemanaDesempenho[] = [];
+  semanaSelecionada: ResumoSemanaDesempenho | null = null;
   modoDistribuicaoDisciplina: 'tempo' | 'questoes' = 'tempo';
   distribuicaoDisciplinas: TreemapMateria[] = [];
   dias: ResumoDia[] = [];
@@ -237,6 +238,17 @@ export class AcompanhamentoComponent implements OnInit {
       : `${valor} ${valor === 1 ? 'questão' : 'questões'}`;
   }
 
+  selecionarSemana(semana: ResumoSemanaDesempenho): void {
+    this.semanaSelecionada = this.semanaSelecionada === semana ? null : semana;
+  }
+
+  posicaoTooltipSemana(semana: ResumoSemanaDesempenho): { x: number; y: number } {
+    return {
+      x: Math.max(48, Math.min(730, semana.x - 56)),
+      y: semana.y > 105 ? semana.y - 58 : semana.y + 18
+    };
+  }
+
   formatarTempo(minutos: number): string {
     const horas = Math.floor(minutos / 60);
     const minutosRestantes = minutos % 60;
@@ -310,6 +322,7 @@ export class AcompanhamentoComponent implements OnInit {
     this.totalMaterias = this.materias.length;
     this.atualizarTreemapDisciplinas();
     this.atualizarRankingsMaterias();
+    this.semanaSelecionada = null;
     this.semanasDesempenho = this.criarResumoSemanasDesempenho();
     this.dias = this.criarResumoDias();
     this.tipos = this.criarResumoTipos();

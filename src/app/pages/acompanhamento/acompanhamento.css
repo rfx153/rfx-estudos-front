@@ -318,7 +318,13 @@
 .weekly-date-labels { font-size: 10px; }
 .weekly-series line { visibility: hidden; stroke: #84cc16; stroke-linecap: round; stroke-width: 3; }
 .weekly-series line.visible { visibility: visible; }
-.weekly-series circle { fill: #84cc16; stroke: var(--surface, #fff); stroke-width: 3; }
+.weekly-series circle { fill: #84cc16; stroke: var(--surface, #fff); stroke-width: 3; cursor: pointer; }
+.weekly-series circle:hover,
+.weekly-series circle:focus-visible,
+.weekly-series circle.selected { stroke: var(--text, #0f172a); stroke-width: 3; outline: none; }
+.weekly-tooltip rect { fill: var(--surface, #fff); stroke: var(--border, #cbd5e1); stroke-width: 1; filter: drop-shadow(0 4px 8px rgba(15, 23, 42, .2)); }
+.weekly-tooltip text { fill: var(--text, #0f172a); font-size: 11px; font-weight: 750; }
+.weekly-tooltip .weekly-tooltip-value { fill: var(--accent, #1677ff); font-size: 12px; font-weight: 850; }
 .weekly-chart-empty,
 .ranking-empty { padding: 14px 0; color: var(--text-muted, #64748b); font-size: 13px; }
 
