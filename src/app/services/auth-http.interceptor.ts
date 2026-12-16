@@ -5,6 +5,8 @@ import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment.development';
 
 export const authHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) => {
+  if (!environment.authEnabled) return proximo(requisicao);
+
   const auth = inject(AuthService);
   const apiUrl = new URL(environment.apiUrl);
   const requisicaoUrl = new URL(requisicao.url, apiUrl);

@@ -5,6 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { PerfilService } from './services/perfil.service';
 import { AuthService } from './services/auth.service';
+import { environment } from '../environments/environment.development';
 import { NzIconModule, NzIconService } from 'ng-zorro-antd/icon';
 import {
   AimOutline,
@@ -45,6 +46,7 @@ export class App {
   private iconService = inject(NzIconService);
   protected readonly perfil = inject(PerfilService);
   protected readonly auth = inject(AuthService);
+  protected readonly authEnabled = environment.authEnabled;
   private readonly router = inject(Router);
 
   protected readonly title = signal('rfx-estudos-front');
@@ -95,7 +97,7 @@ export class App {
     this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(event => {
       this.isLoginRoute = (event as NavigationEnd).urlAfterRedirects.startsWith('/login');
     });
-    if (this.auth.estaAutenticado()) this.perfil.inicializar();
+    if (!this.authEnabled || this.auth.estaAutenticado()) this.perfil.inicializar();
     if (!this.estaNoBrowser()) return;
 
     const preferenciaSalva = localStorage.getItem('rfx-theme');

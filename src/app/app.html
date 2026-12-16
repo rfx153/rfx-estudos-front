@@ -134,10 +134,12 @@
         <span aria-hidden="true">{{ modoEscuro ? '☀' : '☾' }}</span>
         {{ modoEscuro ? 'Tema claro' : 'Tema escuro' }}
       </button>
-      <button type="button" class="theme-toggle logout-toggle" (click)="auth.sair()" [attr.title]="menuRecolhido ? 'Sair' : null">
-        <span aria-hidden="true">↪</span>
-        Sair
-      </button>
+      @if (authEnabled) {
+        <button type="button" class="theme-toggle logout-toggle" (click)="auth.sair()" [attr.title]="menuRecolhido ? 'Sair' : null">
+          <span aria-hidden="true">↪</span>
+          Sair
+        </button>
+      }
     </div>
   </aside>
 
