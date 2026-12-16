@@ -296,20 +296,16 @@
                 Abrir material ↗
               </a>
               <small *ngIf="validateForm.get('planejamento')?.value">A biblioteca do planejamento reúne materiais globais, da matéria e do assunto.</small>
-              <button
-                *ngIf="validateForm.get('planejamentoMateria')?.value"
-                class="create-material-button"
-                nz-button
-                nzType="link"
-                type="button"
-                (click)="abrirBibliotecaContextual('PLANEJAMENTO')">
-                Abrir biblioteca do planejamento
-              </button>
               <button class="create-material-button" nz-button nzType="link" type="button" (click)="abrirModalMaterial()">
                 <i nz-icon nzType="plus"></i> Cadastrar material utilizado
               </button>
             </nz-form-control>
           </nz-form-item>
+        </div>
+        <div nz-col [nzSpan]="24" *ngIf="validateForm.get('planejamento')?.value && materiaPlanejamentoSelecionada">
+          <button class="create-material-button" nz-button nzType="default" type="button" (click)="abrirBibliotecaContextual('PLANEJAMENTO')">
+            Materiais vinculados
+          </button>
         </div>
       </div>
 
@@ -822,6 +818,7 @@
         <span><strong>{{ questoes.length }}</strong> questões</span>
         <span><strong>{{ totalQuestoesCorretas() }}</strong> acertos</span>
         <span><strong>{{ questoes.length - totalQuestoesCorretas() }}</strong> erros</span>
+        <span class="question-log-rate"><strong>{{ questoes.length ? percentualAcertoGeral() + '%' : '—' }}</strong> de acertos</span>
       </div>
 
       <p class="question-list-empty" *ngIf="!listasCorrecoesRapidas.length">
@@ -832,7 +829,10 @@
         <header class="question-correction-list-header">
           <div>
             <strong>{{ lista.nome }}</strong>
-            <small>{{ totalQuestoesDaLista(lista) }} questões · {{ acertosDaLista(lista) }} acertos · {{ totalQuestoesDaLista(lista) - acertosDaLista(lista) }} erros</small>
+            <small>
+              {{ totalQuestoesDaLista(lista) }} questões · {{ acertosDaLista(lista) }} acertos · {{ totalQuestoesDaLista(lista) - acertosDaLista(lista) }} erros
+              · {{ totalQuestoesDaLista(lista) ? percentualAcertoDaLista(lista) + '% de acertos' : '—' }}
+            </small>
           </div>
           <button nz-button nzType="link" nzDanger type="button" (click)="removerListaCorrecaoRapida(lista.id)">Remover lista</button>
         </header>
@@ -1018,45 +1018,6 @@
       Carregando documentos relacionados...
     </div>
 
-    <ng-container *ngIf="!carregandoBibliotecaContextual && escopoBibliotecaContextual === 'PLANEJAMENTO'">
-      <p class="context-library-note">
-        Materiais organizados pelo escopo em que foram adicionados ao planejamento. O tipo de registro aparece como uma classificação adicional.
-      </p>
-      <p class="context-library-empty" *ngIf="!vinculosBibliotecaContextual.length">
-        Nenhum material foi vinculado a este planejamento, matéria ou assunto.
-      </p>
-      <ng-template #listaMateriaisContextuais let-vinculos="vinculos">
-        <article class="context-library-item" *ngFor="let vinculo of vinculos">
-          <div>
-            <strong>{{ vinculo.material.nome }}</strong>
-            <div class="context-library-tags">
-              <span>{{ vinculo.material.tipoMaterial?.nome || 'Material não classificado' }}</span>
-              <span class="register-type-tag" *ngIf="vinculo.tipoRegistro">Tipo de registro: {{ vinculo.tipoRegistro.nome }}</span>
-              <span *ngIf="!vinculo.tipoRegistro">Qualquer tipo de registro</span>
-            </div>
-            <small *ngIf="vinculo.material.descricao">{{ vinculo.material.descricao }}</small>
-          </div>
-          <div class="context-library-actions">
-            <a *ngIf="vinculo.material.link" nz-button nzType="link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
-            <button nz-button nzType="primary" type="button" (click)="usarMaterialContextual(vinculo.material)">Usar no registro</button>
-          </div>
-        </article>
-      </ng-template>
-
-      <section class="context-library-group" *ngIf="materiaisGlobaisBibliotecaContextual.length">
-        <h3>Global <span>{{ materiaisGlobaisBibliotecaContextual.length }}</span></h3>
-        <ng-container *ngTemplateOutlet="listaMateriaisContextuais; context: { vinculos: materiaisGlobaisBibliotecaContextual }"></ng-container>
-      </section>
-      <section class="context-library-group" *ngIf="materiaisDaMateriaBibliotecaContextual.length">
-        <h3>Matéria <span>{{ materiaisDaMateriaBibliotecaContextual.length }}</span></h3>
-        <ng-container *ngTemplateOutlet="listaMateriaisContextuais; context: { vinculos: materiaisDaMateriaBibliotecaContextual }"></ng-container>
-      </section>
-      <section class="context-library-group" *ngIf="materiaisDoAssuntoBibliotecaContextual.length">
-        <h3>Assunto <span>{{ materiaisDoAssuntoBibliotecaContextual.length }}</span></h3>
-        <ng-container *ngTemplateOutlet="listaMateriaisContextuais; context: { vinculos: materiaisDoAssuntoBibliotecaContextual }"></ng-container>
-      </section>
-    </ng-container>
-
     <ng-container *ngIf="!carregandoBibliotecaContextual && escopoBibliotecaContextual === 'PROJETO'">
       <p class="context-library-empty" *ngIf="!projetoSelecionadoTemDocumentos">
         Este projeto não possui documentos relacionados.
@@ -1086,6 +1047,19 @@
     </ng-container>
   </ng-container>
 </nz-modal>
+
+<app-planejamento-materiais-modal
+  [(visivel)]="modalMateriaisPlanejamentoAberto"
+  [planejamentoId]="planejamentoSelecionadoAtual?.id || 0"
+  [planejamentoNome]="planejamentoSelecionadoAtual?.nome || ''"
+  [modoAcompanhamento]="planejamentoSelecionadoAtual?.modoAcompanhamento || 'ASSUNTOS'"
+  [materia]="materiaPlanejamentoSelecionada"
+  [itemId]="assuntoPlanejamentoSelecionadoId"
+  [assuntoNome]="assuntoPlanejamentoSelecionadoNome"
+  [modoSelecao]="true"
+  [vinculosSelecionaveis]="registroDirecionadoAMaterial ? vinculosMateriaisDisponiveis.map(item => item.vinculoId) : undefined"
+  (usarNoRegistro)="usarVinculoMaterialNoRegistro($event)">
+</app-planejamento-materiais-modal>
 
 <nz-modal
   [(nzVisible)]="modalMaterialAberto"

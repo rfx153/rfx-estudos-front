@@ -588,6 +588,12 @@ nz-form-label {
   background: #f1f5f9;
 }
 
+.question-log-summary .question-log-rate {
+  border: 1px solid color-mix(in srgb, var(--accent, #1677ff) 28%, transparent);
+  background: color-mix(in srgb, var(--accent, #1677ff) 10%, var(--surface, #fff));
+  color: var(--accent, #1677ff);
+}
+
 .question-results-preview {
   display: flex;
   flex-wrap: wrap;

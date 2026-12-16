@@ -38,10 +38,13 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   @Input() visivel = false;
   @Output() visivelChange = new EventEmitter<boolean>();
   @Output() atualizado = new EventEmitter<void>();
+  @Output() usarNoRegistro = new EventEmitter<PlanejamentoMaterialVinculo>();
   @Input({ required: true }) planejamentoId!: number;
   @Input() planejamentoNome = '';
   @Input() modoAcompanhamento: PlanejamentoModoAcompanhamento = 'ASSUNTOS';
   @Input() globalOnly = false;
+  @Input() modoSelecao = false;
+  @Input() vinculosSelecionaveis?: number[];
   @Input() materia?: PlanejamentoMateria;
   @Input() itemId?: number;
   @Input() assuntoNome?: string;
@@ -75,8 +78,17 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   }
 
   get titulo(): string {
+    if (this.modoSelecao) return this.assuntoNome ? `Materiais · ${this.assuntoNome}` : `Materiais · ${this.materia?.materia.nome || ''}`;
     if (this.globalOnly) return 'Materiais · Global';
     return this.assuntoNome ? `Materiais · ${this.assuntoNome}` : `Materiais · ${this.materia?.materia.nome || ''}`;
+  }
+
+  podeSelecionar(vinculo: PlanejamentoMaterialVinculo): boolean {
+    return !this.vinculosSelecionaveis || this.vinculosSelecionaveis.includes(vinculo.vinculoId);
+  }
+
+  selecionarParaRegistro(vinculo: PlanejamentoMaterialVinculo): void {
+    if (this.podeSelecionar(vinculo)) this.usarNoRegistro.emit(vinculo);
   }
 
   get materiaisParaVincular(): Material[] {

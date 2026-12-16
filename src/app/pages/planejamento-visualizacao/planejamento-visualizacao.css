@@ -209,6 +209,35 @@
   background: var(--surface, #fff);
 }
 
+.overview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.overview-heading > div:first-child > span {
+  color: var(--accent, #1677ff);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.overview-heading h2 {
+  margin: 3px 0 0;
+  color: var(--text, #0f172a);
+  font-size: 18px;
+}
+
+.overview-context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
 .overview-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -266,10 +295,46 @@
 
 .planning-deadline,
 .planning-mode {
-  display: block;
-  margin-top: 9px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 999px;
+  background: var(--surface-soft, #f8fafc);
   color: var(--text-muted, #64748b);
+  font-size: 11px;
+}
+
+.planning-jump-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.planning-jump-nav a {
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
   font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+
+.planning-jump-nav a:hover {
+  border-color: var(--accent, #1677ff);
+  background: color-mix(in srgb, var(--accent, #1677ff) 8%, var(--surface, #fff));
+  color: var(--accent, #1677ff);
+}
+
+#planejamento-conteudo,
+#planejamento-projetos {
+  scroll-margin-top: 20px;
 }
 
 .back-link:hover {
@@ -374,6 +439,13 @@
   }
   .overview-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .overview-context {
+    justify-content: flex-start;
   }
   .planejamento-item {
     align-items: stretch;

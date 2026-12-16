@@ -184,6 +184,7 @@ export class PlanejamentoDetalheComponent implements OnInit {
   assuntoMateriaisNome?: string;
   materiaisPlanejamento: PlanejamentoMaterialVinculo[] = [];
   nomesAssuntosPorGrupo = new Map<number, string>();
+  private itensAssuntosPorGrupo = new Map<number, PlanejamentoGrupoAssuntoItem>();
   private estrutura?: PlanejamentoEstrutura;
   ngOnInit(): void {
     this.ordenacao.conectar(this);
@@ -887,6 +888,67 @@ export class PlanejamentoDetalheComponent implements OnInit {
     return grupo.id ? this.nomesAssuntosPorGrupo.get(grupo.id) || 'Assunto' : 'Assunto';
   }
 
+  itemDoGrupoAssunto(grupo: PlanejamentoGrupoAssunto): PlanejamentoGrupoAssuntoItem | undefined {
+    if (!grupo.id) return undefined;
+    return this.itensAssuntosPorGrupo.get(grupo.id)
+      ?? this.itensDaEstrutura(grupo.id)[0];
+  }
+
+  quantidadeMateriaisDoGrupoAssunto(grupo: PlanejamentoGrupoAssunto): number {
+    const item = this.itemDoGrupoAssunto(grupo);
+    return item ? this.quantidadeMateriaisAssunto(item) : 0;
+  }
+
+  abrirEtapasDoGrupoAssunto(grupo: PlanejamentoGrupoAssunto): void {
+    this.resolverItemDoGrupoAssunto(grupo, item => this.abrirEtapas(item));
+  }
+
+  editarItemDoGrupoAssunto(grupo: PlanejamentoGrupoAssunto): void {
+    this.resolverItemDoGrupoAssunto(grupo, item => this.editarItem(item));
+  }
+
+  abrirMateriaisDoGrupoAssunto(grupo: PlanejamentoGrupoAssunto): void {
+    if (!this.materiaSelecionada) return;
+    this.resolverItemDoGrupoAssunto(grupo, item =>
+      this.abrirMateriaisAssunto(this.materiaSelecionada!, item));
+  }
+
+  private resolverItemDoGrupoAssunto(
+    grupo: PlanejamentoGrupoAssunto,
+    aoResolver: (item: PlanejamentoGrupoAssuntoItem) => void,
+  ): void {
+    if (!this.id || !this.materiaSelecionada?.id || !grupo.id) return;
+    const preparar = (item: PlanejamentoGrupoAssuntoItem) => {
+      this.grupoSelecionado = grupo;
+      this.itens = [item];
+      this.itemSelecionado = item;
+      this.cdr.detectChanges();
+      aoResolver(item);
+    };
+    const itemExistente = this.itemDoGrupoAssunto(grupo);
+    if (itemExistente) {
+      preparar(itemExistente);
+      return;
+    }
+
+    this.service.listarItens(this.id, this.materiaSelecionada.id, grupo.id).subscribe({
+      next: itens => {
+        const item = itens[0];
+        if (!item) {
+          this.message.warning('Este assunto ainda não possui um item cadastrado.');
+          return;
+        }
+        this.itensAssuntosPorGrupo.set(grupo.id!, item);
+        this.nomesAssuntosPorGrupo.set(grupo.id!, item.assunto.nome);
+        preparar(item);
+      },
+      error: erro => {
+        console.error('Erro ao carregar assunto:', erro);
+        this.message.error('Não foi possível carregar este assunto.');
+      },
+    });
+  }
+
   cancelarEdicaoGrupo(): void {
     this.grupoEditandoId = undefined;
     this.quantidadeItensGrupoEditando = 0;
@@ -894,13 +956,11 @@ export class PlanejamentoDetalheComponent implements OnInit {
   }
 
   excluirGrupo(grupo: PlanejamentoGrupoAssunto): void {
-    if (
-      !this.id ||
-      !this.materiaSelecionada?.id ||
-      !grupo.id ||
-      !window.confirm('Remover este grupo?')
-    )
-      return;
+    const nome = this.nomeDoGrupo(grupo);
+    const confirmar = grupo.tipo === 'ASSUNTO'
+      ? `Remover o assunto "${nome}" do planejamento?`
+      : `Remover o bloco "${nome}" do planejamento?`;
+    if (!this.id || !this.materiaSelecionada?.id || !grupo.id || !window.confirm(confirmar)) return;
     this.service.excluirGrupo(this.id, this.materiaSelecionada.id, grupo.id).subscribe({
       next: () => {
         this.message.success('Grupo removido.');
@@ -1488,14 +1548,17 @@ export class PlanejamentoDetalheComponent implements OnInit {
 
   private carregarNomesDosAssuntos(grupos: PlanejamentoGrupoAssunto[]): void {
     this.nomesAssuntosPorGrupo.clear();
+    this.itensAssuntosPorGrupo.clear();
     if (!this.id || !this.materiaSelecionada?.id) return;
 
     if (this.estrutura) {
       grupos
         .filter((grupo) => grupo.tipo === 'ASSUNTO' && grupo.id)
         .forEach((grupo) => {
-          const nome = this.itensDaEstrutura(grupo.id!).at(0)?.assunto.nome;
-          if (nome) this.nomesAssuntosPorGrupo.set(grupo.id!, nome);
+          const item = this.itensDaEstrutura(grupo.id!).at(0);
+          if (!item) return;
+          this.itensAssuntosPorGrupo.set(grupo.id!, item);
+          this.nomesAssuntosPorGrupo.set(grupo.id!, item.assunto.nome);
         });
       return;
     }
@@ -1505,8 +1568,11 @@ export class PlanejamentoDetalheComponent implements OnInit {
       .forEach((grupo) => {
         this.service.listarItens(this.id!, this.materiaSelecionada!.id!, grupo.id!).subscribe({
           next: (itens) => {
-            const nome = itens[0]?.assunto?.nome;
-            if (nome) this.nomesAssuntosPorGrupo.set(grupo.id!, nome);
+            const item = itens[0];
+            if (item?.assunto?.nome) {
+              this.itensAssuntosPorGrupo.set(grupo.id!, item);
+              this.nomesAssuntosPorGrupo.set(grupo.id!, item.assunto.nome);
+            }
             this.cdr.detectChanges();
           },
           error: (erro) => console.error('Erro ao carregar nome do assunto:', erro),

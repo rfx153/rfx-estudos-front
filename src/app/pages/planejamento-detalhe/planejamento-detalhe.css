@@ -38,6 +38,45 @@
 .editing-planning-form {
   margin-bottom: 18px;
 }
+
+.planning-editor-data,
+#planning-editor-structure,
+#planning-editor-project {
+  scroll-margin-top: 20px;
+}
+
+.planning-editor-nav {
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 8px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface, #fff) 92%, transparent);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .08);
+  backdrop-filter: blur(12px);
+}
+
+.planning-editor-nav a {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.planning-editor-nav a:hover {
+  border-color: var(--accent-border, color-mix(in srgb, var(--accent, #1677ff) 32%, transparent));
+  background: var(--accent-soft, color-mix(in srgb, var(--accent, #1677ff) 10%, transparent));
+  color: var(--accent, #1677ff);
+}
 .form-help {
   display: block;
   margin-top: 6px;
@@ -49,6 +88,7 @@
   padding-bottom: 18px;
   border-bottom: 1px solid var(--border, #e5e7eb);
 }
+
 .discursivas-list {
   display: grid;
   gap: 9px;
@@ -115,6 +155,33 @@
   margin: 0;
   color: var(--text, #0f172a);
 }
+
+.workspace-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent, #1677ff);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.workspace-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.workspace-counts span {
+  padding: 4px 8px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--text-muted, #64748b);
+  font-size: 10px;
+  font-weight: 750;
+}
 .accordion-list,
 .groups-list,
 .topics-list {
@@ -161,6 +228,18 @@
   color: var(--text, #0f172a);
   cursor: pointer;
   text-align: left;
+}
+.individual-topic-trigger {
+  cursor: pointer;
+}
+.individual-topic-trigger:hover strong {
+  color: var(--accent, #1677ff);
+}
+.individual-topic-trigger:disabled {
+  cursor: default;
+}
+.individual-topic-trigger:disabled:hover strong {
+  color: var(--text, #0f172a);
 }
 .accordion-trigger > span:last-child,
 .group-trigger > span:last-child {

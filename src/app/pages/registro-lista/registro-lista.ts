@@ -36,6 +36,7 @@ import { PerfilService } from '../../services/perfil.service';
 import { Projeto, ProjetoEtapa, ProjetoService, ProjetoTarefa } from '../../services/projeto.service';
 import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 import { MaterialFieldsComponent } from '../../shared/forms/material-fields/material-fields';
+import { PlanejamentoMateriaisModalComponent } from '../../shared/planejamento-materiais-modal/planejamento-materiais-modal';
 import { TarefasDiariasComponent } from '../inicio/tarefas-diarias/tarefas-diarias';
 import { CicloVisualizacaoComponent } from '../ciclo-visualizacao/ciclo-visualizacao';
 import {
@@ -118,6 +119,7 @@ interface RascunhoNovoRegistro {
     RegistroDetalhesModalComponent,
     FormActionsComponent,
     MaterialFieldsComponent,
+    PlanejamentoMateriaisModalComponent,
     TarefasDiariasComponent,
     CicloVisualizacaoComponent,
   ],
@@ -192,6 +194,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   modalMaterialAberto = false;
   escopoNovoMaterial: 'PLANEJAMENTO' | 'MATERIA' | 'ASSUNTO' = 'ASSUNTO';
   modalBibliotecaContextualAberto = false;
+  modalMateriaisPlanejamentoAberto = false;
   carregandoBibliotecaContextual = false;
   escopoBibliotecaContextual: EscopoBibliotecaContextual = 'PLANEJAMENTO';
   vinculosBibliotecaContextual: PlanejamentoMaterialVinculo[] = [];
@@ -852,6 +855,21 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return this.planejamentoSelecionadoAtual?.modoAcompanhamento === 'HIBRIDO';
   }
 
+  get materiaPlanejamentoSelecionada(): PlanejamentoMateria | undefined {
+    const id = Number(this.validateForm.get('planejamentoMateria')?.value);
+    return id ? this.listaMateriasPlanejadas.find(item => item.id === id) : undefined;
+  }
+
+  get assuntoPlanejamentoSelecionadoId(): number | undefined {
+    const id = Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value);
+    return id || undefined;
+  }
+
+  get assuntoPlanejamentoSelecionadoNome(): string {
+    const id = this.assuntoPlanejamentoSelecionadoId;
+    return this.listaAssuntosPlanejamento.find(item => item.itemId === id)?.assuntoNome || '';
+  }
+
   get registroDirecionadoAMaterial(): boolean {
     const modo = this.planejamentoSelecionadoAtual?.modoAcompanhamento;
     return modo === 'MATERIAIS'
@@ -922,31 +940,26 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
-    const planejamentoMateriaId = Number(this.validateForm.get('planejamentoMateria')?.value);
-    const itemId = Number(this.validateForm.get('planejamentoGrupoAssuntoItem')?.value);
-    if (!planejamentoId || !planejamentoMateriaId) {
+    if (!this.validateForm.get('planejamento')?.value || !this.materiaPlanejamentoSelecionada) {
       this.message.warning('Selecione a matéria do planejamento para abrir a biblioteca.');
       return;
     }
+    this.modalMateriaisPlanejamentoAberto = true;
+  }
 
-    this.modalBibliotecaContextualAberto = true;
-    this.carregandoBibliotecaContextual = true;
-    this.planejamentoService.listarMateriaisDoPlanejamento(planejamentoId).pipe(finalize(() => {
-      this.carregandoBibliotecaContextual = false;
-      this.cdr.detectChanges();
-    })).subscribe({
-      next: vinculos => {
-        this.vinculosBibliotecaContextual = vinculos.filter(vinculo =>
-          vinculo.nivel === 'PLANEJAMENTO'
-          || (vinculo.nivel === 'MATERIA' && vinculo.planejamentoMateriaId === planejamentoMateriaId)
-          || (vinculo.nivel === 'ASSUNTO'
-            && vinculo.planejamentoMateriaId === planejamentoMateriaId
-            && (!itemId || vinculo.itemId === itemId)),
-        );
-      },
-      error: () => this.message.error('Não foi possível abrir a biblioteca deste planejamento.'),
-    });
+  usarVinculoMaterialNoRegistro(vinculo: PlanejamentoMaterialVinculo): void {
+    if (this.registroDirecionadoAMaterial) {
+      if (!this.vinculosMateriaisDisponiveis.some(item => item.vinculoId === vinculo.vinculoId)) {
+        this.message.warning('Este material não está configurado para acompanhamento por etapas.');
+        return;
+      }
+      this.validateForm.get('planejamentoMaterialEstudo')?.setValue(vinculo.vinculoId);
+      this.modalMateriaisPlanejamentoAberto = false;
+      this.message.success('Material selecionado para este registro.');
+      return;
+    }
+    this.usarMaterialContextual(vinculo.material);
+    this.modalMateriaisPlanejamentoAberto = false;
   }
 
   usarMaterialContextual(material: Material): void {
@@ -1726,6 +1739,17 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   acertosDaLista(lista: ListaCorrecaoRapida): number {
     return lista.questoes.filter(questao => questao.correta).length;
+  }
+
+  percentualAcertoDaLista(lista: ListaCorrecaoRapida): number {
+    const total = this.totalQuestoesDaLista(lista);
+    return total ? Math.round((this.acertosDaLista(lista) / total) * 100) : 0;
+  }
+
+  percentualAcertoGeral(): number {
+    return this.questoes.length
+      ? Math.round((this.totalQuestoesCorretas() / this.questoes.length) * 100)
+      : 0;
   }
 
   totalQuestoesCorretas(): number {

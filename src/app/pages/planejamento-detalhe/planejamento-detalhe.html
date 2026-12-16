@@ -1,31 +1,45 @@
 <div class="planejamentos-page page-card">
-  <app-planejamento-dados-form
-    [id]="id"
-    [form]="form"
-    [carregando]="carregando"
-    [salvando]="salvando"
-    [categorias]="perfil.categorias()"
-    [projetos]="projetos"
-    [carregandoProjetos]="carregandoProjetos"
-    [exibirCategoria]="!id && perfil.geral"
-    (abrirProjetosSolicitado)="carregarProjetos()"
-    (categoriaAlterada)="categoriaPlanejamentoAlterada()"
-    (modoAlterado)="modoAcompanhamentoAlterado()"
-    (salvarSolicitado)="salvar()"
-    (voltarSolicitado)="voltar()"
-  />
+  <nav class="planning-editor-nav" *ngIf="id && !carregando" aria-label="Navegação da edição do planejamento">
+    <a href="#planning-editor-data">Dados gerais</a>
+    <a href="#planning-editor-project" *ngIf="planejamento?.modoAcompanhamento === 'PROJETO'">Etapas e tarefas</a>
+    <a href="#planning-editor-structure" *ngIf="planejamento?.modoAcompanhamento !== 'PROJETO'">Matérias e conteúdo</a>
+  </nav>
+
+  <section id="planning-editor-data" class="planning-editor-data">
+    <app-planejamento-dados-form
+      [id]="id"
+      [form]="form"
+      [carregando]="carregando"
+      [salvando]="salvando"
+      [categorias]="perfil.categorias()"
+      [projetos]="projetos"
+      [carregandoProjetos]="carregandoProjetos"
+      [exibirCategoria]="!id && perfil.geral"
+      (abrirProjetosSolicitado)="carregarProjetos()"
+      (categoriaAlterada)="categoriaPlanejamentoAlterada()"
+      (modoAlterado)="modoAcompanhamentoAlterado()"
+      (salvarSolicitado)="salvar()"
+      (voltarSolicitado)="voltar()"
+    />
+  </section>
 
   <app-planejamento-projeto-etapas
+    id="planning-editor-project"
     *ngIf="id && !carregando && planejamento?.projeto"
     [planejamentoId]="id"
     [projetoNome]="planejamento!.projeto!.nome"
   />
 
-  <section class="workspace" *ngIf="id && !carregando && planejamento?.modoAcompanhamento !== 'PROJETO'">
+  <section id="planning-editor-structure" class="workspace" *ngIf="id && !carregando && planejamento?.modoAcompanhamento !== 'PROJETO'" aria-labelledby="planning-editor-structure-title">
     <div class="workspace-heading">
       <div>
-        <h3>Matérias</h3>
+        <span class="workspace-eyebrow">Estrutura do planejamento</span>
+        <h3 id="planning-editor-structure-title">Matérias e conteúdo</h3>
         <p>Organize-as em blocos e abra uma matéria para gerenciar seu conteúdo.</p>
+        <div class="workspace-counts">
+          <span>{{ materiasPlanejadas.length }} matéria(s)</span>
+          <span>{{ quantidadeMateriaisUnicos() }} material(is)</span>
+        </div>
       </div>
       <div class="workspace-actions">
         <button nz-button nzType="primary" type="button" (click)="abrirMateriaisGlobais()">
@@ -123,6 +137,9 @@
                 <h4>Discursivas</h4>
                 <p>Redações, estudos de caso e outras respostas abertas desta matéria.</p>
               </div>
+              <button nz-button nzType="primary" type="button" (click)="abrirGrupo()">
+                + Adicionar conteúdo
+              </button>
             </div>
             <div class="inline-loading" *ngIf="carregandoDiscursivas">Carregando...</div>
             <div
@@ -158,9 +175,6 @@
               <h4>Blocos e assuntos</h4>
               <p>Agrupe assuntos relacionados ou use um bloco individual.</p>
             </div>
-            <button nz-button type="button" (click)="abrirGrupo()">
-              + Adicionar bloco ou assunto
-            </button>
           </div>
           <div class="inline-loading" *ngIf="carregandoGrupos">Carregando...</div>
           <div class="subtle-empty" *ngIf="!carregandoGrupos && !grupos.length">
@@ -171,7 +185,8 @@
             <article
               class="group-card"
               *ngFor="let grupo of grupos"
-              [class.open]="grupoSelecionado?.id === grupo.id"
+              [class.open]="grupo.tipo === 'BLOCO' && grupoSelecionado?.id === grupo.id"
+              [class.individual-topic-card]="grupo.tipo === 'ASSUNTO'"
               (dragover)="ordenacao.permitirSoltar($event, 'grupo', materiaSelecionada!.id!)"
               (drop)="ordenacao.soltarGrupo($event, grupo)"
             >
@@ -188,6 +203,7 @@
                   ⠿
                 </button>
                 <button
+                  *ngIf="grupo.tipo === 'BLOCO'"
                   type="button"
                   class="group-trigger"
                   (click)="selecionarGrupo(grupo)"
@@ -199,15 +215,37 @@
                     ><small>{{ grupo.tipo === 'BLOCO' ? 'Bloco' : 'Assunto' }}</small></span
                   >
                 </button>
+                <button
+                  *ngIf="grupo.tipo === 'ASSUNTO'"
+                  type="button"
+                  class="group-trigger individual-topic-trigger"
+                  [disabled]="!acompanhaEtapasDeAssuntos"
+                  [title]="acompanhaEtapasDeAssuntos ? 'Gerenciar etapas do assunto' : 'Este planejamento acompanha etapas por materiais'"
+                  (click)="abrirEtapasDoGrupoAssunto(grupo)">
+                  <span>
+                    <strong>{{ nomeDoGrupo(grupo) }}</strong>
+                    <small *ngIf="itemDoGrupoAssunto(grupo) as itemAssunto">
+                      Assunto individual · Peso {{ itemAssunto.peso ?? 'não informado' }} · Dificuldade {{ rotuloDificuldade(itemAssunto.dificuldade) }}
+                    </small>
+                    <small *ngIf="!itemDoGrupoAssunto(grupo)">Carregando assunto...</small>
+                  </span>
+                </button>
                 <div class="row-actions compact">
-                  <button type="button" (click)="editarGrupo(grupo)">Editar</button
-                  ><button type="button" class="danger" (click)="excluirGrupo(grupo)">
-                    Remover
-                  </button>
+                  <ng-container *ngIf="grupo.tipo === 'ASSUNTO'; else acoesBloco">
+                    <button type="button" [disabled]="!itemDoGrupoAssunto(grupo)" (click)="abrirMateriaisDoGrupoAssunto(grupo)">
+                      Materiais ({{ quantidadeMateriaisDoGrupoAssunto(grupo) }})
+                    </button>
+                    <button type="button" [disabled]="!itemDoGrupoAssunto(grupo)" (click)="editarItemDoGrupoAssunto(grupo)">Editar</button>
+                    <button type="button" class="danger" (click)="excluirGrupo(grupo)">Remover</button>
+                  </ng-container>
+                  <ng-template #acoesBloco>
+                    <button type="button" (click)="editarGrupo(grupo)">Editar</button>
+                    <button type="button" class="danger" (click)="excluirGrupo(grupo)">Remover</button>
+                  </ng-template>
                 </div>
               </div>
 
-              <div class="group-body" *ngIf="grupoSelecionado?.id === grupo.id">
+              <div class="group-body" *ngIf="grupo.tipo === 'BLOCO' && grupoSelecionado?.id === grupo.id">
                 <div class="content-heading small">
                   <h5>Assuntos</h5>
                   <button

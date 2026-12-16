@@ -6,13 +6,14 @@
     <p class="mode-note" *ngIf="modoAcompanhamento === 'HIBRIDO'">Escolha quais materiais também participarão do acompanhamento.</p>
     <div class="loading" *ngIf="carregando">Carregando materiais...</div>
     <section *ngIf="!carregando">
-      <h4>Materiais vinculados <span>{{ vinculados.length }}</span></h4>
-      <p class="empty" *ngIf="!vinculados.length">Nenhum material vinculado ao planejamento, à matéria ou ao assunto.</p>
+      <h4>{{ modoSelecao ? 'Materiais disponíveis' : 'Materiais vinculados' }} <span>{{ vinculados.length }}</span></h4>
+      <p class="empty" *ngIf="!vinculados.length">{{ modoSelecao ? 'Nenhum material vinculado a este contexto.' : 'Nenhum material vinculado ao planejamento, à matéria ou ao assunto.' }}</p>
       <ng-template #listaVinculados let-itens="itens">
       <article class="linked-item" *ngFor="let vinculo of itens">
         <div class="linked-heading">
           <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a></div>
           <div class="linked-actions">
+            <ng-container *ngIf="!modoSelecao">
             <nz-select
               class="register-type-select"
               [ngModel]="vinculo.tipoRegistro?.id || null"
@@ -35,9 +36,11 @@
             <span class="mode-label" *ngIf="modoAcompanhamento === 'MATERIAIS'">Acompanhamento por etapas</span>
             <span class="mode-label" *ngIf="modoAcompanhamento === 'ASSUNTOS'">Material de apoio</span>
             <button nz-button nzDanger nzType="link" type="button" (click)="remover(vinculo)">Remover vínculo</button>
+            </ng-container>
+            <button *ngIf="modoSelecao" nz-button nzType="primary" type="button" [disabled]="!podeSelecionar(vinculo)" (click)="selecionarParaRegistro(vinculo)">Usar no registro</button>
           </div>
         </div>
-        <section class="material-stages" *ngIf="acompanhaEtapas(vinculo)">
+        <section class="material-stages" *ngIf="!modoSelecao && acompanhaEtapas(vinculo)">
           <div class="material-progress">
             <span>Progresso</span>
             <strong>{{ progresso(vinculo) }}%</strong>
@@ -87,7 +90,7 @@
         <h5>Assunto <span>{{ materiaisDoAssunto.length }}</span></h5>
         <ng-container *ngTemplateOutlet="listaVinculados; context: { itens: materiaisDoAssunto }"></ng-container>
       </section>
-      <div class="link-panel">
+      <div class="link-panel" *ngIf="!modoSelecao">
         <h4>Vincular da biblioteca</h4>
         <input nz-input [(ngModel)]="pesquisa" placeholder="Pesquisar material" />
         <div class="link-row">
@@ -106,8 +109,8 @@
           <button nz-button nzType="primary" type="button" [disabled]="!materialSelecionadoId || (escopoVinculo === 'ASSUNTO' && !itemId)" [nzLoading]="salvando" (click)="vincular()">Vincular</button>
         </div>
       </div>
-      <button nz-button type="button" (click)="novoAberto = !novoAberto">{{ novoAberto ? 'Cancelar novo material' : '+ Cadastrar e vincular novo' }}</button>
-      <form *ngIf="novoAberto" nz-form nzLayout="vertical" [formGroup]="novoForm" (ngSubmit)="cadastrarEVincular()" class="new-form">
+      <button *ngIf="!modoSelecao" nz-button type="button" (click)="novoAberto = !novoAberto">{{ novoAberto ? 'Cancelar novo material' : '+ Cadastrar e vincular novo' }}</button>
+      <form *ngIf="!modoSelecao && novoAberto" nz-form nzLayout="vertical" [formGroup]="novoForm" (ngSubmit)="cadastrarEVincular()" class="new-form">
         <app-material-fields [form]="novoForm" [tipos]="tipos" [descricaoRows]="2" [compact]="true" />
         <button nz-button nzType="primary" [nzLoading]="salvando">Cadastrar e vincular</button>
       </form>

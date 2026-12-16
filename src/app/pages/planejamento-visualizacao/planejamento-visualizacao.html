@@ -27,6 +27,10 @@
     </div>
   </app-page-header>
 
+  <a class="back-link" routerLink="/planejamento" *ngIf="!carregando && planejamento"
+    >← Todos os planejamentos</a
+  >
+
   <app-content-state *ngIf="carregando" kind="loading" title="Carregando planejamento" />
   <app-content-state *ngIf="erro" kind="error" title="Não foi possível carregar o planejamento" />
   <app-content-state
@@ -94,15 +98,24 @@
     title="Este planejamento ainda não possui matérias"
     description="Edite o planejamento para adicionar seu conteúdo." />
 
-  <a class="back-link" routerLink="/planejamento" *ngIf="!carregando && planejamento"
-    >← Todos os planejamentos</a
-  >
   <app-planejamento-projeto-etapas
     *ngIf="!carregando && planejamento?.modoAcompanhamento === 'PROJETO' && planejamento?.projeto"
     [planejamentoId]="planejamento!.id!"
     [projetoNome]="planejamento!.projeto!.nome"
   />
-  <section class="planning-overview" *ngIf="!carregando && planejamento && planejamento.modoAcompanhamento !== 'PROJETO'">
+  <section class="planning-overview" *ngIf="!carregando && planejamento && planejamento.modoAcompanhamento !== 'PROJETO'" aria-labelledby="planning-overview-title">
+    <header class="overview-heading">
+      <div>
+        <span>Resumo</span>
+        <h2 id="planning-overview-title">Seu progresso</h2>
+      </div>
+      <div class="overview-context">
+        <span class="planning-mode">{{ rotuloModoAcompanhamento }}</span>
+        <span class="planning-deadline" *ngIf="planejamento.dataFimPrevista">
+          Prazo: {{ planejamento.dataFimPrevista | date: 'dd/MM/yyyy' }}
+        </span>
+      </div>
+    </header>
     <div class="overview-metrics">
       <article>
         <span>Matérias</span>
@@ -135,12 +148,12 @@
     >
       <span [style.width.%]="progressoPlanejamento"></span>
     </div>
-    <small class="planning-deadline" *ngIf="planejamento.dataFimPrevista">
-      Data prevista: {{ planejamento.dataFimPrevista | date: 'dd/MM/yyyy' }}
-    </small>
-    <small class="planning-mode">{{ rotuloModoAcompanhamento }}</small>
   </section>
-  <section class="planning-projects" *ngIf="!carregando && planejamento && planejamento.modoAcompanhamento !== 'PROJETO' && projetosRelacionados.length">
+  <nav class="planning-jump-nav" *ngIf="!carregando && planejamento && planejamento.modoAcompanhamento !== 'PROJETO'" aria-label="Ir para seção do planejamento">
+    <a href="#planejamento-conteudo">Matérias e conteúdo</a>
+    <a href="#planejamento-projetos" *ngIf="projetosRelacionados.length">Projetos relacionados</a>
+  </nav>
+  <section id="planejamento-projetos" class="planning-projects" *ngIf="!carregando && planejamento && planejamento.modoAcompanhamento !== 'PROJETO' && projetosRelacionados.length">
     <header><div><span>Projetos relacionados</span><strong>{{ projetosRelacionados.length }}</strong></div></header>
     <div>
       <a *ngFor="let projeto of projetosRelacionados" [routerLink]="['/projetos', projeto.id]" [style.--project-color]="projeto.categoria.cor">
@@ -151,6 +164,7 @@
     </div>
   </section>
   <app-planejamento-visualizacao-conteudo
+    id="planejamento-conteudo"
     *ngIf="!carregando && planejamento && (materias.length || blocosMaterias.length)"
     [planejamento]="planejamento"
     [itensPrincipais]="itensPrincipais"
