@@ -363,9 +363,10 @@
               <g
                 *ngFor="let bloco of distribuicaoDisciplinas"
                 class="treemap-cell"
-                [attr.transform]="'translate(' + bloco.x + ' ' + bloco.y + ')'">
+                [attr.transform]="'translate(' + bloco.x + ' ' + bloco.y + ')'"
+                [style.--treemap-intensidade]="bloco.intensidade + '%'">
                 <title>{{ bloco.nome }} · {{ formatarValorDistribuicao(bloco.valor) }} · {{ bloco.percentual }}%</title>
-                <rect [attr.width]="bloco.largura" [attr.height]="bloco.altura" [attr.fill]="bloco.cor" rx="8"></rect>
+                <rect [attr.width]="bloco.largura" [attr.height]="bloco.altura" rx="8"></rect>
                 <ng-container *ngIf="bloco.mostrarRotulo">
                   <text
                     class="treemap-subject"

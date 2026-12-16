@@ -17,7 +17,7 @@ interface ResumoMateria {
   percentualAcertos: number;
   percentualTempo: number;
   percentualTotal: number;
-  intensidade: number;
+  cor: string;
 }
 
 interface SegmentoMateria {
@@ -55,7 +55,7 @@ interface TreemapMateria {
   y: number;
   largura: number;
   altura: number;
-  cor: string;
+  intensidade: number;
   mostrarRotulo: boolean;
   tamanhoFonte: number;
 }

@@ -390,9 +390,13 @@
 }
 .treemap-scroll { overflow-x: auto; border-radius: 10px; }
 .discipline-treemap-svg { display: block; width: 100%; min-width: 680px; }
-.treemap-cell rect { stroke: var(--surface, #fff); stroke-width: 3px; }
-.treemap-subject { fill: #1f2937; font-weight: 850; pointer-events: none; }
-.treemap-share { fill: #1f2937; font-size: 16px; font-weight: 650; pointer-events: none; }
+.treemap-cell rect {
+  fill: color-mix(in srgb, var(--accent, #1677ff) var(--treemap-intensidade, 40%), var(--surface, #fff));
+  stroke: var(--surface, #fff);
+  stroke-width: 3px;
+}
+.treemap-subject { fill: var(--text, #0f172a); font-weight: 850; pointer-events: none; }
+.treemap-share { fill: var(--text, #0f172a); font-size: 16px; font-weight: 650; pointer-events: none; }
 .treemap-empty { padding: 24px 16px; border-radius: 8px; background: var(--surface-soft, #f8fafc); color: var(--text-muted, #64748b); font-size: 13px; text-align: center; }
 
 .card-heading {
