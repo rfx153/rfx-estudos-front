@@ -3,6 +3,12 @@
     <div class="draft-recovery-banner" *ngIf="rascunhoRecuperado" role="status">
       Rascunho recuperado. Seus valores serão mantidos enquanto você navega pelas outras telas.
     </div>
+    <div class="register-cycle-shortcut" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto">
+      <button nz-button type="button" (click)="abrirCiclos()">
+        <span nz-icon nzType="sync" aria-hidden="true"></span>
+        Ciclos
+      </button>
+    </div>
     <form nz-form [formGroup]="validateForm" (ngSubmit)="submitForm()" nzLayout="vertical">
       <section class="study-timer study-timer-collapsed" *ngIf="!cronometroVisivel; else cronometroCompleto" aria-label="Cronômetro de estudo oculto">
         <div class="study-timer-hidden-status">
@@ -1046,6 +1052,53 @@
         <button nz-button nzType="primary" [nzLoading]="salvandoMaterial">Cadastrar e usar</button>
       </app-form-actions>
     </form>
+  </ng-container>
+</nz-modal>
+
+<nz-modal
+  [(nzVisible)]="ciclosModalAberto"
+  [nzTitle]="cicloSelecionado?.nome || 'Escolha um ciclo'"
+  [nzFooter]="null"
+  [nzWidth]="420"
+  (nzOnCancel)="fecharCiclos()">
+  <ng-container *nzModalContent>
+    <button *ngIf="cicloSelecionado" class="cycle-view-back" nz-button nzType="link" type="button" (click)="voltarParaListaDeCiclos()">
+      ← Voltar aos ciclos
+    </button>
+    <p class="cycle-view-error" *ngIf="erroCiclos" role="alert">{{ erroCiclos }}</p>
+    <p class="cycle-view-empty" *ngIf="carregandoCiclos || carregandoItensCiclo">
+      {{ carregandoCiclos ? 'Carregando ciclos...' : 'Carregando matérias...' }}
+    </p>
+
+    <div class="cycle-view-list" *ngIf="!carregandoCiclos && !cicloSelecionado">
+      <button
+        *ngFor="let ciclo of ciclosDisponiveis"
+        class="cycle-view-option"
+        type="button"
+        (click)="selecionarCicloParaVisualizar(ciclo)">
+        <span>
+          <strong>{{ ciclo.nome }}</strong>
+          <small>{{ ciclo.categoria?.nome || 'Categoria não informada' }}{{ ciclo.ativo ? '' : ' · Pausado' }}</small>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <p class="cycle-view-empty" *ngIf="!ciclosDisponiveis.length">Não há ciclos disponíveis para esta categoria.</p>
+    </div>
+
+    <div class="cycle-view-list" *ngIf="!carregandoItensCiclo && cicloSelecionado">
+      <article
+        *ngFor="let item of itensCicloSelecionado; let indice = index"
+        class="cycle-view-item"
+        [class.completed]="itemCicloConcluido(item)"
+        [class.inactive]="!item.ativo">
+        <span class="cycle-view-number">{{ indice + 1 }}</span>
+        <span class="cycle-view-copy">
+          <strong>{{ nomeDoItemCiclo(item) }}</strong>
+          <small>{{ item.materia ? 'Matéria' : 'Bloco' }} · {{ itemCicloConcluido(item) ? 'Concluído' : (item.ativo ? 'Na rotação' : 'Pausado') }}</small>
+        </span>
+      </article>
+      <p class="cycle-view-empty" *ngIf="!itensCicloSelecionado.length">Este ciclo ainda não tem matérias ou blocos.</p>
+    </div>
   </ng-container>
 </nz-modal>
 

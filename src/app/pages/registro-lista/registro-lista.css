@@ -2,6 +2,120 @@
   margin: 0 auto;
 }
 
+.register-cycle-shortcut {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 12px;
+}
+
+.register-cycle-shortcut button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 8px;
+  font-weight: 750;
+}
+
+.cycle-view-list {
+  display: grid;
+  gap: 8px;
+}
+
+.cycle-view-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--surface-soft, #f8fafc);
+  color: var(--text, #0f172a);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cycle-view-option:hover {
+  border-color: var(--accent, #2563eb);
+}
+
+.cycle-view-option strong,
+.cycle-view-option small,
+.cycle-view-copy strong,
+.cycle-view-copy small {
+  display: block;
+}
+
+.cycle-view-option strong,
+.cycle-view-copy strong {
+  font-size: 13px;
+}
+
+.cycle-view-option small,
+.cycle-view-copy small {
+  margin-top: 3px;
+  color: var(--text-muted, #64748b);
+  font-size: 10px;
+}
+
+.cycle-view-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--surface-soft, #f8fafc);
+}
+
+.cycle-view-item.completed {
+  border-color: #86efac;
+  background: color-mix(in srgb, #22c55e 10%, var(--surface, #fff));
+}
+
+.cycle-view-item.inactive {
+  opacity: .65;
+}
+
+.cycle-view-number {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 7px;
+  background: #94a3b8;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.cycle-view-item.completed .cycle-view-number {
+  background: #22c55e;
+}
+
+.cycle-view-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--border, #cbd5e1);
+  border-radius: 8px;
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+  text-align: center;
+}
+
+.cycle-view-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 12px;
+}
+
+.cycle-view-back {
+  margin-bottom: 10px;
+  padding-inline: 0;
+}
+
 .study-timer {
   display: flex;
   align-items: center;
