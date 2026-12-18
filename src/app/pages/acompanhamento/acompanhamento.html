@@ -13,10 +13,6 @@
       <span class="tab-symbol" aria-hidden="true">▥</span>
       <span>Desempenho</span>
     </button>
-    <button type="button" [class.active]="abaAtiva === 'linha-tempo'" (click)="selecionarAba('linha-tempo')">
-      <span class="tab-symbol" aria-hidden="true">☷</span>
-      <span>Linha do tempo</span>
-    </button>
     <button type="button" [class.active]="abaAtiva === 'tempo-estudo'" (click)="selecionarAba('tempo-estudo')">
       <span class="tab-symbol" aria-hidden="true">◷</span>
       <span>Tempo de estudo</span>
@@ -37,7 +33,7 @@
         type="button"
         class="period-arrow"
         (click)="navegarPeriodo(-1)"
-        [disabled]="periodoAtivo === 'total'"
+        [disabled]="periodoAtivo === 'hoje' || periodoAtivo === 'total'"
         aria-label="Período anterior">
         ‹
       </button>
@@ -49,7 +45,7 @@
         type="button"
         class="period-arrow"
         (click)="navegarPeriodo(1)"
-        [disabled]="periodoAtivo === 'total'"
+        [disabled]="periodoAtivo === 'hoje' || periodoAtivo === 'total'"
         aria-label="Próximo período">
         ›
       </button>
@@ -67,6 +63,7 @@
     </div>
 
     <div class="period-presets" aria-label="Escolha do intervalo">
+      <button type="button" [class.active]="periodoAtivo === 'hoje'" (click)="selecionarPeriodo('hoje')">Hoje</button>
       <button type="button" [class.active]="periodoAtivo === 'semana'" (click)="selecionarPeriodo('semana')">Semana</button>
       <button type="button" [class.active]="periodoAtivo === 'mes'" (click)="selecionarPeriodo('mes')">Mês</button>
       <button type="button" [class.active]="periodoAtivo === 'ano'" (click)="selecionarPeriodo('ano')">Ano</button>
@@ -136,17 +133,17 @@
       <article class="content-card weekly-performance-card">
         <div class="card-heading">
           <div>
-            <h3>Desempenho por semana</h3>
-            <p>Aproveitamento ponderado pelas questões das últimas 12 semanas.</p>
+            <h3>{{ tituloGraficoDesempenho }}</h3>
+            <p>{{ descricaoGraficoDesempenho }}</p>
           </div>
           <span class="weekly-chart-legend"><i aria-hidden="true"></i>Acertos</span>
         </div>
 
         <div class="weekly-chart-empty" *ngIf="!temDadosDesempenhoSemanal">
-          Registre questões para acompanhar sua evolução semanal.
+          {{ mensagemGraficoDesempenhoVazio }}
         </div>
         <div class="weekly-chart-scroll" *ngIf="temDadosDesempenhoSemanal">
-          <svg class="weekly-chart" viewBox="0 0 850 300" role="group" aria-label="Gráfico de aproveitamento semanal nas últimas 12 semanas">
+          <svg class="weekly-chart" viewBox="0 0 850 300" role="group" [attr.aria-label]="ariaGraficoDesempenho">
             <g class="weekly-grid">
               <line x1="48" x2="830" y1="54" y2="54"></line>
               <line x1="48" x2="830" y1="101.5" y2="101.5"></line>
@@ -179,12 +176,12 @@
                   [class.selected]="semanaSelecionada === semana"
                   role="button"
                   tabindex="0"
-                  [attr.aria-label]="'Semana de ' + semana.rotulo + ': ' + semana.percentual + '% em ' + semana.questoes + ' questões. Selecione para ver os detalhes.'"
+                  [attr.aria-label]="prefixoPontoDesempenho() + ' ' + semana.rotulo + ': ' + semana.percentual + '% em ' + semana.questoes + ' questões. Selecione para ver os detalhes.'"
                   [attr.aria-pressed]="semanaSelecionada === semana"
                   (click)="selecionarSemana(semana)"
                   (keydown.enter)="selecionarSemana(semana)"
                   (keydown.space)="$event.preventDefault(); selecionarSemana(semana)">
-                  <title>Semana de {{ semana.rotulo }}: {{ semana.percentual }}% em {{ semana.questoes }} questões</title>
+                  <title>{{ prefixoPontoDesempenho() }} {{ semana.rotulo }}: {{ semana.percentual }}% em {{ semana.questoes }} questões</title>
                 </circle>
               </ng-container>
             </g>
@@ -193,7 +190,7 @@
               *ngIf="semanaSelecionada as selecionada"
               [attr.transform]="'translate(' + posicaoTooltipSemana(selecionada).x + ' ' + posicaoTooltipSemana(selecionada).y + ')'">
               <rect width="112" height="48" rx="7"></rect>
-              <text class="weekly-tooltip-week" x="56" y="18" text-anchor="middle">Semana de {{ selecionada.rotulo }}</text>
+              <text class="weekly-tooltip-week" x="56" y="18" text-anchor="middle">{{ prefixoPontoDesempenho() }} {{ selecionada.rotulo }}</text>
               <text class="weekly-tooltip-value" x="56" y="37" text-anchor="middle">{{ selecionada.percentual }}% · {{ selecionada.questoes }} questões</text>
             </g>
             <g class="weekly-axis-labels weekly-date-labels">
@@ -267,42 +264,6 @@
           </strong>
         </div>
       </article>
-    </section>
-
-    <section *ngIf="registros.length && abaAtiva === 'linha-tempo'" class="tab-panel" aria-labelledby="timeline-title">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">Histórico</span>
-          <h2 id="timeline-title">Linha do tempo</h2>
-        </div>
-        <span>Mais recentes primeiro</span>
-      </div>
-
-      <div class="study-timeline">
-        <article class="timeline-entry" *ngFor="let registro of registros; trackBy: trackByRegistro">
-          <span class="timeline-dot" aria-hidden="true"></span>
-          <div class="timeline-date">
-            <strong>{{ formatarData(registro.dataEstudo) }}</strong>
-            <span>{{ registro.horarioInicio?.substring(0, 5) || '--:--' }}</span>
-          </div>
-          <div class="timeline-content">
-            <div>
-              <strong>{{ registro.materia?.nome || 'Matéria não informada' }}</strong>
-              <span>{{ registro.assunto?.nome || 'Assunto não informado' }}</span>
-            </div>
-            <div class="timeline-tags">
-              <span>{{ registro.tipoRegistro?.nome || 'Estudo' }}</span>
-              <span>{{ formatarTempo(tempoParaMinutos(registro.tempoEstudado)) }}</span>
-              <span
-                *ngIf="registro.questoesFeitas"
-                class="performance-score"
-                [ngClass]="classeDesempenho(percentualDoRegistro(registro))">
-                {{ registro.questoesAcertadas || 0 }}/{{ registro.questoesFeitas }} acertos
-              </span>
-            </div>
-          </div>
-        </article>
-      </div>
     </section>
 
     <section *ngIf="registros.length && abaAtiva === 'tempo-estudo'" class="tab-panel" aria-labelledby="time-title">

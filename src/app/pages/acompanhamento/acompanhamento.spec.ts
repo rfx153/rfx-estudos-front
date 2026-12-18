@@ -65,27 +65,13 @@ describe('AcompanhamentoComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Desempenho acumulado');
   });
 
-  it('deve alternar para a linha do tempo', async () => {
-    const fixture = TestBed.createComponent(AcompanhamentoComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const botoes = fixture.nativeElement.querySelectorAll('.tracking-tabs button') as NodeListOf<HTMLButtonElement>;
-    botoes[1].click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(fixture.nativeElement.textContent).toContain('Interpretação');
-    expect(fixture.nativeElement.textContent).toContain('1h 30min');
-  });
-
   it('deve exibir e navegar pelo calendário com o resumo diário', async () => {
     const fixture = TestBed.createComponent(AcompanhamentoComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
     const botoes = fixture.nativeElement.querySelectorAll('.tracking-tabs button') as NodeListOf<HTMLButtonElement>;
 
-    botoes[4].click();
+    botoes[3].click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -135,5 +121,38 @@ describe('AcompanhamentoComponent', () => {
     expect(component.registros.length).toBe(1);
     expect(component.registros[0].materia?.nome).toBe('Direito');
     expect(component.rotuloPeriodo).toBe('01/10/2026 a 31/10/2026');
+  });
+
+  it('deve analisar hoje e apresentar o desempenho dos últimos 12 dias', async () => {
+    const fixture = TestBed.createComponent(AcompanhamentoComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const component = fixture.componentInstance;
+    component.todosRegistros = [
+      ...component.todosRegistros,
+      {
+        id: 3,
+        materia: { id: 1, nome: 'Português' },
+        questoesFeitas: 10,
+        questoesAcertadas: 8,
+        dataEstudo: '2026-11-18',
+        horarioInicio: '12:00:00',
+        tempoEstudado: '00:30:00'
+      }
+    ];
+
+    const botaoHoje = fixture.nativeElement.querySelector('.period-presets button') as HTMLButtonElement;
+    botaoHoje.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.rotuloPeriodo).toBe('Hoje, 18/11/2026');
+    expect(component.registros).toHaveLength(1);
+    expect(component.graficoDesempenhoDiario).toBe(true);
+    expect(component.semanasDesempenho).toHaveLength(12);
+    expect(component.semanasDesempenho.at(-1)).toMatchObject({ rotulo: '18/11', percentual: 80, questoes: 10 });
+    expect(fixture.nativeElement.textContent).toContain('Desempenho por dia');
+    expect(fixture.nativeElement.textContent).toContain('incluindo hoje');
   });
 });

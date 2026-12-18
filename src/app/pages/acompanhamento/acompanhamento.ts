@@ -3,11 +3,11 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Registro, RegistroService } from '../../services/registro.service';
-import { calcularPercentualDesempenho, classeDesempenho } from '../../shared/desempenho';
+import { classeDesempenho } from '../../shared/desempenho';
 import { DiaCalendario, StudyCalendarComponent } from '../../shared/study-calendar/study-calendar';
 
-type AbaAcompanhamento = 'desempenho' | 'linha-tempo' | 'tempo-estudo' | 'tipo-estudo' | 'calendario';
-type TipoPeriodo = 'semana' | 'mes' | 'ano' | 'total' | 'personalizado';
+type AbaAcompanhamento = 'desempenho' | 'tempo-estudo' | 'tipo-estudo' | 'calendario';
+type TipoPeriodo = 'hoje' | 'semana' | 'mes' | 'ano' | 'total' | 'personalizado';
 
 interface ResumoMateria {
   nome: string;
@@ -161,12 +161,13 @@ export class AcompanhamentoComponent implements OnInit {
       return;
     }
 
+    if (periodo === 'hoje') this.dataReferencia = new Date();
     this.definirPeriodo(periodo);
     this.garantirDadosDoPeriodo();
   }
 
   navegarPeriodo(direcao: -1 | 1): void {
-    if (this.periodoAtivo === 'total' || !this.inicioPeriodo || !this.fimPeriodo) return;
+    if (this.periodoAtivo === 'hoje' || this.periodoAtivo === 'total' || !this.inicioPeriodo || !this.fimPeriodo) return;
 
     if (this.periodoAtivo === 'semana') {
       this.dataReferencia = this.adicionarDias(this.dataReferencia, direcao * 7);
@@ -208,6 +209,7 @@ export class AcompanhamentoComponent implements OnInit {
     if (this.periodoAtivo === 'total') return 'Todo o período';
     if (!this.inicioPeriodo || !this.fimPeriodo) return 'Período não definido';
 
+    if (this.periodoAtivo === 'hoje') return `Hoje, ${this.dataCurta(this.inicioPeriodo)}`;
     if (this.periodoAtivo === 'mes') {
       const texto = this.inicioPeriodo.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
       return texto.charAt(0).toUpperCase() + texto.slice(1);
@@ -218,6 +220,7 @@ export class AcompanhamentoComponent implements OnInit {
   }
 
   get descricaoGrafico(): string {
+    if (this.periodoAtivo === 'hoje') return 'Hoje';
     if (this.periodoAtivo === 'semana') return 'Dias da semana';
     if (this.periodoAtivo === 'mes') return 'Dias do mês';
     return 'Evolução no período';
@@ -225,6 +228,32 @@ export class AcompanhamentoComponent implements OnInit {
 
   get temDadosDesempenhoSemanal(): boolean {
     return this.semanasDesempenho.some(semana => semana.percentual !== null);
+  }
+
+  get graficoDesempenhoDiario(): boolean {
+    return this.periodoAtivo === 'hoje';
+  }
+
+  get tituloGraficoDesempenho(): string {
+    return this.graficoDesempenhoDiario ? 'Desempenho por dia' : 'Desempenho por semana';
+  }
+
+  get descricaoGraficoDesempenho(): string {
+    return this.graficoDesempenhoDiario
+      ? 'Aproveitamento ponderado pelas questões dos últimos 12 dias, incluindo hoje.'
+      : 'Aproveitamento ponderado pelas questões das últimas 12 semanas.';
+  }
+
+  get ariaGraficoDesempenho(): string {
+    return this.graficoDesempenhoDiario
+      ? 'Gráfico de aproveitamento diário nos últimos 12 dias, incluindo hoje'
+      : 'Gráfico de aproveitamento semanal nas últimas 12 semanas';
+  }
+
+  get mensagemGraficoDesempenhoVazio(): string {
+    return this.graficoDesempenhoDiario
+      ? 'Registre questões para acompanhar sua evolução diária.'
+      : 'Registre questões para acompanhar sua evolução semanal.';
   }
 
   alternarDistribuicaoDisciplina(modo: 'tempo' | 'questoes'): void {
@@ -249,6 +278,10 @@ export class AcompanhamentoComponent implements OnInit {
     };
   }
 
+  prefixoPontoDesempenho(): string {
+    return this.graficoDesempenhoDiario ? 'Dia' : 'Semana de';
+  }
+
   formatarTempo(minutos: number): string {
     const horas = Math.floor(minutos / 60);
     const minutosRestantes = minutos % 60;
@@ -256,22 +289,6 @@ export class AcompanhamentoComponent implements OnInit {
     if (!horas) return `${minutosRestantes}min`;
     if (!minutosRestantes) return `${horas}h`;
     return `${horas}h ${String(minutosRestantes).padStart(2, '0')}min`;
-  }
-
-  formatarData(data?: string): string {
-    if (!data) return 'Data não informada';
-    const [ano, mes, dia] = data.substring(0, 10).split('-').map(Number);
-    if (!ano || !mes || !dia) return data;
-
-    return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    });
-  }
-
-  trackByRegistro(index: number, registro: Registro): number {
-    return registro.id ?? index;
   }
 
   formatarIndice(indice: number): string {
@@ -282,10 +299,6 @@ export class AcompanhamentoComponent implements OnInit {
     if (!tempo) return 0;
     const [horas = '0', minutos = '0', segundos = '0'] = tempo.split(':');
     return Number(horas) * 60 + Number(minutos) + (Number(segundos) >= 30 ? 1 : 0);
-  }
-
-  percentualDoRegistro(registro: Registro): number {
-    return calcularPercentualDesempenho(registro.questoesFeitas, registro.questoesAcertadas);
   }
 
   private carregarDados(): void {
@@ -467,6 +480,8 @@ export class AcompanhamentoComponent implements OnInit {
   }
 
   private criarResumoSemanasDesempenho(): ResumoSemanaDesempenho[] {
+    if (this.graficoDesempenhoDiario) return this.criarResumoDiasDesempenho();
+
     const hoje = new Date();
     const fimReferencia = this.fimPeriodo ?? this.dataReferencia;
     const referencia = fimReferencia > hoje ? hoje : fimReferencia;
@@ -495,6 +510,47 @@ export class AcompanhamentoComponent implements OnInit {
         ? Math.round((acumulado.acertos / acumulado.questoes) * 100)
         : null;
       const anterior = indice ? acumulados.get(this.dataLocal(this.adicionarDias(inicio, -7))) : undefined;
+      const percentualAnterior = anterior?.questoes
+        ? Math.round((anterior.acertos / anterior.questoes) * 100)
+        : null;
+
+      return {
+        inicio,
+        rotulo: inicio.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        questoes: acumulado.questoes,
+        percentual,
+        x: 58 + indice * 66,
+        y: percentual === null ? 244 : 244 - percentual * 1.9,
+        linhaAnterior: percentual !== null && percentualAnterior !== null,
+        yAnterior: percentualAnterior === null ? 244 : 244 - percentualAnterior * 1.9
+      };
+    });
+  }
+
+  private criarResumoDiasDesempenho(): ResumoSemanaDesempenho[] {
+    const agora = new Date();
+    const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+    const primeiroDia = this.adicionarDias(hoje, -11);
+    const acumulados = new Map<string, { questoes: number; acertos: number }>();
+
+    this.todosRegistros.forEach(registro => {
+      const data = this.dataDeCampo(registro.dataEstudo?.substring(0, 10) ?? '');
+      if (!data || data < primeiroDia || data > hoje) return;
+
+      const chave = this.dataLocal(data);
+      const acumulado = acumulados.get(chave) ?? { questoes: 0, acertos: 0 };
+      acumulado.questoes += registro.questoesFeitas || 0;
+      acumulado.acertos += registro.questoesAcertadas || 0;
+      acumulados.set(chave, acumulado);
+    });
+
+    return Array.from({ length: 12 }, (_, indice) => {
+      const inicio = this.adicionarDias(primeiroDia, indice);
+      const acumulado = acumulados.get(this.dataLocal(inicio)) ?? { questoes: 0, acertos: 0 };
+      const percentual = acumulado.questoes
+        ? Math.round((acumulado.acertos / acumulado.questoes) * 100)
+        : null;
+      const anterior = indice ? acumulados.get(this.dataLocal(this.adicionarDias(inicio, -1))) : undefined;
       const percentualAnterior = anterior?.questoes
         ? Math.round((anterior.acertos / anterior.questoes) * 100)
         : null;
@@ -602,7 +658,10 @@ export class AcompanhamentoComponent implements OnInit {
     const ano = this.dataReferencia.getFullYear();
     const mes = this.dataReferencia.getMonth();
 
-    if (periodo === 'semana') {
+    if (periodo === 'hoje') {
+      this.inicioPeriodo = new Date(ano, mes, this.dataReferencia.getDate());
+      this.fimPeriodo = new Date(ano, mes, this.dataReferencia.getDate());
+    } else if (periodo === 'semana') {
       const diaDaSemana = this.dataReferencia.getDay();
       const deslocamentoAteSegunda = diaDaSemana === 0 ? -6 : 1 - diaDaSemana;
       this.inicioPeriodo = this.adicionarDias(this.dataReferencia, deslocamentoAteSegunda);
