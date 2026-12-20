@@ -25,6 +25,37 @@ export interface MaterialRequest {
   descricao?: string | null;
 }
 
+export type MaterialItemTipo =
+  | 'PARTE'
+  | 'CAPITULO'
+  | 'SECAO'
+  | 'AULA'
+  | 'VIDEO'
+  | 'ATIVIDADE'
+  | 'OUTRO';
+
+export interface MaterialItem {
+  id: number;
+  itemPaiId?: number | null;
+  tipo: MaterialItemTipo;
+  nome: string;
+  ordem: number;
+  descricao?: string | null;
+  link?: string | null;
+  duracaoMinutos?: number | null;
+  subetapas: MaterialItem[];
+}
+
+export interface MaterialItemRequest {
+  itemPaiId?: number | null;
+  tipo: MaterialItemTipo;
+  nome: string;
+  ordem?: number | null;
+  descricao?: string | null;
+  link?: string | null;
+  duracaoMinutos?: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class MaterialService {
   private readonly http = inject(HttpClient);
@@ -53,5 +84,25 @@ export class MaterialService {
 
   inativar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+
+  listarEstrutura(materialId: number): Observable<MaterialItem[]> {
+    return this.http.get<MaterialItem[]>(`${this.apiUrl}/${materialId}/estrutura`);
+  }
+
+  criarItem(materialId: number, dados: MaterialItemRequest): Observable<MaterialItem> {
+    return this.http.post<MaterialItem>(`${this.apiUrl}/${materialId}/itens`, dados);
+  }
+
+  atualizarItem(
+    materialId: number,
+    itemId: number,
+    dados: MaterialItemRequest,
+  ): Observable<MaterialItem> {
+    return this.http.put<MaterialItem>(`${this.apiUrl}/${materialId}/itens/${itemId}`, dados);
+  }
+
+  inativarItem(materialId: number, itemId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${materialId}/itens/${itemId}`);
   }
 }

@@ -9,7 +9,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { Material, MaterialRequest, MaterialService, TipoMaterial } from '../../services/material.service';
+import { Material, MaterialItem, MaterialRequest, MaterialService, TipoMaterial } from '../../services/material.service';
 import {
   PlanejamentoMaterialEtapa,
   PlanejamentoMaterialModo,
@@ -60,7 +60,8 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   carregando = false;
   salvando = false;
   novoAberto = false;
-  novosNomesEtapa: Record<number, string> = {};
+  estruturasPorMaterial: Record<number, MaterialItem[]> = {};
+  novosItensEtapa: Record<number, number | null> = {};
   vinculosSendoAlterados = new Set<number>();
 
   readonly novoForm = this.fb.group({
@@ -133,6 +134,7 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
           this.biblioteca = resultado.biblioteca;
           this.tipos = resultado.tipos;
           this.tiposRegistro = resultado.tiposRegistro;
+          if (!this.modoSelecao) this.carregarEstruturas(this.vinculados);
           this.carregando = false;
         },
         error: () => {
@@ -236,28 +238,29 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   }
 
   adicionarEtapa(vinculo: PlanejamentoMaterialVinculo): void {
-    const nome = this.novosNomesEtapa[vinculo.vinculoId]?.trim();
-    if (!nome) {
-      this.message.warning('Informe o nome da etapa.');
+    const materialItemId = this.novosItensEtapa[vinculo.vinculoId];
+    if (!materialItemId) {
+      this.message.warning('Selecione um item da estrutura do material.');
       return;
     }
     this.vinculosSendoAlterados.add(vinculo.vinculoId);
     this.planejamentoService
       .criarEtapaMaterial(this.planejamentoId, vinculo.vinculoId, {
-        nome,
-        ordem: (vinculo.etapas.at(-1)?.ordem ?? 0) + 1,
+        materialItemId,
         concluida: false,
       })
       .subscribe({
         next: etapa => {
           vinculo.etapas = [...vinculo.etapas, etapa];
-          this.novosNomesEtapa[vinculo.vinculoId] = '';
+          this.novosItensEtapa[vinculo.vinculoId] = null;
           this.vinculosSendoAlterados.delete(vinculo.vinculoId);
           this.atualizado.emit();
         },
-        error: () => {
+        error: erro => {
           this.vinculosSendoAlterados.delete(vinculo.vinculoId);
-          this.message.error('Não foi possível adicionar a etapa.');
+          this.message.error(erro?.status === 409
+            ? 'Este item já participa do acompanhamento.'
+            : 'Não foi possível adicionar a etapa.');
         },
       });
   }
@@ -266,8 +269,7 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
     this.vinculosSendoAlterados.add(vinculo.vinculoId);
     this.planejamentoService
       .atualizarEtapaMaterial(this.planejamentoId, vinculo.vinculoId, etapa.id, {
-        nome: etapa.nome,
-        ordem: etapa.ordem,
+        materialItemId: etapa.materialItemId,
         concluida: !etapa.concluida,
       })
       .subscribe({
@@ -315,6 +317,24 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
         || (this.modoAcompanhamento === 'HIBRIDO' && vinculo.modo === 'DIRECIONADO'));
   }
 
+  itensDisponiveis(vinculo: PlanejamentoMaterialVinculo): Array<{ item: MaterialItem; nivel: number }> {
+    const vinculados = new Set(vinculo.etapas.map(etapa => etapa.materialItemId));
+    return this.achatarEstrutura(this.estruturasPorMaterial[vinculo.material.id!] ?? [])
+      .filter(opcao => !vinculados.has(opcao.item.id));
+  }
+
+  nomeTipoItem(tipo: MaterialItem['tipo']): string {
+    return {
+      PARTE: 'Parte',
+      CAPITULO: 'Capítulo',
+      SECAO: 'Seção',
+      AULA: 'Aula',
+      VIDEO: 'Vídeo',
+      ATIVIDADE: 'Atividade',
+      OUTRO: 'Outro',
+    }[tipo];
+  }
+
   fechar(): void {
     this.visivel = false;
     this.visivelChange.emit(false);
@@ -341,5 +361,25 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
     this.vinculados = this.vinculados.map(vinculo =>
       vinculo.vinculoId === atualizado.vinculoId ? atualizado : vinculo,
     );
+  }
+
+  private carregarEstruturas(vinculos: PlanejamentoMaterialVinculo[]): void {
+    const ids = [...new Set(vinculos.map(vinculo => vinculo.material.id).filter((id): id is number => !!id))];
+    ids.forEach(materialId => {
+      this.materialService.listarEstrutura(materialId).subscribe({
+        next: estrutura => (this.estruturasPorMaterial[materialId] = estrutura),
+        error: () => (this.estruturasPorMaterial[materialId] = []),
+      });
+    });
+  }
+
+  private achatarEstrutura(
+    itens: MaterialItem[],
+    nivel = 0,
+  ): Array<{ item: MaterialItem; nivel: number }> {
+    return itens.flatMap(item => [
+      { item, nivel },
+      ...this.achatarEstrutura(item.subetapas ?? [], nivel + 1),
+    ]);
   }
 }

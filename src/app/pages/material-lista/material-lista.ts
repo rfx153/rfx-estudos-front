@@ -11,6 +11,9 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import {
   Material,
+  MaterialItem,
+  MaterialItemRequest,
+  MaterialItemTipo,
   MaterialRequest,
   MaterialService,
   TipoMaterial,
@@ -54,6 +57,26 @@ export class MaterialListaComponent implements OnInit {
     descricao: [''],
   });
 
+  readonly itemForm = this.fb.group({
+    itemPaiId: [null as number | null],
+    tipo: ['CAPITULO' as MaterialItemTipo, Validators.required],
+    nome: ['', [Validators.required, Validators.maxLength(150)]],
+    ordem: [null as number | null, Validators.min(1)],
+    duracaoMinutos: [null as number | null, Validators.min(1)],
+    link: ['', Validators.pattern(/^https?:\/\/.+/i)],
+    descricao: [''],
+  });
+
+  readonly tiposItem: Array<{ valor: MaterialItemTipo; nome: string }> = [
+    { valor: 'PARTE', nome: 'Parte' },
+    { valor: 'CAPITULO', nome: 'Capítulo' },
+    { valor: 'SECAO', nome: 'Seção' },
+    { valor: 'AULA', nome: 'Aula' },
+    { valor: 'VIDEO', nome: 'Vídeo' },
+    { valor: 'ATIVIDADE', nome: 'Atividade' },
+    { valor: 'OUTRO', nome: 'Outro' },
+  ];
+
   readonly destinos = ['BIBLIOTECA', 'PLANEJAMENTO', 'MATERIA', 'ASSUNTO'] as const;
   destino: (typeof this.destinos)[number] = 'BIBLIOTECA';
   planejamentos: Planejamento[] = [];
@@ -72,6 +95,11 @@ export class MaterialListaComponent implements OnInit {
   materialEditando?: Material;
   carregando = false;
   salvando = false;
+  materialEstrutura?: Material;
+  estrutura: MaterialItem[] = [];
+  itemEditando?: MaterialItem;
+  carregandoEstrutura = false;
+  salvandoItem = false;
 
   ngOnInit(): void {
     this.service.listarTipos().subscribe({
@@ -218,6 +246,115 @@ export class MaterialListaComponent implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  abrirEstrutura(material: Material): void {
+    if (this.materialEstrutura?.id === material.id) {
+      this.fecharEstrutura();
+      return;
+    }
+    this.materialEstrutura = material;
+    this.cancelarItem();
+    this.carregarEstrutura();
+  }
+
+  fecharEstrutura(): void {
+    this.materialEstrutura = undefined;
+    this.estrutura = [];
+    this.cancelarItem();
+  }
+
+  novoItem(pai?: MaterialItem): void {
+    this.itemEditando = undefined;
+    this.itemForm.reset({
+      itemPaiId: pai?.id ?? null,
+      tipo: pai ? 'CAPITULO' : 'PARTE',
+      nome: '',
+      ordem: null,
+      duracaoMinutos: null,
+      link: '',
+      descricao: '',
+    });
+  }
+
+  editarItem(item: MaterialItem): void {
+    this.itemEditando = item;
+    this.itemForm.reset({
+      itemPaiId: item.itemPaiId ?? null,
+      tipo: item.tipo,
+      nome: item.nome,
+      ordem: item.ordem,
+      duracaoMinutos: item.duracaoMinutos ?? null,
+      link: item.link ?? '',
+      descricao: item.descricao ?? '',
+    });
+  }
+
+  cancelarItem(): void {
+    this.itemEditando = undefined;
+    this.itemForm.reset({
+      itemPaiId: null,
+      tipo: 'CAPITULO',
+      nome: '',
+      ordem: null,
+      duracaoMinutos: null,
+      link: '',
+      descricao: '',
+    });
+  }
+
+  salvarItem(): void {
+    const materialId = this.materialEstrutura?.id;
+    if (!materialId || this.itemForm.invalid) {
+      this.itemForm.markAllAsTouched();
+      return;
+    }
+    const valor = this.itemForm.getRawValue();
+    const dados: MaterialItemRequest = {
+      itemPaiId: valor.itemPaiId ?? null,
+      tipo: valor.tipo!,
+      nome: valor.nome!.trim(),
+      ordem: valor.ordem ?? null,
+      duracaoMinutos: valor.duracaoMinutos ?? null,
+      link: valor.link?.trim() || null,
+      descricao: valor.descricao?.trim() || null,
+    };
+    const requisicao = this.itemEditando
+      ? this.service.atualizarItem(materialId, this.itemEditando.id, dados)
+      : this.service.criarItem(materialId, dados);
+
+    this.salvandoItem = true;
+    requisicao.pipe(finalize(() => (this.salvandoItem = false))).subscribe({
+      next: () => {
+        this.message.success(this.itemEditando ? 'Item atualizado.' : 'Item adicionado à estrutura.');
+        this.cancelarItem();
+        this.carregarEstrutura();
+      },
+      error: () => this.message.error('Não foi possível salvar o item da estrutura.'),
+    });
+  }
+
+  inativarItem(item: MaterialItem): void {
+    const materialId = this.materialEstrutura?.id;
+    if (!materialId || !window.confirm(`Remover "${item.nome}" e seus subitens da estrutura?`)) return;
+    this.service.inativarItem(materialId, item.id).subscribe({
+      next: () => {
+        this.message.success('Item removido da estrutura.');
+        if (this.itemEditando?.id === item.id) this.cancelarItem();
+        this.carregarEstrutura();
+      },
+      error: () => this.message.error('Não foi possível remover o item da estrutura.'),
+    });
+  }
+
+  opcoesPai(): Array<{ item: MaterialItem; nivel: number }> {
+    const bloqueados = new Set<number>();
+    if (this.itemEditando) this.coletarIds(this.itemEditando, bloqueados);
+    return this.achatar(this.estrutura).filter(opcao => !bloqueados.has(opcao.item.id));
+  }
+
+  nomeTipoItem(tipo: MaterialItemTipo): string {
+    return this.tiposItem.find(opcao => opcao.valor === tipo)?.nome ?? tipo;
+  }
+
   cancelarEdicao(): void {
     this.materialEditando = undefined;
     this.form.reset({ tipoMaterialId: null, nome: '', link: '', descricao: '' });
@@ -234,5 +371,32 @@ export class MaterialListaComponent implements OnInit {
       },
       error: () => this.message.error('Não foi possível inativar o material.'),
     });
+  }
+
+  private carregarEstrutura(): void {
+    const materialId = this.materialEstrutura?.id;
+    if (!materialId) return;
+    this.carregandoEstrutura = true;
+    this.service.listarEstrutura(materialId)
+      .pipe(finalize(() => (this.carregandoEstrutura = false)))
+      .subscribe({
+        next: estrutura => (this.estrutura = estrutura),
+        error: () => this.message.error('Não foi possível carregar a estrutura do material.'),
+      });
+  }
+
+  private achatar(
+    itens: MaterialItem[],
+    nivel = 0,
+  ): Array<{ item: MaterialItem; nivel: number }> {
+    return itens.flatMap(item => [
+      { item, nivel },
+      ...this.achatar(item.subetapas ?? [], nivel + 1),
+    ]);
+  }
+
+  private coletarIds(item: MaterialItem, destino: Set<number>): void {
+    destino.add(item.id);
+    item.subetapas?.forEach(filho => this.coletarIds(filho, destino));
   }
 }

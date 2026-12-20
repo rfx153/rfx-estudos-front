@@ -131,6 +131,15 @@ h4 span,
   text-decoration: line-through;
 }
 
+.stage-type {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #1677ff) 12%, var(--surface, #fff));
+  color: var(--accent, #1d4ed8);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
 .new-stage-row {
   display: grid;
   grid-template-columns: 1fr auto;

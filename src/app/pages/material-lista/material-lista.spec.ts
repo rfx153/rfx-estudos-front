@@ -9,10 +9,19 @@ import { MaterialListaComponent } from './material-lista';
 
 describe('MaterialListaComponent', () => {
   let listar: ReturnType<typeof vi.fn>;
+  let listarEstrutura: ReturnType<typeof vi.fn>;
   let aviso: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     listar = vi.fn(() => of([]));
+    listarEstrutura = vi.fn(() => of([{
+      id: 10,
+      itemPaiId: null,
+      tipo: 'PARTE' as const,
+      nome: 'Parte 1',
+      ordem: 1,
+      subetapas: [],
+    }]));
     aviso = vi.fn();
 
     await TestBed.configureTestingModule({
@@ -25,6 +34,7 @@ describe('MaterialListaComponent', () => {
           useValue: {
             listarTipos: () => of([]),
             listar,
+            listarEstrutura,
           },
         },
         {
@@ -66,5 +76,16 @@ describe('MaterialListaComponent', () => {
 
     expect(listar).not.toHaveBeenCalled();
     expect(aviso).toHaveBeenCalledOnce();
+  });
+
+  it('deve carregar a estrutura do material ao abrir o painel', () => {
+    const fixture = TestBed.createComponent(MaterialListaComponent);
+    fixture.detectChanges();
+    const material = { id: 7, nome: 'Curso Angular', ativo: true };
+
+    fixture.componentInstance.abrirEstrutura(material);
+
+    expect(listarEstrutura).toHaveBeenCalledWith(7);
+    expect(fixture.componentInstance.estrutura.map(item => item.nome)).toEqual(['Parte 1']);
   });
 });

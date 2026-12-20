@@ -26,6 +26,7 @@ import {
 } from '../../services/planejamento.service';
 import {
   Material,
+  MaterialItem,
   MaterialRequest,
   MaterialService,
   TipoMaterial,
@@ -200,7 +201,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   vinculosBibliotecaContextual: PlanejamentoMaterialVinculo[] = [];
   salvandoMaterial = false;
   salvandoEtapaMaterial = false;
-  novaEtapaMaterialNome = '';
+  novoMaterialItemId: number | null = null;
+  estruturaMaterialSelecionado: MaterialItem[] = [];
   questoesAbaAberta = false;
   modoEdicao = false;
   registroEditandoId: number | null = null;
@@ -638,7 +640,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.modalMateriaPlanejamentoAberto = false;
     this.modalAssuntoPlanejamentoAberto = false;
     this.modalDestinoAberto = false;
-    this.novaEtapaMaterialNome = '';
+    this.novoMaterialItemId = null;
+    this.estruturaMaterialSelecionado = [];
     this.escopoNovoMaterial = 'ASSUNTO';
     this.destinosRegistro = [];
     this.destinoSelecionadoId = undefined;
@@ -899,6 +902,12 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return this.vinculoMaterialSelecionado?.etapas || [];
   }
 
+  get itensEstruturaMaterialDisponiveis(): Array<{ item: MaterialItem; nivel: number }> {
+    const vinculados = new Set(this.etapasMaterialSelecionado.map(etapa => etapa.materialItemId));
+    return this.achatarEstruturaMaterial(this.estruturaMaterialSelecionado)
+      .filter(opcao => !vinculados.has(opcao.item.id));
+  }
+
   get materiaisGlobaisBibliotecaContextual(): PlanejamentoMaterialVinculo[] {
     return this.vinculosBibliotecaContextual.filter(item => item.nivel === 'PLANEJAMENTO');
   }
@@ -974,9 +983,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   cadastrarEtapaNoMaterial(): void {
     const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
     const vinculo = this.vinculoMaterialSelecionado;
-    const nome = this.novaEtapaMaterialNome.trim();
-    if (!planejamentoId || !vinculo || !nome) {
-      this.message.warning('Selecione o material e informe o nome da etapa.');
+    const materialItemId = this.novoMaterialItemId;
+    if (!planejamentoId || !vinculo || !materialItemId) {
+      this.message.warning('Selecione o material e um item da estrutura.');
       return;
     }
 
@@ -985,8 +994,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       planejamentoId,
       vinculo.vinculoId,
       {
-        nome,
-        ordem: (vinculo.etapas.at(-1)?.ordem ?? 0) + 1,
+        materialItemId,
         concluida: false,
       },
     ).pipe(finalize(() => {
@@ -995,7 +1003,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     })).subscribe({
       next: etapa => {
         vinculo.etapas = [...vinculo.etapas, etapa];
-        this.novaEtapaMaterialNome = '';
+        this.novoMaterialItemId = null;
         this.validateForm.get('planejamentoMaterialEtapa')?.setValue(etapa.id);
         this.message.success('Etapa cadastrada e selecionada.');
       },
@@ -2085,7 +2093,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       this.listaAssuntos = [];
       this.listaDiscursivasPlanejamento = [];
       this.listaVinculosMateriaisPlanejamento = [];
-      this.novaEtapaMaterialNome = '';
+      this.novoMaterialItemId = null;
+      this.estruturaMaterialSelecionado = [];
       this.listaMateriais = planejamentoId && !this.ehRegistroDiscursivo
         ? []
         : this.bibliotecaMateriais;
@@ -2124,7 +2133,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         },
         { emitEvent: false },
       );
-      this.novaEtapaMaterialNome = '';
+      this.novoMaterialItemId = null;
+      this.estruturaMaterialSelecionado = [];
       if (this.registroDirecionadoAMaterial) {
         const planejamentoId = Number(this.validateForm.get('planejamento')?.value);
         if (planejamentoId && !this.listaVinculosMateriaisPlanejamento.length) {
@@ -2151,10 +2161,30 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           },
           { emitEvent: false },
         );
-        this.novaEtapaMaterialNome = '';
+        this.novoMaterialItemId = null;
+        this.estruturaMaterialSelecionado = [];
+        if (vinculo?.material.id) {
+          this.materialService.listarEstrutura(vinculo.material.id).subscribe({
+            next: estrutura => {
+              this.estruturaMaterialSelecionado = estrutura;
+              this.cdr.detectChanges();
+            },
+            error: () => this.message.error('Não foi possível carregar a estrutura do material.'),
+          });
+        }
         this.atualizarModoRegistro();
       },
     );
+  }
+
+  private achatarEstruturaMaterial(
+    itens: MaterialItem[],
+    nivel = 0,
+  ): Array<{ item: MaterialItem; nivel: number }> {
+    return itens.flatMap(item => [
+      { item, nivel },
+      ...this.achatarEstruturaMaterial(item.subetapas ?? [], nivel + 1),
+    ]);
   }
 
   private escutarMudancaDeEtapaProjeto(): void {

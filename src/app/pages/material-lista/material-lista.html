@@ -86,7 +86,8 @@
       [compact]="true" />
     <div class="material-list">
       <article class="material-item" *ngFor="let material of materiais" [class.inactive]="material.ativo === false">
-        <div>
+        <div class="material-summary">
+          <div>
           <div class="material-title">
             <strong>{{ material.nome }}</strong>
             <span>{{ material.tipoMaterial?.nome || 'Não classificado' }}</span>
@@ -94,11 +95,85 @@
           </div>
           <p *ngIf="material.descricao">{{ material.descricao }}</p>
           <a *ngIf="material.link" [href]="material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
+          </div>
+          <div class="item-actions">
+            <button nz-button nzType="link" type="button" (click)="abrirEstrutura(material)">{{ materialEstrutura?.id === material.id ? 'Fechar estrutura' : 'Estrutura' }}</button>
+            <button nz-button nzType="link" type="button" (click)="editar(material)">Editar</button>
+            <button nz-button nzType="link" nzDanger type="button" *ngIf="material.ativo !== false" (click)="inativar(material)">Inativar</button>
+          </div>
         </div>
-        <div class="item-actions">
-          <button nz-button nzType="link" type="button" (click)="editar(material)">Editar</button>
-          <button nz-button nzType="link" nzDanger type="button" *ngIf="material.ativo !== false" (click)="inativar(material)">Inativar</button>
-        </div>
+
+        <section class="structure-panel" *ngIf="materialEstrutura?.id === material.id">
+          <div class="structure-heading">
+            <div><strong>Estrutura do material</strong><small>Organize partes, capítulos, aulas e atividades.</small></div>
+            <button nz-button type="button" *ngIf="material.ativo !== false" (click)="novoItem()">+ Item raiz</button>
+          </div>
+          <p class="empty" *ngIf="carregandoEstrutura">Carregando estrutura...</p>
+          <p class="empty" *ngIf="!carregandoEstrutura && !estrutura.length">Nenhum item cadastrado.</p>
+
+          <ng-template #estruturaTemplate let-itens let-nivel="nivel">
+            <ng-container *ngFor="let item of itens">
+              <div class="structure-item" [style.--item-level]="nivel">
+                <div class="structure-item-main">
+                  <span class="structure-type">{{ nomeTipoItem(item.tipo) }}</span>
+                  <div><strong>{{ item.nome }}</strong><small *ngIf="item.duracaoMinutos">{{ item.duracaoMinutos }} min</small></div>
+                  <a *ngIf="item.link" [href]="item.link" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+                </div>
+                <div class="item-actions" *ngIf="material.ativo !== false">
+                  <button nz-button nzType="link" type="button" (click)="novoItem(item)">+ Subitem</button>
+                  <button nz-button nzType="link" type="button" (click)="editarItem(item)">Editar</button>
+                  <button nz-button nzType="link" nzDanger type="button" (click)="inativarItem(item)">Remover</button>
+                </div>
+              </div>
+              <ng-container *ngTemplateOutlet="estruturaTemplate; context: { $implicit: item.subetapas, nivel: nivel + 1 }"></ng-container>
+            </ng-container>
+          </ng-template>
+          <ng-container *ngIf="!carregandoEstrutura" [ngTemplateOutlet]="estruturaTemplate" [ngTemplateOutletContext]="{ $implicit: estrutura, nivel: 0 }"></ng-container>
+
+          <form nz-form nzLayout="vertical" [formGroup]="itemForm" (ngSubmit)="salvarItem()" class="structure-form" *ngIf="material.ativo !== false">
+            <h4>{{ itemEditando ? 'Editar item' : 'Novo item' }}</h4>
+            <nz-form-item>
+              <nz-form-label>Item superior</nz-form-label>
+              <nz-form-control>
+                <nz-select formControlName="itemPaiId" nzAllowClear nzPlaceHolder="Item raiz">
+                  <nz-option *ngFor="let opcao of opcoesPai()" [nzValue]="opcao.item.id" [nzLabel]="'— '.repeat(opcao.nivel) + opcao.item.nome"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired>Tipo</nz-form-label>
+              <nz-form-control>
+                <nz-select formControlName="tipo">
+                  <nz-option *ngFor="let tipo of tiposItem" [nzValue]="tipo.valor" [nzLabel]="tipo.nome"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item class="structure-name">
+              <nz-form-label nzRequired>Nome</nz-form-label>
+              <nz-form-control nzErrorTip="Informe um nome com até 150 caracteres"><input nz-input formControlName="nome" maxlength="150" /></nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label>Ordem</nz-form-label>
+              <nz-form-control><input nz-input type="number" min="1" formControlName="ordem" placeholder="Automática" /></nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label>Duração</nz-form-label>
+              <nz-form-control><input nz-input type="number" min="1" formControlName="duracaoMinutos" placeholder="Minutos" /></nz-form-control>
+            </nz-form-item>
+            <nz-form-item class="structure-link">
+              <nz-form-label>Link</nz-form-label>
+              <nz-form-control nzErrorTip="Use um endereço iniciado por http:// ou https://"><input nz-input formControlName="link" placeholder="https://" /></nz-form-control>
+            </nz-form-item>
+            <nz-form-item class="structure-description">
+              <nz-form-label>Descrição</nz-form-label>
+              <nz-form-control><textarea nz-input formControlName="descricao" rows="2"></textarea></nz-form-control>
+            </nz-form-item>
+            <div class="structure-form-actions">
+              <button nz-button type="button" (click)="cancelarItem()">Limpar</button>
+              <button nz-button nzType="primary" [nzLoading]="salvandoItem">{{ itemEditando ? 'Salvar item' : 'Adicionar item' }}</button>
+            </div>
+          </form>
+        </section>
       </article>
     </div>
   </nz-card>

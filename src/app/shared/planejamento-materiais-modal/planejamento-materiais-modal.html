@@ -46,7 +46,7 @@
             <strong>{{ progresso(vinculo) }}%</strong>
           </div>
           <div class="material-progress-bar"><span [style.width.%]="progresso(vinculo)"></span></div>
-          <p class="empty" *ngIf="!vinculo.etapas.length">Cadastre a primeira etapa deste material.</p>
+          <p class="empty" *ngIf="!vinculo.etapas.length">Selecione abaixo os itens que participarão do acompanhamento.</p>
           <div class="material-stage" *ngFor="let etapa of vinculo.etapas">
             <label>
               <input
@@ -55,26 +55,32 @@
                 [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId)"
                 (change)="alternarEtapa(vinculo, etapa)"
               />
+              <span class="stage-type" *ngIf="etapa.tipo">{{ nomeTipoItem(etapa.tipo) }}</span>
               <span [class.done]="etapa.concluida">{{ etapa.nome }}</span>
             </label>
             <button nz-button nzType="link" nzDanger type="button" (click)="removerEtapa(vinculo, etapa)">Remover</button>
           </div>
           <div class="new-stage-row">
-            <input
-              nz-input
-              maxlength="150"
-              [(ngModel)]="novosNomesEtapa[vinculo.vinculoId]"
+            <nz-select
+              [(ngModel)]="novosItensEtapa[vinculo.vinculoId]"
               [ngModelOptions]="{ standalone: true }"
-              placeholder="Ex.: Capítulos 1 a 3"
-              (keydown.enter)="adicionarEtapa(vinculo); $event.preventDefault()"
-            />
+              nzShowSearch
+              nzAllowClear
+              nzPlaceHolder="Selecione um item da estrutura">
+              <nz-option
+                *ngFor="let opcao of itensDisponiveis(vinculo)"
+                [nzValue]="opcao.item.id"
+                [nzLabel]="'— '.repeat(opcao.nivel) + opcao.item.nome + ' · ' + nomeTipoItem(opcao.item.tipo)">
+              </nz-option>
+            </nz-select>
             <button
               nz-button
               type="button"
-              [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId)"
+              [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId) || !novosItensEtapa[vinculo.vinculoId]"
               (click)="adicionarEtapa(vinculo)"
             >Adicionar etapa</button>
           </div>
+          <small class="empty" *ngIf="!itensDisponiveis(vinculo).length">Não há outros itens disponíveis. Cadastre a estrutura na Biblioteca de materiais.</small>
         </section>
       </article>
       </ng-template>

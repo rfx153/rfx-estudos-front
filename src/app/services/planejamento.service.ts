@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment.development';
 import { Materia } from './materia.service';
 import { Assunto } from './registro.service';
 import { TipoRegistro } from './registro.service';
-import { Material } from './material.service';
+import { Material, MaterialItemTipo } from './material.service';
 import { Categoria } from './categoria.service';
 import type { Projeto } from './projeto.service';
 
@@ -212,6 +212,9 @@ export type PlanejamentoMaterialModo = 'APOIO' | 'DIRECIONADO';
 
 export interface PlanejamentoMaterialEtapa {
   id: number;
+  materialItemId?: number | null;
+  itemPaiId?: number | null;
+  tipo?: MaterialItemTipo | null;
   nome: string;
   ordem: number;
   concluida: boolean;
@@ -219,7 +222,8 @@ export interface PlanejamentoMaterialEtapa {
 }
 
 export interface PlanejamentoMaterialEtapaDTO {
-  nome: string;
+  materialItemId?: number | null;
+  nome?: string | null;
   ordem?: number | null;
   concluida?: boolean;
 }

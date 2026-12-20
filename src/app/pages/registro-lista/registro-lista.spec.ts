@@ -73,8 +73,10 @@ describe('RegistroListaComponent', () => {
     }));
     criarEtapaMaterial = vi.fn((_planejamentoId, _vinculoId, dados) => of({
       id: 91,
-      nome: dados.nome,
-      ordem: dados.ordem,
+      materialItemId: dados.materialItemId,
+      tipo: 'CAPITULO',
+      nome: 'Capítulos 1 a 3',
+      ordem: 1,
       concluida: false,
     }));
     await TestBed.configureTestingModule({
@@ -137,6 +139,7 @@ describe('RegistroListaComponent', () => {
           useValue: {
             listar: () => of([]),
             listarTipos: () => of([{ id: 1, nome: 'Curso' }]),
+            listarEstrutura: () => of([]),
             criar: criarMaterial,
           },
         },
@@ -609,13 +612,20 @@ describe('RegistroListaComponent', () => {
       { planejamentoMaterialEstudo: 50 },
       { emitEvent: false },
     );
-    component.novaEtapaMaterialNome = 'Capítulos 1 a 3';
+    component.estruturaMaterialSelecionado = [{
+      id: 80,
+      itemPaiId: null,
+      tipo: 'CAPITULO',
+      nome: 'Capítulos 1 a 3',
+      ordem: 1,
+      subetapas: [],
+    }];
+    component.novoMaterialItemId = 80;
 
     component.cadastrarEtapaNoMaterial();
 
     expect(criarEtapaMaterial).toHaveBeenCalledWith(3, 50, {
-      nome: 'Capítulos 1 a 3',
-      ordem: 1,
+      materialItemId: 80,
       concluida: false,
     });
     expect(component.validateForm.get('planejamentoMaterialEtapa')?.value).toBe(91);

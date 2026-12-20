@@ -130,7 +130,7 @@ export class PlanejamentoVisualizacaoConteudoComponent {
       this.planejamento!.id!,
       vinculo.vinculoId,
       etapa.id,
-      { nome: etapa.nome, ordem: etapa.ordem, concluida: !etapa.concluida },
+      { materialItemId: etapa.materialItemId, concluida: !etapa.concluida },
     ).pipe(finalize(() => {
       this.etapasMateriaisSendoSalvas.delete(etapa.id);
       this.cdr.detectChanges();

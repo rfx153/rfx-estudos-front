@@ -270,8 +270,14 @@
                 <nz-option *ngFor="let etapa of etapasMaterialSelecionado" [nzValue]="etapa.id" [nzLabel]="etapa.nome + (etapa.concluida ? ' · concluída' : '')"></nz-option>
               </nz-select>
               <div class="material-stage-create-row">
-                <input nz-input maxlength="150" [(ngModel)]="novaEtapaMaterialNome" [ngModelOptions]="{ standalone: true }" placeholder="Nova etapa, ex.: Capítulos 1 a 3" (keydown.enter)="cadastrarEtapaNoMaterial(); $event.preventDefault()" />
-                <button nz-button type="button" [disabled]="!novaEtapaMaterialNome.trim()" [nzLoading]="salvandoEtapaMaterial" (click)="cadastrarEtapaNoMaterial()">Cadastrar</button>
+                <nz-select [(ngModel)]="novoMaterialItemId" [ngModelOptions]="{ standalone: true }" nzShowSearch nzAllowClear nzPlaceHolder="Adicionar item da estrutura">
+                  <nz-option
+                    *ngFor="let opcao of itensEstruturaMaterialDisponiveis"
+                    [nzValue]="opcao.item.id"
+                    [nzLabel]="'— '.repeat(opcao.nivel) + opcao.item.nome">
+                  </nz-option>
+                </nz-select>
+                <button nz-button type="button" [disabled]="!novoMaterialItemId" [nzLoading]="salvandoEtapaMaterial" (click)="cadastrarEtapaNoMaterial()">Adicionar</button>
               </div>
               <small>Ao marcar a sessão como concluída, a etapa selecionada também será concluída.</small>
             </nz-form-control>
