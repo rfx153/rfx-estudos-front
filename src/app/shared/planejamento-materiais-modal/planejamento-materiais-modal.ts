@@ -61,6 +61,8 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   salvando = false;
   novoAberto = false;
   estruturasPorMaterial: Record<number, MaterialItem[]> = {};
+  estruturasCarregadas = new Set<number>();
+  estruturasCarregando = new Set<number>();
   novosItensEtapa: Record<number, number | null> = {};
   vinculosSendoAlterados = new Set<number>();
 
@@ -134,7 +136,6 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
           this.biblioteca = resultado.biblioteca;
           this.tipos = resultado.tipos;
           this.tiposRegistro = resultado.tiposRegistro;
-          if (!this.modoSelecao) this.carregarEstruturas(this.vinculados);
           this.carregando = false;
         },
         error: () => {
@@ -323,6 +324,35 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
       .filter(opcao => !vinculados.has(opcao.item.id));
   }
 
+  estruturaCarregada(vinculo: PlanejamentoMaterialVinculo): boolean {
+    return !!vinculo.material.id && this.estruturasCarregadas.has(vinculo.material.id);
+  }
+
+  estruturaCarregando(vinculo: PlanejamentoMaterialVinculo): boolean {
+    return !!vinculo.material.id && this.estruturasCarregando.has(vinculo.material.id);
+  }
+
+  carregarEstruturaAoAbrir(vinculo: PlanejamentoMaterialVinculo, aberto: boolean): void {
+    const materialId = vinculo.material.id;
+    if (!aberto || !materialId || this.estruturasCarregadas.has(materialId)
+      || this.estruturasCarregando.has(materialId)) return;
+
+    this.estruturasCarregando.add(materialId);
+    this.materialService.listarEstrutura(materialId).subscribe({
+      next: estrutura => {
+        this.estruturasPorMaterial[materialId] = estrutura;
+        this.estruturasCarregadas.add(materialId);
+        this.estruturasCarregando.delete(materialId);
+      },
+      error: () => {
+        this.estruturasPorMaterial[materialId] = [];
+        this.estruturasCarregadas.add(materialId);
+        this.estruturasCarregando.delete(materialId);
+        this.message.error('Não foi possível carregar a estrutura do material.');
+      },
+    });
+  }
+
   nomeTipoItem(tipo: MaterialItem['tipo']): string {
     return {
       PARTE: 'Parte',
@@ -361,16 +391,6 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
     this.vinculados = this.vinculados.map(vinculo =>
       vinculo.vinculoId === atualizado.vinculoId ? atualizado : vinculo,
     );
-  }
-
-  private carregarEstruturas(vinculos: PlanejamentoMaterialVinculo[]): void {
-    const ids = [...new Set(vinculos.map(vinculo => vinculo.material.id).filter((id): id is number => !!id))];
-    ids.forEach(materialId => {
-      this.materialService.listarEstrutura(materialId).subscribe({
-        next: estrutura => (this.estruturasPorMaterial[materialId] = estrutura),
-        error: () => (this.estruturasPorMaterial[materialId] = []),
-      });
-    });
   }
 
   private achatarEstrutura(

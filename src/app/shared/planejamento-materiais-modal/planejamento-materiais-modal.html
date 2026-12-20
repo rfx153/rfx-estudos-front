@@ -64,6 +64,8 @@
             <nz-select
               [(ngModel)]="novosItensEtapa[vinculo.vinculoId]"
               [ngModelOptions]="{ standalone: true }"
+              [nzLoading]="estruturaCarregando(vinculo)"
+              (nzOpenChange)="carregarEstruturaAoAbrir(vinculo, $event)"
               nzShowSearch
               nzAllowClear
               nzPlaceHolder="Selecione um item da estrutura">
@@ -80,7 +82,7 @@
               (click)="adicionarEtapa(vinculo)"
             >Adicionar etapa</button>
           </div>
-          <small class="empty" *ngIf="!itensDisponiveis(vinculo).length">Não há outros itens disponíveis. Cadastre a estrutura na Biblioteca de materiais.</small>
+          <small class="empty" *ngIf="estruturaCarregada(vinculo) && !itensDisponiveis(vinculo).length">Não há outros itens disponíveis. Cadastre a estrutura na Biblioteca de materiais.</small>
         </section>
       </article>
       </ng-template>
