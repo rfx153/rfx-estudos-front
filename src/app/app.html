@@ -117,6 +117,9 @@
         <div class="nav-divider"></div>
         <span class="nav-section-title">Configurações</span>
         <a routerLink="/materias" routerLinkActive="active-link" title="Configurações" (click)="fecharMenu()"><span nz-icon nzType="setting" class="nav-icon"></span>Configurações</a>
+        @if (!authEnabled || auth.ehAdministrador()) {
+          <a routerLink="/usuarios" routerLinkActive="active-link" title="Usuários" (click)="fecharMenu()"><span nz-icon nzType="user-add" class="nav-icon"></span>Usuários</a>
+        }
       </nav>
     </div>
 

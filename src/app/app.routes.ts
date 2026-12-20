@@ -16,7 +16,8 @@ import { MaterialListaComponent } from './pages/material-lista/material-lista';
 import { ProjetoListaComponent } from './pages/projeto-lista/projeto-lista';
 import { ProjetoDetalheComponent } from './pages/projeto-detalhe/projeto-detalhe';
 import { LoginComponent } from './pages/login/login';
-import { authChildGuard, guestGuard } from './services/auth.guard';
+import { UsuariosComponent } from './pages/usuarios/usuarios';
+import { adminGuard, authChildGuard, guestGuard } from './services/auth.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
@@ -40,6 +41,7 @@ export const routes: Routes = [
       { path: 'ciclos/:id', component: CicloVisualizacaoComponent },
       { path: 'materias', component: MateriaListaComponent },
       { path: 'materiais', component: MaterialListaComponent },
+      { path: 'usuarios', component: UsuariosComponent, canActivate: [adminGuard] },
       { path: 'acompanhamento', component: AcompanhamentoComponent },
       { path: 'projetos', component: ProjetoListaComponent },
       { path: 'projetos/novo', component: ProjetoDetalheComponent },

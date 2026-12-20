@@ -11,6 +11,7 @@ import { MetaSemanalService } from '../../services/meta-semanal.service';
 import { MetaMensalService } from '../../services/meta-mensal.service';
 import { Categoria, CategoriaService } from '../../services/categoria.service';
 import { PerfilService } from '../../services/perfil.service';
+import { AuthService } from '../../services/auth.service';
 import { RegistroDetalhesModalComponent } from '../../shared/registro-detalhes-modal/registro-detalhes-modal';
 import { classeDesempenho } from '../../shared/desempenho';
 import { ProjetosResumoComponent } from '../../shared/projetos-resumo/projetos-resumo';
@@ -72,6 +73,7 @@ export class InicioComponent implements OnInit {
   private metaMensalService = inject(MetaMensalService);
   private categoriaService = inject(CategoriaService);
   protected readonly perfil = inject(PerfilService);
+  protected readonly auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
   readonly classeDesempenho = classeDesempenho;
@@ -85,7 +87,7 @@ export class InicioComponent implements OnInit {
   detalhesVisiveis = false;
   detalhesTitulo = 'Detalhes do estudo';
   registrosSelecionados: Registro[] = [];
-  saudacao = 'Bom dia, Rafael.';
+  private periodoSaudacao = 'Bom dia';
   perfilVisivel = false;
   metaDiariaHoje: MetaDiariaResumo | null = null;
   metasDiariasVisiveis = false;
@@ -137,6 +139,27 @@ export class InicioComponent implements OnInit {
     if (this.perfil.geral) {
       this.carregarPainelGeral();
     }
+  }
+
+  get nomeUsuario(): string {
+    return this.auth.sessao()?.nome?.trim()
+      || this.auth.sessao()?.username?.trim()
+      || 'Usuário';
+  }
+
+  get iniciaisUsuario(): string {
+    const partes = this.nomeUsuario.split(/\s+/).filter(Boolean);
+    if (!partes.length) return 'U';
+    const selecionadas = partes.length === 1 ? partes : [partes[0], partes[partes.length - 1]];
+    return selecionadas.map(parte => parte.charAt(0)).join('').toLocaleUpperCase('pt-BR');
+  }
+
+  get papelUsuario(): string {
+    return this.auth.sessao()?.role === 'ADMIN' ? 'Administrador' : 'Estudante';
+  }
+
+  get saudacao(): string {
+    return `${this.periodoSaudacao}, ${this.nomeUsuario}.`;
   }
 
   abrirCategoria(area: AreaDesenvolvimento): void {
@@ -557,16 +580,16 @@ export class InicioComponent implements OnInit {
     const hora = new Date().getHours();
 
     if (hora >= 18) {
-      this.saudacao = 'Boa noite, Rafael.';
+      this.periodoSaudacao = 'Boa noite';
       return;
     }
 
     if (hora >= 12) {
-      this.saudacao = 'Boa tarde, Rafael.';
+      this.periodoSaudacao = 'Boa tarde';
       return;
     }
 
-    this.saudacao = 'Bom dia, Rafael.';
+    this.periodoSaudacao = 'Bom dia';
   }
 
   private formatarDataLocal(data: Date): string {

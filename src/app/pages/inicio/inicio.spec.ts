@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { MetaDiariaService } from '../../services/meta-diaria.service';
 import { RegistroService } from '../../services/registro.service';
 import { PerfilService } from '../../services/perfil.service';
+import { AuthService } from '../../services/auth.service';
 import { TarefaDiariaService } from '../../services/tarefa-diaria.service';
 import { MateriaService } from '../../services/materia.service';
 import { MaterialService } from '../../services/material.service';
@@ -23,11 +24,18 @@ describe('InicioComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         {
+          provide: AuthService,
+          useValue: {
+            sessao: () => ({ username: 'maria', nome: 'Maria Silva', role: 'USER' }),
+          },
+        },
+        {
           provide: PerfilService,
           useValue: {
             geral: false,
             categoriaId: 1,
             categorias: () => [{ id: 1, nome: 'CONCURSO', cor: '#2563EB' }],
+            categoriaAtiva: () => ({ id: 1, nome: 'CONCURSO', cor: '#2563EB' }),
           },
         },
         {
@@ -99,5 +107,22 @@ describe('InicioComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.studied-item')).toHaveLength(2);
     expect(fixture.nativeElement.textContent).toContain('Início 08:18');
     expect(fixture.nativeElement.textContent).toContain('31 min');
+  });
+
+  it('deve usar os dados do usuário autenticado na saudação e no perfil', () => {
+    const fixture = TestBed.createComponent(InicioComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.home-greeting').textContent.trim())
+      .toBe('Boa tarde, Maria Silva.');
+
+    fixture.nativeElement.querySelector('.profile-button').click();
+    fixture.detectChanges();
+
+    const perfil = fixture.nativeElement.querySelector('.profile-section');
+    expect(perfil.textContent).toContain('Maria Silva');
+    expect(perfil.textContent).toContain('Usuário: maria');
+    expect(perfil.textContent).toContain('Estudante');
+    expect(perfil.querySelector('.profile-avatar').textContent.trim()).toBe('MS');
   });
 });

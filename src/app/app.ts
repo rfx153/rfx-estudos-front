@@ -30,6 +30,7 @@ import {
   SyncOutline,
   UndoOutline,
   UnorderedListOutline,
+  UserAddOutline,
   EyeInvisibleOutline,
   EyeOutline,
 } from '@ant-design/icons-angular/icons';
@@ -80,6 +81,7 @@ export class App {
       SyncOutline,
       UndoOutline,
       UnorderedListOutline,
+      UserAddOutline,
       EyeInvisibleOutline,
       EyeOutline,
     );
@@ -98,6 +100,9 @@ export class App {
       this.isLoginRoute = (event as NavigationEnd).urlAfterRedirects.startsWith('/login');
     });
     if (!this.authEnabled || this.auth.estaAutenticado()) this.perfil.inicializar();
+    if (this.authEnabled && this.auth.estaAutenticado() && !this.auth.sessao()) {
+      this.auth.atualizarSessao().subscribe({ error: () => undefined });
+    }
     if (!this.estaNoBrowser()) return;
 
     const preferenciaSalva = localStorage.getItem('rfx-theme');

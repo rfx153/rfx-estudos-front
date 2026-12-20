@@ -1,0 +1,64 @@
+<div class="usuarios-page">
+  <app-page-header
+    eyebrow="Administração"
+    title="Adicionar usuário"
+    description="Crie uma nova conta com dados e ambiente de estudos separados." />
+
+  <section class="usuario-card" aria-labelledby="novo-usuario-title">
+    <div class="card-heading">
+      <div class="card-icon" aria-hidden="true">+</div>
+      <div>
+        <h2 id="novo-usuario-title">Novo usuário</h2>
+        <p>A conta será criada como usuário comum e receberá somente a categoria CONCURSO.</p>
+      </div>
+    </div>
+
+    <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+      <div class="form-field">
+        <label for="nome">Nome</label>
+        <input id="nome" type="text" formControlName="nome" autocomplete="name" maxlength="150" placeholder="Ex: Maria da Silva" />
+        @if (campoInvalido('nome')) { <small>Informe o nome do usuário.</small> }
+      </div>
+
+      <div class="form-field">
+        <label for="username">Usuário de acesso</label>
+        <input id="username" type="text" formControlName="username" autocomplete="off" maxlength="100" placeholder="Ex: maria" />
+        @if (campoInvalido('username')) {
+          <small>Use de 3 a 100 letras, números, pontos, hífens ou sublinhados.</small>
+        }
+      </div>
+
+      <div class="password-grid">
+        <div class="form-field">
+          <label for="senha">Senha</label>
+          <input id="senha" [type]="mostrarSenha ? 'text' : 'password'" formControlName="senha" autocomplete="new-password" placeholder="Mínimo de 8 caracteres" />
+          @if (campoInvalido('senha')) { <small>A senha deve ter pelo menos 8 caracteres.</small> }
+        </div>
+
+        <div class="form-field">
+          <label for="confirmarSenha">Confirmar senha</label>
+          <input id="confirmarSenha" [type]="mostrarSenha ? 'text' : 'password'" formControlName="confirmarSenha" autocomplete="new-password" placeholder="Digite novamente" />
+          @if (campoInvalido('confirmarSenha')) { <small>Confirme a senha.</small> }
+        </div>
+      </div>
+
+      <label class="show-password">
+        <input type="checkbox" [checked]="mostrarSenha" (change)="mostrarSenha = !mostrarSenha" />
+        Mostrar senhas
+      </label>
+
+      @if (erro) { <p class="form-message error" role="alert">{{ erro }}</p> }
+      @if (usuarioCriado) {
+        <p class="form-message success" role="status">
+          Usuário <strong>{{ usuarioCriado.username }}</strong> criado com sucesso.
+        </p>
+      }
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="salvando">
+          {{ salvando ? 'Criando usuário…' : 'Criar usuário' }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
