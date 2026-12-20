@@ -27,7 +27,7 @@
         <button
           class="profile-selector-trigger"
           type="button"
-          [disabled]="!perfil.pronto()"
+          [disabled]="!perfil.pronto() || perfil.categorias().length <= 1"
           aria-label="Selecionar categoria"
           aria-haspopup="listbox"
           [attr.aria-expanded]="seletorAberto"
@@ -43,7 +43,7 @@
           <span class="profile-selector-chevron" aria-hidden="true">⌄</span>
         </button>
 
-        @if (seletorAberto) {
+        @if (seletorAberto && perfil.categorias().length > 1) {
           <div class="profile-options" role="listbox" aria-label="Categorias disponíveis">
             <button
               class="profile-option"

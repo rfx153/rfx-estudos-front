@@ -26,10 +26,13 @@ export class PerfilService {
         const preferencia = this.preferenciaSalva();
         const concurso = categorias.find(categoria => categoria.nome === 'CONCURSO') ?? null;
         const categoriaPadrao = concurso ?? categorias[0] ?? null;
-        const selecionada = preferencia === 'GERAL'
-          ? null
-          : categorias.find(categoria => categoria.nome === preferencia) ?? categoriaPadrao;
+        const selecionada = categorias.length === 1
+          ? categorias[0]
+          : preferencia === 'GERAL'
+            ? null
+            : categorias.find(categoria => categoria.nome === preferencia) ?? categoriaPadrao;
         this.categoriaAtiva.set(selecionada);
+        if (categorias.length === 1 && selecionada) this.salvarPreferencia(selecionada.nome);
         this.pronto.set(true);
       },
       error: () => {
@@ -49,16 +52,15 @@ export class PerfilService {
 
   selecionar(valor: string): boolean {
     const atual = this.valorAtual();
-    const selecionada = valor === 'GERAL'
+    const categoriaUnica = this.categorias().length === 1 ? this.categorias()[0] : null;
+    const selecionada = valor === 'GERAL' && !categoriaUnica
       ? null
-      : this.categorias().find(categoria => String(categoria.id) === valor) ?? null;
+      : this.categorias().find(categoria => String(categoria.id) === valor) ?? categoriaUnica;
     const novoValor = selecionada ? String(selecionada.id) : 'GERAL';
     if (atual === novoValor) return false;
 
     this.categoriaAtiva.set(selecionada);
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.setItem(this.storageKey, selecionada?.nome ?? 'GERAL');
-    }
+    this.salvarPreferencia(selecionada?.nome ?? 'GERAL');
     return true;
   }
 
@@ -79,5 +81,11 @@ export class PerfilService {
   private preferenciaSalva(): string {
     if (!isPlatformBrowser(this.platformId)) return 'CONCURSO';
     return localStorage.getItem(this.storageKey) || 'CONCURSO';
+  }
+
+  private salvarPreferencia(preferencia: string): void {
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem(this.storageKey, preferencia);
+    }
   }
 }
