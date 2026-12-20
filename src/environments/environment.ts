@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  authEnabled: false,
+  authEnabled: true,
   apiUrl: 'https://rfx-estudos-back.onrender.com/api' // URL do seu Render
 };
