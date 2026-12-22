@@ -35,4 +35,13 @@ describe('ManifestoComponent', () => {
 
     expect(links).toEqual(['/metodologia', '/caminho']);
   });
+
+  it('deve exibir o retrato do Manifesto RFX', () => {
+    const fixture = TestBed.createComponent(ManifestoComponent);
+    fixture.detectChanges();
+
+    const retrato = fixture.nativeElement.querySelector('.hero-portrait img') as HTMLImageElement;
+    expect(retrato.getAttribute('src')).toBe('/imagens/manifesto-rfx-lisan-al-gaib.png');
+    expect(retrato.getAttribute('alt')).toContain('Retrato épico');
+  });
 });

@@ -671,7 +671,51 @@
           <nz-form-item>
             <nz-form-label nzRequired>Tempo Estudado</nz-form-label>
             <nz-form-control nzErrorTip="Informe o tempo">
-              <nz-time-picker formControlName="tempoEstudado" nzFormat="HH:mm" style="width: 100%"></nz-time-picker>
+              <div class="duration-editor" [class.duration-editor-disabled]="cronometroRodando">
+                <div class="duration-fields">
+                  <label>
+                    <span>Horas</span>
+                    <input
+                      class="duration-number-input"
+                      type="number"
+                      inputmode="numeric"
+                      aria-label="Horas estudadas"
+                      [value]="horasTempoEstudado"
+                      min="0"
+                      max="23"
+                      step="1"
+                      [disabled]="cronometroRodando"
+                      (change)="atualizarDuracaoManual('horas', $any($event.target).value)" />
+                  </label>
+                  <span class="duration-separator" aria-hidden="true">:</span>
+                  <label>
+                    <span>Minutos</span>
+                    <input
+                      class="duration-number-input"
+                      type="number"
+                      inputmode="numeric"
+                      aria-label="Minutos estudados"
+                      [value]="minutosTempoEstudado"
+                      min="0"
+                      max="59"
+                      step="1"
+                      [disabled]="cronometroRodando"
+                      (change)="atualizarDuracaoManual('minutos', $any($event.target).value)" />
+                  </label>
+                </div>
+                <div class="duration-shortcuts" aria-label="Adicionar tempo estudado">
+                  <button type="button" [disabled]="cronometroRodando" (click)="adicionarTempoEstudado(15)">+15 min</button>
+                  <button type="button" [disabled]="cronometroRodando" (click)="adicionarTempoEstudado(30)">+30 min</button>
+                  <button type="button" [disabled]="cronometroRodando" (click)="adicionarTempoEstudado(60)">+1 h</button>
+                </div>
+                <small class="duration-summary" *ngIf="tempoEstudadoResumo; else durationHelp">
+                  Total: <strong>{{ tempoEstudadoResumo }}</strong>
+                </small>
+                <ng-template #durationHelp>
+                  <small class="duration-summary">Digite a duração ou use um atalho.</small>
+                </ng-template>
+                <small class="duration-running-note" *ngIf="cronometroRodando">Pause o cronômetro para ajustar manualmente.</small>
+              </div>
             </nz-form-control>
           </nz-form-item>
         </div>

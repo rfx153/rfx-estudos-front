@@ -218,6 +218,36 @@ describe('RegistroListaComponent', () => {
     fixture.destroy();
   });
 
+  it('deve permitir informar a duração em horas e minutos', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.atualizarDuracaoManual('horas', 1);
+    component.atualizarDuracaoManual('minutos', 28);
+    fixture.detectChanges();
+
+    const tempo = component.validateForm.get('tempoEstudado')?.value as Date;
+    expect(tempo.getHours()).toBe(1);
+    expect(tempo.getMinutes()).toBe(28);
+    expect(component.cronometroSegundos).toBe(5280);
+    expect(component.tempoEstudadoResumo).toBe('1 h 28 min');
+    expect(fixture.nativeElement.textContent).toContain('Total: 1 h 28 min');
+  });
+
+  it('deve somar tempo pelos atalhos rápidos', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.patchValue({ tempoEstudado: null });
+
+    component.adicionarTempoEstudado(30);
+    component.adicionarTempoEstudado(15);
+
+    expect(component.minutosTempoEstudado).toBe(45);
+    expect(component.cronometroFormatado).toBe('00:45:00');
+  });
+
   it('deve pedir confirmação antes de zerar o cronômetro', () => {
     const agora = Date.now();
     localStorage.setItem('rfx-estudos:cronometro', JSON.stringify({

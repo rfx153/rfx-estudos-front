@@ -108,6 +108,110 @@
   vertical-align: middle;
 }
 
+.duration-editor {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border, #d9d9d9);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.duration-editor:focus-within {
+  border-color: var(--accent, #1677ff);
+  box-shadow: 0 0 0 2px var(--accent-soft, rgba(22, 119, 255, .12));
+}
+
+.duration-editor-disabled { opacity: .78; }
+
+.duration-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 7px;
+}
+
+.duration-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.duration-fields label > span {
+  color: var(--text-muted, #64748b);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.duration-number-input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border, #d9d9d9);
+  border-radius: 6px;
+  outline: 0;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.duration-number-input:focus { border-color: var(--accent, #1677ff); }
+.duration-number-input:disabled { cursor: not-allowed; opacity: .65; }
+
+.duration-separator {
+  padding-bottom: 6px;
+  color: var(--text-muted, #64748b);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.duration-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.duration-shortcuts button {
+  min-height: 28px;
+  padding: 4px 6px;
+  border: 1px solid var(--accent-border, #bfdbfe);
+  border-radius: 6px;
+  background: var(--accent-soft, #eff6ff);
+  color: var(--accent, #1677ff);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.duration-shortcuts button:hover:not(:disabled) {
+  border-color: var(--accent, #1677ff);
+  background: var(--accent-muted, #dbeafe);
+}
+
+.duration-shortcuts button:disabled { cursor: not-allowed; opacity: .55; }
+
+.duration-summary,
+.duration-running-note {
+  color: var(--text-muted, #64748b);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.duration-summary strong { color: var(--text, #0f172a); }
+.duration-running-note { color: #b45309; }
+
+:host-context(.dark-theme) .duration-editor {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
 :host-context(.dark-theme) .register-icon-button:not(.ant-btn-primary):not(.ant-btn-dangerous) {
   border-color: var(--border);
   background: var(--surface);

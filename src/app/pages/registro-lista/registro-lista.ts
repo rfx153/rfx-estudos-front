@@ -55,8 +55,18 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule, NzIconService } from 'ng-zorro-antd/icon';
 import {
+  BellOutline,
   PlusOutline,
   DeleteOutline,
+  EyeInvisibleOutline,
+  EyeOutline,
+  LinkOutline,
+  PauseCircleOutline,
+  PlayCircleOutline,
+  ReloadOutline,
+  StopOutline,
+  SyncOutline,
+  UnorderedListOutline,
 } from '@ant-design/icons-angular/icons';
 import { NzCardModule } from 'ng-zorro-antd/card'; // <-- INSTALE ESTE IMPORT
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -250,8 +260,18 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   constructor() {
     this.iconService.addIcon(
+      BellOutline,
       PlusOutline,
       DeleteOutline,
+      EyeInvisibleOutline,
+      EyeOutline,
+      LinkOutline,
+      PauseCircleOutline,
+      PlayCircleOutline,
+      ReloadOutline,
+      StopOutline,
+      SyncOutline,
+      UnorderedListOutline,
     );
   }
 
@@ -302,6 +322,48 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   get cronometroFormatado(): string {
     return this.formatarSegundos(this.cronometroSegundos);
+  }
+
+  get horasTempoEstudado(): number {
+    return this.tempoEstudadoAtual()?.getHours() ?? 0;
+  }
+
+  get minutosTempoEstudado(): number {
+    return this.tempoEstudadoAtual()?.getMinutes() ?? 0;
+  }
+
+  get tempoEstudadoResumo(): string {
+    const tempo = this.tempoEstudadoAtual();
+    if (!tempo) return '';
+    const horas = tempo.getHours();
+    const minutos = tempo.getMinutes();
+    if (!horas && !minutos) return '0 min';
+    return [horas ? `${horas} h` : '', minutos ? `${minutos} min` : '']
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  atualizarDuracaoManual(campo: 'horas' | 'minutos', valor: number | string | null): void {
+    if (this.cronometroRodando) return;
+    const atual = this.tempoEstudadoAtual();
+    const horas = campo === 'horas'
+      ? this.limitarNumero(valor, 0, 23)
+      : atual?.getHours() ?? 0;
+    const minutos = campo === 'minutos'
+      ? this.limitarNumero(valor, 0, 59)
+      : atual?.getMinutes() ?? 0;
+    const segundos = atual?.getSeconds() ?? 0;
+    this.definirTempoEstudado(horas * 3600 + minutos * 60 + segundos);
+  }
+
+  adicionarTempoEstudado(minutos: number): void {
+    if (this.cronometroRodando || minutos <= 0) return;
+    const atual = this.tempoEstudadoAtual();
+    const segundosAtuais = atual
+      ? atual.getHours() * 3600 + atual.getMinutes() * 60 + atual.getSeconds()
+      : 0;
+    const limiteSegundos = 23 * 3600 + 59 * 60 + 59;
+    this.definirTempoEstudado(Math.min(segundosAtuais + minutos * 60, limiteSegundos));
   }
 
   abrirCiclos(): void {
@@ -2780,6 +2842,39 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return [horas, minutos, segundos]
       .map(valor => String(valor).padStart(2, '0'))
       .join(':');
+  }
+
+  private tempoEstudadoAtual(): Date | null {
+    const valor = this.validateForm?.get('tempoEstudado')?.value;
+    return valor instanceof Date && !Number.isNaN(valor.getTime()) ? valor : null;
+  }
+
+  private limitarNumero(valor: number | string | null, minimo: number, maximo: number): number {
+    const numero = Number(valor);
+    if (!Number.isFinite(numero)) return minimo;
+    return Math.min(maximo, Math.max(minimo, Math.trunc(numero)));
+  }
+
+  private definirTempoEstudado(totalSegundos: number): void {
+    const segundosNormalizados = Math.max(0, Math.min(86399, Math.trunc(totalSegundos)));
+    const tempo = new Date();
+    tempo.setHours(
+      Math.floor(segundosNormalizados / 3600),
+      Math.floor((segundosNormalizados % 3600) / 60),
+      segundosNormalizados % 60,
+      0,
+    );
+
+    const controle = this.validateForm.get('tempoEstudado');
+    controle?.setValue(tempo);
+    controle?.markAsDirty();
+    controle?.markAsTouched();
+
+    this.cronometroSegundos = segundosNormalizados;
+    this.cronometroAcumuladoMs = segundosNormalizados * 1000;
+    this.cronometroInicioMs = null;
+    this.atualizarTituloNavegador();
+    this.salvarEstadoCronometro();
   }
 
   private atualizarCronometro(): void {
