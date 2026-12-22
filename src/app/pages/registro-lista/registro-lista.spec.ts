@@ -248,6 +248,29 @@ describe('RegistroListaComponent', () => {
     expect(component.cronometroFormatado).toBe('00:45:00');
   });
 
+  it('deve avisar uma única vez ao atingir a meta opcional de questões', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.patchValue({ metaQuestoes: null, questoesFeitas: 0 }, { emitEvent: false });
+    const avisar = vi.spyOn((component as any).message, 'success');
+
+    component.validateForm.get('metaQuestoes')?.setValue(20);
+    component.validateForm.get('questoesFeitas')?.setValue(19);
+    expect(avisar).not.toHaveBeenCalled();
+
+    component.validateForm.get('questoesFeitas')?.setValue(20);
+    component.validateForm.get('questoesFeitas')?.setValue(25);
+
+    expect(avisar).toHaveBeenCalledOnce();
+    expect(avisar).toHaveBeenCalledWith(
+      'Meta de 20 questões atingida! Você pode continuar se quiser.',
+      { nzDuration: 5000 },
+    );
+    expect(component.metaQuestoesAtingida).toBe(true);
+    expect(component.questoesFeitasAtual).toBe(25);
+  });
+
   it('deve pedir confirmação antes de zerar o cronômetro', () => {
     const agora = Date.now();
     localStorage.setItem('rfx-estudos:cronometro', JSON.stringify({
@@ -358,6 +381,7 @@ describe('RegistroListaComponent', () => {
         dataEstudo: agora,
         horarioInicio: agora,
         tempoEstudado: agora,
+        metaQuestoes: 20,
       },
       { emitEvent: false },
     );
@@ -370,6 +394,7 @@ describe('RegistroListaComponent', () => {
       materia: { id: 1 },
       assunto: { id: 2 },
     });
+    expect(criarRegistro.mock.calls[0][0]).not.toHaveProperty('metaQuestoes');
   });
 
   it('deve configurar uma discursiva avulsa pelo modal sem exibir os detalhes na tela', () => {

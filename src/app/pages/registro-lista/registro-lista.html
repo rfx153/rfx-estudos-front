@@ -721,6 +721,36 @@
         </div>
       </div>
 
+      <section class="question-goal" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto" [class.question-goal-complete]="metaQuestoesAtingida">
+        <div class="question-goal-heading">
+          <div>
+            <span>Meta da sessão <small>opcional</small></span>
+            <p>Defina quantas questões pretende resolver. A meta não limita o registro.</p>
+          </div>
+          <label>
+            <nz-input-number
+              formControlName="metaQuestoes"
+              [nzMin]="1"
+              [nzStep]="5"
+              nzPlaceHolder="20">
+            </nz-input-number>
+            <span>questões</span>
+          </label>
+        </div>
+
+        <div class="question-goal-progress" *ngIf="metaQuestoes">
+          <div class="question-goal-status" aria-live="polite">
+            <strong *ngIf="!metaQuestoesAtingida">{{ questoesFeitasAtual }} de {{ metaQuestoes }} questões</strong>
+            <strong *ngIf="metaQuestoesAtingida">Meta atingida! Continue se quiser.</strong>
+            <small *ngIf="!metaQuestoesAtingida">Faltam {{ questoesFaltantesParaMeta }}</small>
+            <small *ngIf="metaQuestoesAtingida">{{ questoesFeitasAtual }} questões realizadas</small>
+          </div>
+          <div class="question-goal-track" role="progressbar" [attr.aria-valuenow]="questoesFeitasAtual" [attr.aria-valuemin]="0" [attr.aria-valuemax]="metaQuestoes">
+            <span [style.width.%]="percentualMetaQuestoes"></span>
+          </div>
+        </div>
+      </section>
+
       <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto">
         <div nz-col [nzSpan]="8">
           <nz-form-item>

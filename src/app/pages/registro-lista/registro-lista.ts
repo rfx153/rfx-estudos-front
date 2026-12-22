@@ -251,6 +251,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private readonly cronometroStorageKey = 'rfx-estudos:cronometro';
   private readonly rascunhoStorageKey = 'rfx-estudos:rascunho-novo-registro';
   private suspenderPersistenciaRascunho = false;
+  private metaQuestoesAtingidaAvisada = false;
   private tituloOriginal = 'RFX Estudos';
   private payloadDestinoPendente?: Partial<Registro>;
   private assuntoDestinoPendente?: number;
@@ -299,6 +300,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.escutarMudancaDeReferenciaPlanejamento();
     this.escutarMudancaDeMaterialPlanejado();
     this.escutarMudancaDeQuestaoDiscursiva();
+    this.escutarMetaQuestoes();
     this.prepararEdicaoSeNecessario();
     if (!this.modoEdicao && !this.discursivaPlanejadaInicial && !this.projetoInicialId) {
       this.restaurarRascunhoNovoRegistro();
@@ -341,6 +343,29 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return [horas ? `${horas} h` : '', minutos ? `${minutos} min` : '']
       .filter(Boolean)
       .join(' ');
+  }
+
+  get metaQuestoes(): number {
+    const valor = Number(this.validateForm?.get('metaQuestoes')?.value);
+    return Number.isFinite(valor) && valor > 0 ? Math.trunc(valor) : 0;
+  }
+
+  get questoesFeitasAtual(): number {
+    const valor = Number(this.validateForm?.get('questoesFeitas')?.value);
+    return Number.isFinite(valor) && valor > 0 ? Math.trunc(valor) : 0;
+  }
+
+  get questoesFaltantesParaMeta(): number {
+    return Math.max(0, this.metaQuestoes - this.questoesFeitasAtual);
+  }
+
+  get percentualMetaQuestoes(): number {
+    if (!this.metaQuestoes) return 0;
+    return Math.min(100, (this.questoesFeitasAtual / this.metaQuestoes) * 100);
+  }
+
+  get metaQuestoesAtingida(): boolean {
+    return this.metaQuestoes > 0 && this.questoesFeitasAtual >= this.metaQuestoes;
   }
 
   atualizarDuracaoManual(campo: 'horas' | 'minutos', valor: number | string | null): void {
@@ -678,6 +703,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       horarioInicio: new Date(),
       questoesFeitas: 0,
       questoesAcertadas: 0,
+      metaQuestoes: null,
       concluido: false,
     });
     this.novoMaterialForm.reset({ tipoMaterialId: null, nome: '', link: '', descricao: '' });
@@ -745,6 +771,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       concluido: [false],
       questoesFeitas: [0],
       questoesAcertadas: [0],
+      metaQuestoes: [null, [Validators.min(1)]],
       dataEstudo: [new Date(), [Validators.required]],
       horarioInicio: [new Date(), [Validators.required]],
       tempoEstudado: [null, [Validators.required]],
@@ -1322,6 +1349,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         'notaObtidaDiscursiva',
         'notaMaximaDiscursiva',
         'feedbackCorrecao',
+        'metaQuestoes',
       ].forEach(campo => delete payloadBruto[campo]);
       const payload = payloadBruto as Partial<Registro>;
 
@@ -1680,6 +1708,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           horarioInicio: new Date(),
           questoesFeitas: 0,
           questoesAcertadas: 0,
+          metaQuestoes: null,
           concluido: false,
           tipoDiscursiva: null,
         });
@@ -2847,6 +2876,26 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   private tempoEstudadoAtual(): Date | null {
     const valor = this.validateForm?.get('tempoEstudado')?.value;
     return valor instanceof Date && !Number.isNaN(valor.getTime()) ? valor : null;
+  }
+
+  private escutarMetaQuestoes(): void {
+    const verificar = () => this.verificarMetaQuestoes();
+    this.validateForm.get('questoesFeitas')?.valueChanges.subscribe(verificar);
+    this.validateForm.get('metaQuestoes')?.valueChanges.subscribe(verificar);
+  }
+
+  private verificarMetaQuestoes(): void {
+    if (!this.metaQuestoes || !this.metaQuestoesAtingida) {
+      this.metaQuestoesAtingidaAvisada = false;
+      return;
+    }
+    if (this.metaQuestoesAtingidaAvisada) return;
+
+    this.metaQuestoesAtingidaAvisada = true;
+    this.message.success(
+      `Meta de ${this.metaQuestoes} questões atingida! Você pode continuar se quiser.`,
+      { nzDuration: 5000 },
+    );
   }
 
   private limitarNumero(valor: number | string | null, minimo: number, maximo: number): number {
