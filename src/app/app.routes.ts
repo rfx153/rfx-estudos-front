@@ -8,6 +8,7 @@ import { PlanejamentoDetalheComponent } from './pages/planejamento-detalhe/plane
 import { PlanejamentoVisualizacaoComponent } from './pages/planejamento-visualizacao/planejamento-visualizacao';
 import { MetodologiaComponent } from './pages/metodologia/metodologia';
 import { CaminhoComponent } from './pages/caminho/caminho';
+import { ManifestoComponent } from './pages/manifesto/manifesto';
 import { MetasComponent } from './pages/metas/metas';
 import { CiclosComponent } from './pages/ciclos/ciclos';
 import { CicloVisualizacaoComponent } from './pages/ciclo-visualizacao/ciclo-visualizacao';
@@ -35,6 +36,7 @@ export const routes: Routes = [
       { path: 'planejamento/:id', component: PlanejamentoVisualizacaoComponent },
       { path: 'metodologia', component: MetodologiaComponent },
       { path: 'caminho', component: CaminhoComponent },
+      { path: 'manifesto', component: ManifestoComponent },
       { path: 'metas', component: MetasComponent },
       { path: 'ciclos', component: CicloVisualizacaoComponent },
       { path: 'ciclos/editar', component: CiclosComponent },

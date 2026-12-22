@@ -1,0 +1,173 @@
+<article class="manifesto-page">
+  <header class="manifesto-hero">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="hero-orbit hero-orbit-outer" aria-hidden="true"></div>
+    <div class="hero-orbit hero-orbit-inner" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <span class="manifesto-kicker"><i></i> RFX // Filosofia de estudo</span>
+      <h1>Não terceirize<br /><em>a sua mente.</em></h1>
+      <p>
+        Use todas as ferramentas. Explore a inteligência artificial. Mas preserve aquilo que nenhuma tecnologia
+        deve fazer em seu lugar: compreender, questionar, decidir e criar.
+      </p>
+      <a class="hero-action" href="#juramento">Assumir o compromisso <span aria-hidden="true">↓</span></a>
+    </div>
+
+    <aside class="hero-core" aria-label="Princípio central do Manifesto RFX">
+      <div class="core-symbol" aria-hidden="true">
+        <span>RFX</span>
+      </div>
+      <p>Ferramentas ampliam.<br /><strong>Fundamentos sustentam.</strong></p>
+    </aside>
+
+    <div class="hero-signals" aria-label="Princípios do manifesto">
+      <span><b>01</b> Compreender</span>
+      <span><b>02</b> Construir</span>
+      <span><b>03</b> Persistir</span>
+    </div>
+  </header>
+
+  <section class="oath-section" id="juramento" aria-labelledby="oath-title">
+    <span class="section-index">00 / O JURAMENTO</span>
+    <div class="oath-layout">
+      <div class="oath-mark" aria-hidden="true">“</div>
+      <div class="oath-copy">
+        <h2 id="oath-title">Enquanto eu puder aprender,<br />ainda existe um próximo passo.</h2>
+        <div class="oath-text">
+          <p>
+            Estudar não é apenas acumular informações. É ampliar aquilo que somos capazes de compreender,
+            imaginar e construir.
+          </p>
+          <p>
+            Não estudamos porque já sabemos onde vamos chegar. Estudamos para descobrir até onde podemos chegar.
+            Cada conceito compreendido modifica nossa visão do mundo. Cada problema difícil enfrentado fortalece a mente.
+          </p>
+          <p>
+            Não buscamos uma intensidade que nos destrói. Buscamos uma constância que resiste aos dias ruins.
+            Haverá dúvidas, erros, cansaço e pausas. Nada disso encerra o caminho. <strong>Descansar não é desistir.</strong>
+            O compromisso é retornar.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mission-section" aria-labelledby="mission-title">
+    <span class="section-index">NOSSA MISSÃO</span>
+    <div class="mission-statement">
+      <h2 id="mission-title">Desenvolver a inteligência.<br />Fomentar a resolução de problemas.<br /><em>Aprender por toda a vida.</em></h2>
+      <p>
+        A RFX existe para cultivar uma mente capaz de raciocinar com autonomia, enfrentar problemas complexos e
+        aprender continuamente. Conhecimento não é apenas algo que guardamos: é aquilo que usamos para compreender,
+        decidir, criar soluções e transformar a realidade. Fazemos isso com esforço constante e com a vontade de não
+        desistir: ajustamos a estratégia, recuperamos o fôlego e retornamos ao caminho.
+      </p>
+    </div>
+    <div class="mission-pillars" aria-label="Objetivos da missão RFX">
+      <span><b>01</b> Inteligência desenvolvida pela prática</span>
+      <span><b>02</b> Problemas tratados como oportunidades de evolução</span>
+      <span><b>03</b> Aprendizado transformado em ação</span>
+      <span><b>04</b> Esforço constante e vontade de não desistir</span>
+    </div>
+  </section>
+
+  <section class="archetypes-section" aria-labelledby="archetypes-title">
+    <div class="section-heading">
+      <div>
+        <span class="section-index">01 / QUATRO FORÇAS</span>
+        <h2 id="archetypes-title">Referências para os dias difíceis</h2>
+      </div>
+      <p>Não para imitar heróis, mas para lembrar das virtudes que eles representam quando desistir parece mais fácil.</p>
+    </div>
+
+    <div class="archetypes-grid">
+      <article class="archetype-card" *ngFor="let arquetipo of arquetipos" [ngClass]="arquetipo.classe">
+        <div class="archetype-top">
+          <span>{{ arquetipo.numero }}</span>
+          <i aria-hidden="true"></i>
+        </div>
+        <small>{{ arquetipo.referencia }}</small>
+        <h3>{{ arquetipo.titulo }}</h3>
+        <blockquote>{{ arquetipo.frase }}</blockquote>
+        <p>{{ arquetipo.descricao }}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="knowledge-section" aria-labelledby="knowledge-title">
+    <div class="knowledge-heading">
+      <span class="section-index">02 / A CONVERGÊNCIA</span>
+      <h2 id="knowledge-title">Compreender.<br />Construir. Transformar.</h2>
+      <p>Quando matemática, computação e estudo se encontram, conhecimento deixa de ser conteúdo e vira capacidade.</p>
+    </div>
+
+    <div class="pillars-list">
+      <article *ngFor="let pilar of pilares; let indice = index">
+        <span class="pillar-symbol" aria-hidden="true">{{ pilar.simbolo }}</span>
+        <div>
+          <small>0{{ indice + 1 }}</small>
+          <h3>{{ pilar.titulo }}</h3>
+          <p>{{ pilar.descricao }}</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="ai-section" aria-labelledby="ai-title">
+    <div class="ai-intro">
+      <span class="section-index">03 / AUTONOMIA INTELECTUAL</span>
+      <h2 id="ai-title">Use IA.<br /><em>Não seja usado por ela.</em></h2>
+      <p>
+        Inteligência artificial pode acelerar a pesquisa, oferecer perspectivas e ajudar a testar ideias.
+        Mas uma resposta pronta não é conhecimento adquirido.
+      </p>
+      <div class="ai-principle">
+        <span aria-hidden="true">!</span>
+        <p><strong>Regra central</strong>Se você não consegue explicar sem a ferramenta, ainda não terminou de aprender.</p>
+      </div>
+    </div>
+
+    <div class="autonomy-protocol" aria-label="Protocolo de autonomia em cinco passos">
+      <header>
+        <span>PROTOCOLO RFX</span>
+        <strong>5 passos para continuar dono do raciocínio</strong>
+      </header>
+      <ol>
+        <li><b>01</b><div><strong>Tente primeiro</strong><span>Enfrente o problema e registre o que você já sabe.</span></div></li>
+        <li><b>02</b><div><strong>Formule a dúvida</strong><span>Transforme “não sei” em uma pergunta específica.</span></div></li>
+        <li><b>03</b><div><strong>Consulte com intenção</strong><span>Peça pistas, contrapontos e explicações — não apenas a resposta.</span></div></li>
+        <li><b>04</b><div><strong>Verifique</strong><span>Confira fontes, premissas, cálculos e consequências.</span></div></li>
+        <li><b>05</b><div><strong>Reconstrua sozinho</strong><span>Feche a ferramenta, explique e aplique com suas palavras.</span></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="code-section" aria-labelledby="code-title">
+    <div class="section-heading code-heading">
+      <div>
+        <span class="section-index">04 / O CÓDIGO</span>
+        <h2 id="code-title">Princípios que não negociamos</h2>
+      </div>
+      <span class="code-seal" aria-hidden="true">RFX<br /><small>AD ASTRA</small></span>
+    </div>
+
+    <ol class="code-list">
+      <li *ngFor="let principio of codigoRfx; let indice = index">
+        <b>0{{ indice + 1 }}</b>
+        <span>{{ principio }}</span>
+      </li>
+    </ol>
+  </section>
+
+  <footer class="manifesto-footer">
+    <span class="footer-line" aria-hidden="true"></span>
+    <p>Você não precisa vencer o caminho inteiro hoje.</p>
+    <h2>Precisa apenas não abandonar<br />a pessoa que decidiu se tornar.</h2>
+    <div class="footer-actions">
+      <a routerLink="/metodologia">Levar para a prática <span aria-hidden="true">→</span></a>
+      <a routerLink="/caminho" class="secondary-action">Relembrar o caminho</a>
+    </div>
+    <small>RFX ESTUDOS · CONHECIMENTO COMO PRÁTICA · CONSTÂNCIA COMO ESCOLHA</small>
+  </footer>
+</article>
