@@ -1,5 +1,7 @@
 export const environment = {
   production: true,
   authEnabled: true,
-  apiUrl: 'https://rfx-estudos-back.onrender.com/api' // URL do seu Render
+  // O Vercel encaminha /api para o Render. Além de simplificar as chamadas,
+  // isso mantém o cookie de sessão no mesmo domínio visto pelo navegador.
+  apiUrl: '/api'
 };

@@ -92,6 +92,10 @@ export class App {
         document.documentElement.style.setProperty('--accent', cor);
       }
     });
+
+    effect(() => {
+      if (!this.authEnabled || this.auth.sessao()) this.perfil.inicializar();
+    });
   }
 
   ngOnInit(): void {
@@ -99,10 +103,6 @@ export class App {
     this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(event => {
       this.isLoginRoute = (event as NavigationEnd).urlAfterRedirects.startsWith('/login');
     });
-    if (!this.authEnabled || this.auth.estaAutenticado()) this.perfil.inicializar();
-    if (this.authEnabled && this.auth.estaAutenticado() && !this.auth.sessao()) {
-      this.auth.atualizarSessao().subscribe({ error: () => undefined });
-    }
     if (!this.estaNoBrowser()) return;
 
     const preferenciaSalva = localStorage.getItem('rfx-theme');

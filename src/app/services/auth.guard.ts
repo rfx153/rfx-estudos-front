@@ -11,9 +11,13 @@ const podeAcessar = () => {
   const platformId = inject(PLATFORM_ID);
   if (!isPlatformBrowser(platformId)) return true;
 
-  return inject(AuthService).estaAutenticado()
-    ? true
-    : inject(Router).createUrlTree(['/login']);
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (auth.estaAutenticado()) return true;
+  return auth.restaurarSessao().pipe(
+    map(sessao => sessao ? true : router.createUrlTree(['/login'])),
+    catchError(() => of(router.createUrlTree(['/login']))),
+  );
 };
 
 export const authGuard: CanActivateFn = () => podeAcessar();
@@ -25,9 +29,13 @@ export const guestGuard: CanActivateFn = () => {
   const platformId = inject(PLATFORM_ID);
   if (!isPlatformBrowser(platformId)) return true;
 
-  return inject(AuthService).estaAutenticado()
-    ? inject(Router).createUrlTree(['/'])
-    : true;
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (auth.estaAutenticado()) return router.createUrlTree(['/']);
+  return auth.restaurarSessao().pipe(
+    map(sessao => sessao ? router.createUrlTree(['/']) : true),
+    catchError(() => of(true)),
+  );
 };
 
 export const adminGuard: CanActivateFn = () => {
@@ -38,15 +46,13 @@ export const adminGuard: CanActivateFn = () => {
 
   const auth = inject(AuthService);
   const router = inject(Router);
-  if (!auth.estaAutenticado()) return router.createUrlTree(['/login']);
-
   const autorizar = () => auth.ehAdministrador()
     ? true
     : router.createUrlTree(['/']);
 
-  if (auth.sessao()) return autorizar();
-  return auth.atualizarSessao().pipe(
-    map(() => autorizar()),
+  if (auth.estaAutenticado()) return autorizar();
+  return auth.restaurarSessao().pipe(
+    map(sessao => sessao ? autorizar() : router.createUrlTree(['/login'])),
     catchError(() => of(router.createUrlTree(['/login']))),
   );
 };

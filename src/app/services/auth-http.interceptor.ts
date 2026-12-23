@@ -8,14 +8,20 @@ export const authHttpInterceptor: HttpInterceptorFn = (requisicao, proximo) => {
   if (!environment.authEnabled) return proximo(requisicao);
 
   const auth = inject(AuthService);
-  const apiUrl = new URL(environment.apiUrl);
+  const origemAtual = typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
+  const apiUrl = new URL(environment.apiUrl, origemAtual);
   const requisicaoUrl = new URL(requisicao.url, apiUrl);
   if (requisicaoUrl.origin !== apiUrl.origin) return proximo(requisicao);
 
-  const token = auth.token();
-  const requisicaoAutenticada = token && !requisicao.headers.has('Authorization')
-    ? requisicao.clone({ setHeaders: { Authorization: token } })
-    : requisicao;
+  const metodoSeguro = ['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(requisicao.method);
+  const csrfToken = auth.sessao()?.csrfToken;
+  const setHeaders = !metodoSeguro && csrfToken && !requisicao.headers.has('X-CSRF-TOKEN')
+    ? { 'X-CSRF-TOKEN': csrfToken }
+    : undefined;
+  const requisicaoAutenticada = requisicao.clone({
+    withCredentials: true,
+    ...(setHeaders ? { setHeaders } : {}),
+  });
 
   return proximo(requisicaoAutenticada).pipe(
     catchError((erro: unknown) => {
