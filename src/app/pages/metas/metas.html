@@ -286,7 +286,7 @@
   </ng-container>
 
   <div *ngIf="modalDiariaAberto" class="modal-fundo" (click)="cancelarEdicaoDiaria()">
-    <form class="modal" (ngSubmit)="salvarDiaria()" (click)="$event.stopPropagation()">
+    <form class="modal modal-diaria" (ngSubmit)="salvarDiaria()" (click)="$event.stopPropagation()">
       <header>
         <div>
           <p class="eyebrow">Meta diária</p>
@@ -300,9 +300,28 @@
           <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
         </select>
       </label>
-      <label>Data
-        <input type="date" name="dataMetaDiaria" [(ngModel)]="formularioDiario.data" required />
+      <label *ngIf="metaDiariaEmEdicao">Data
+        <input type="date" name="dataMetaDiaria" [min]="inicioDiarias" [max]="fimDiarias" [(ngModel)]="formularioDiario.data" required />
       </label>
+      <fieldset *ngIf="!metaDiariaEmEdicao" class="seletor-dias">
+        <legend>Dias da semana</legend>
+        <p>Selecione um ou mais dias. Os valores abaixo serão aplicados a cada dia escolhido.</p>
+        <div class="seletor-dias-grade">
+          <button
+            *ngFor="let dia of diasSelecaoMetaDiaria"
+            type="button"
+            [class.selecionado]="dia.selecionado"
+            [class.com-meta]="dia.possuiMeta"
+            [disabled]="dia.possuiMeta"
+            [attr.aria-pressed]="dia.selecionado"
+            [attr.aria-label]="dia.possuiMeta ? dia.diaSemana + ' ' + dia.diaMes + ', já possui meta' : dia.diaSemana + ' ' + dia.diaMes"
+            (click)="alternarDataDiaria(dia.data)">
+            <span>{{ dia.diaSemana }}</span>
+            <strong>{{ dia.diaMes }}</strong>
+            <small>{{ dia.possuiMeta ? 'Já cadastrada' : (dia.selecionado ? 'Selecionado' : 'Selecionar') }}</small>
+          </button>
+        </div>
+      </fieldset>
       <label>Horas de estudo
         <input type="number" name="horasMetaDiaria" min="0.25" step="0.25" [(ngModel)]="formularioDiario.horas" placeholder="Opcional" />
       </label>
@@ -312,10 +331,17 @@
       <label>Percentual mínimo de acertos (%)
         <input type="number" name="percentualMetaDiaria" min="1" max="100" step="1" [(ngModel)]="formularioDiario.percentualAcertos" placeholder="Opcional" />
       </label>
+      <aside *ngIf="avisoMetaSemanalDiaria as aviso" class="aviso-meta-semanal" role="status">
+        <strong>Atenção: as metas diárias ultrapassam a meta semanal.</strong>
+        <span *ngIf="aviso.totalMinutos !== null">Tempo: {{ formatarDuracao(aviso.totalMinutos) }} planejado de {{ formatarDuracao(aviso.metaMinutos!) }} na semana.</span>
+        <span *ngIf="aviso.totalQuestoes !== null">Questões: {{ aviso.totalQuestoes }} planejadas de {{ aviso.metaQuestoes }} na semana.</span>
+        <small>Se esse planejamento for intencional, você ainda pode salvar normalmente.</small>
+      </aside>
+      <p *ngIf="erroDiariaModal" class="mensagem erro erro-modal" role="alert">{{ erroDiariaModal }}</p>
       <p class="modal-ajuda">Preencha pelo menos uma meta: tempo, questões ou percentual de acertos.</p>
       <footer>
         <button type="button" (click)="cancelarEdicaoDiaria()">Cancelar</button>
-        <button class="primary" type="submit" [disabled]="salvandoDiaria">{{ salvandoDiaria ? 'Salvando...' : 'Salvar meta' }}</button>
+        <button class="primary" type="submit" [disabled]="salvandoDiaria">{{ salvandoDiaria ? 'Salvando...' : (metaDiariaEmEdicao ? 'Salvar meta' : 'Salvar metas') }}</button>
       </footer>
     </form>
   </div>

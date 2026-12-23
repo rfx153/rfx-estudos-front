@@ -1,7 +1,7 @@
 import { CommonModule, formatDate } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { timeout } from 'rxjs';
+import { catchError, forkJoin, map, of, timeout } from 'rxjs';
 import { Materia, MateriaService } from '../../services/materia.service';
 import {
   MetaDiaria,
@@ -49,6 +49,21 @@ interface MetaResumoGeral {
   percentualAcertosRealizado?: number | null;
 }
 
+interface DiaSelecaoMetaDiaria {
+  data: string;
+  diaSemana: string;
+  diaMes: string;
+  selecionado: boolean;
+  possuiMeta: boolean;
+}
+
+interface AvisoMetaSemanal {
+  totalMinutos: number | null;
+  metaMinutos: number | null;
+  totalQuestoes: number | null;
+  metaQuestoes: number | null;
+}
+
 @Component({
   selector: 'app-metas',
   standalone: true,
@@ -93,6 +108,9 @@ export class MetasComponent implements OnInit {
   salvandoDiaria = false;
   modalDiariaAberto = false;
   metaDiariaEmEdicao: MetaDiaria | null = null;
+  datasDiariasSelecionadas: string[] = [];
+  metaSemanalDasDiarias: MetaSemanalResumo | null = null;
+  erroDiariaModal = '';
   formularioDiario = {
     data: '',
     horas: null as number | null,
@@ -263,6 +281,53 @@ export class MetasComponent implements OnInit {
     return `${inicio.toLocaleDateString('pt-BR')} a ${fim.toLocaleDateString('pt-BR')}`;
   }
 
+  get diasSelecaoMetaDiaria(): DiaSelecaoMetaDiaria[] {
+    const inicio = this.dataLocal(this.inicioDiarias);
+    const datasComMeta = new Set(this.metasDiarias.map(meta => meta.data));
+    return Array.from({ length: 7 }, (_, indice) => {
+      const data = new Date(inicio);
+      data.setDate(inicio.getDate() + indice);
+      const dataFormatada = formatDate(data, 'yyyy-MM-dd', 'en-US');
+      return {
+        data: dataFormatada,
+        diaSemana: data.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
+        diaMes: data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        selecionado: this.datasDiariasSelecionadas.includes(dataFormatada),
+        possuiMeta: datasComMeta.has(dataFormatada),
+      };
+    });
+  }
+
+  get avisoMetaSemanalDiaria(): AvisoMetaSemanal | null {
+    const metaSemanal = this.metaSemanalDasDiarias;
+    if (!metaSemanal) return null;
+
+    const metasExistentes = this.metasDiarias.filter(meta => meta.id !== this.metaDiariaEmEdicao?.id);
+    const quantidadeNovasMetas = this.metaDiariaEmEdicao ? 1 : this.datasDiariasSelecionadas.length;
+    const horas = this.formularioDiario.horas == null ? null : Number(this.formularioDiario.horas);
+    const questoes = this.formularioDiario.questoes == null ? null : Number(this.formularioDiario.questoes);
+    const minutosPorDia = horas != null && Number.isFinite(horas) && horas > 0
+      ? Math.round(horas * 60)
+      : 0;
+    const questoesPorDia = questoes != null && Number.isFinite(questoes) && questoes > 0
+      ? questoes
+      : 0;
+    const totalMinutos = metasExistentes.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0)
+      + (minutosPorDia * quantidadeNovasMetas);
+    const totalQuestoes = metasExistentes.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0)
+      + (questoesPorDia * quantidadeNovasMetas);
+    const excedeMinutos = metaSemanal.metaMinutos != null && totalMinutos > metaSemanal.metaMinutos;
+    const excedeQuestoes = metaSemanal.metaQuestoes != null && totalQuestoes > metaSemanal.metaQuestoes;
+
+    if (!excedeMinutos && !excedeQuestoes) return null;
+    return {
+      totalMinutos: excedeMinutos ? totalMinutos : null,
+      metaMinutos: excedeMinutos ? metaSemanal.metaMinutos : null,
+      totalQuestoes: excedeQuestoes ? totalQuestoes : null,
+      metaQuestoes: excedeQuestoes ? metaSemanal.metaQuestoes : null,
+    };
+  }
+
   get tituloPeriodoSemanal(): string {
     const inicio = this.dataLocal(this.inicioSemanal);
     const fim = this.dataLocal(this.fimSemanal);
@@ -304,6 +369,7 @@ export class MetasComponent implements OnInit {
   mudarTipoMeta(tipo: 'DIARIA' | 'SEMANAL' | 'MENSAL' | 'POR_MATERIA'): void {
     this.tipoMeta = tipo;
     this.erro = '';
+    if (tipo === 'DIARIA') this.carregarMetaSemanalDasDiarias();
   }
 
   navegarSemanal(direcao: number): void {
@@ -415,15 +481,31 @@ export class MetasComponent implements OnInit {
 
   abrirCriacaoDiaria(): void {
     this.metaDiariaEmEdicao = null;
+    const hoje = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+    const datasDisponiveis = this.diasSelecaoMetaDiaria
+      .filter(dia => !dia.possuiMeta)
+      .map(dia => dia.data);
+    const dataInicial = datasDisponiveis.includes(hoje) ? hoje : datasDisponiveis[0] ?? '';
+    this.datasDiariasSelecionadas = dataInicial ? [dataInicial] : [];
     this.formularioDiario = {
-      data: formatDate(new Date(), 'yyyy-MM-dd', 'en-US'),
+      data: dataInicial,
       horas: null,
       questoes: null,
       percentualAcertos: null,
     };
     this.erro = '';
+    this.erroDiariaModal = '';
     this.categoriaCriacaoId = this.perfil.categoriaId;
     this.modalDiariaAberto = true;
+  }
+
+  alternarDataDiaria(data: string): void {
+    if (this.metasDiarias.some(meta => meta.data === data)) return;
+    this.erroDiariaModal = '';
+    this.datasDiariasSelecionadas = this.datasDiariasSelecionadas.includes(data)
+      ? this.datasDiariasSelecionadas.filter(dataSelecionada => dataSelecionada !== data)
+      : [...this.datasDiariasSelecionadas, data].sort();
+    this.formularioDiario.data = this.datasDiariasSelecionadas[0] ?? '';
   }
 
   editarDiaria(meta: MetaDiariaResumo): void {
@@ -442,13 +524,17 @@ export class MetasComponent implements OnInit {
       questoes: meta.metaQuestoes,
       percentualAcertos: meta.metaPercentualAcertos,
     };
+    this.datasDiariasSelecionadas = [meta.data];
     this.erro = '';
+    this.erroDiariaModal = '';
     this.modalDiariaAberto = true;
   }
 
   cancelarEdicaoDiaria(): void {
     this.metaDiariaEmEdicao = null;
     this.modalDiariaAberto = false;
+    this.datasDiariasSelecionadas = [];
+    this.erroDiariaModal = '';
     this.formularioDiario = { data: '', horas: null, questoes: null, percentualAcertos: null };
     this.categoriaCriacaoId = null;
   }
@@ -456,7 +542,7 @@ export class MetasComponent implements OnInit {
   salvarDiaria(): void {
     const categoriaId = this.categoriaDaMeta(this.metaDiariaEmEdicao?.categoriaId);
     if (!this.metaDiariaEmEdicao && categoriaId == null) {
-      this.erro = 'Escolha em qual categoria a meta será salva.';
+      this.erroDiariaModal = 'Escolha em qual categoria a meta será salva.';
       return;
     }
     const horas = this.formularioDiario.horas == null ? null : Number(this.formularioDiario.horas);
@@ -468,33 +554,73 @@ export class MetasComponent implements OnInit {
     const valoresInvalidos = (metaMinutos !== null && (!Number.isFinite(metaMinutos) || metaMinutos <= 0))
       || (metaQuestoes !== null && (!Number.isInteger(metaQuestoes) || metaQuestoes <= 0))
       || (metaPercentualAcertos !== null && (!Number.isInteger(metaPercentualAcertos) || metaPercentualAcertos < 1 || metaPercentualAcertos > 100));
-    if (!this.formularioDiario.data || valoresInvalidos || (metaMinutos === null && metaQuestoes === null && metaPercentualAcertos === null)) {
-      this.erro = 'Informe a data e pelo menos uma meta válida: horas, questões ou percentual entre 1% e 100%.';
+    const datas = this.metaDiariaEmEdicao
+      ? [this.formularioDiario.data]
+      : this.datasDiariasSelecionadas;
+    if (!datas.length || datas.some(data => !data) || valoresInvalidos || (metaMinutos === null && metaQuestoes === null && metaPercentualAcertos === null)) {
+      this.erroDiariaModal = 'Selecione pelo menos um dia e informe uma meta válida: horas, questões ou percentual entre 1% e 100%.';
       return;
     }
 
-    const payload = {
+    this.salvandoDiaria = true;
+    this.erro = '';
+    this.erroDiariaModal = '';
+
+    if (this.metaDiariaEmEdicao) {
+      const payload = {
+        categoriaId: categoriaId ?? undefined,
+        data: datas[0],
+        metaMinutos,
+        metaQuestoes,
+        metaPercentualAcertos,
+      };
+      this.metaDiariaService.atualizar(this.metaDiariaEmEdicao.id, payload).subscribe({
+        next: () => {
+          this.salvandoDiaria = false;
+          this.cancelarEdicaoDiaria();
+          this.carregarMetasDiarias();
+        },
+        error: () => {
+          this.salvandoDiaria = false;
+          this.erroDiariaModal = 'Não foi possível salvar a meta. Essa data pode já possuir uma meta.';
+        },
+      });
+      return;
+    }
+
+    const requisicoes = datas.map(data => this.metaDiariaService.criar({
       categoriaId: categoriaId ?? undefined,
-      data: this.formularioDiario.data,
+      data,
       metaMinutos,
       metaQuestoes,
       metaPercentualAcertos,
-    };
-    const requisicao = this.metaDiariaEmEdicao
-      ? this.metaDiariaService.atualizar(this.metaDiariaEmEdicao.id, payload)
-      : this.metaDiariaService.criar(payload);
+    }).pipe(
+      map(() => ({ data, sucesso: true })),
+      catchError(() => of({ data, sucesso: false })),
+    ));
 
-    this.salvandoDiaria = true;
-    this.erro = '';
-    requisicao.subscribe({
-      next: () => {
+    forkJoin(requisicoes).subscribe({
+      next: resultados => {
+        const datasComErro = resultados
+          .filter(resultado => !resultado.sucesso)
+          .map(resultado => resultado.data);
         this.salvandoDiaria = false;
-        this.cancelarEdicaoDiaria();
+        if (!datasComErro.length) {
+          this.cancelarEdicaoDiaria();
+          this.carregarMetasDiarias();
+          return;
+        }
+        const quantidadeSalva = resultados.length - datasComErro.length;
+        this.datasDiariasSelecionadas = datasComErro;
+        this.formularioDiario.data = datasComErro[0] ?? '';
+        this.erroDiariaModal = quantidadeSalva
+          ? `${quantidadeSalva} meta(s) foram salvas, mas ${datasComErro.length} não puderam ser criadas. Revise os dias ainda selecionados.`
+          : 'Não foi possível criar as metas. Os dias selecionados podem já possuir uma meta.';
         this.carregarMetasDiarias();
       },
       error: () => {
         this.salvandoDiaria = false;
-        this.erro = 'Não foi possível salvar a meta. Essa data pode já possuir uma meta.';
+        this.erroDiariaModal = 'Não foi possível criar as metas diárias.';
       },
     });
   }
@@ -671,6 +797,7 @@ export class MetasComponent implements OnInit {
     this.inicioDiarias = formatDate(inicio, 'yyyy-MM-dd', 'en-US');
     this.fimDiarias = formatDate(fim, 'yyyy-MM-dd', 'en-US');
     this.carregarMetasDiarias();
+    this.carregarMetaSemanalDasDiarias();
   }
 
   private atualizarPeriodoSemanal(): void {
@@ -830,6 +957,23 @@ export class MetasComponent implements OnInit {
       error: () => {
         this.erro = 'Não foi possível carregar a meta semanal. Verifique se a migration foi executada.';
         this.carregandoSemanal = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private carregarMetaSemanalDasDiarias(): void {
+    if (!this.inicioDiarias || this.perfilGeral) {
+      this.metaSemanalDasDiarias = null;
+      return;
+    }
+    this.metaSemanalService.resumir(this.inicioDiarias).pipe(timeout(15000)).subscribe({
+      next: metas => {
+        this.metaSemanalDasDiarias = metas[0] ?? null;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.metaSemanalDasDiarias = null;
         this.cdr.detectChanges();
       },
     });
