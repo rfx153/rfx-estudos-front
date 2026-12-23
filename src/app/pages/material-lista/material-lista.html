@@ -22,8 +22,8 @@
         <nz-form-item *ngIf="destino !== 'BIBLIOTECA'">
           <nz-form-label nzRequired>Planejamento</nz-form-label>
           <nz-form-control>
-            <nz-select [ngModel]="planejamentoId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alterarPlanejamento($event)" nzShowSearch nzPlaceHolder="Selecione o planejamento">
-              <nz-option *ngFor="let planejamento of planejamentos" [nzValue]="planejamento.id" [nzLabel]="planejamento.nome"></nz-option>
+            <nz-select [ngModel]="planejamentoId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alterarPlanejamento($event)" nzShowSearch nzPlaceHolder="Selecione o planejamento" [nzLoading]="carregandoPlanejamentos" [nzDisabled]="carregandoPlanejamentos">
+              <nz-option *ngFor="let planejamento of planejamentos; trackBy: identificarPorId" [nzValue]="planejamento.id" [nzLabel]="planejamento.nome"></nz-option>
             </nz-select>
           </nz-form-control>
         </nz-form-item>
@@ -75,6 +75,12 @@
     </div>
 
     <app-content-state
+      *ngIf="carregando"
+      kind="loading"
+      title="Carregando materiais"
+      description="Consultando o acervo com os filtros informados."
+      [compact]="true" />
+    <app-content-state
       *ngIf="!carregando && !pesquisaRealizada"
       title="Consulte a biblioteca"
       description="Informe um nome ou selecione um tipo para consultar a biblioteca."
@@ -85,7 +91,7 @@
       description="Ajuste os filtros e tente novamente."
       [compact]="true" />
     <div class="material-list">
-      <article class="material-item" *ngFor="let material of materiais" [class.inactive]="material.ativo === false">
+      <article class="material-item" *ngFor="let material of materiais; trackBy: identificarPorId" [class.inactive]="material.ativo === false">
         <div class="material-summary">
           <div>
           <div class="material-title">
@@ -112,7 +118,7 @@
           <p class="empty" *ngIf="!carregandoEstrutura && !estrutura.length">Nenhum item cadastrado.</p>
 
           <ng-template #estruturaTemplate let-itens let-nivel="nivel">
-            <ng-container *ngFor="let item of itens">
+            <ng-container *ngFor="let item of itens; trackBy: identificarPorId">
               <div class="structure-item" [style.--item-level]="nivel">
                 <div class="structure-item-main">
                   <span class="structure-type">{{ nomeTipoItem(item.tipo) }}</span>

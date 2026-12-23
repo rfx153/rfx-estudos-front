@@ -100,21 +100,20 @@ export class MaterialListaComponent implements OnInit {
   itemEditando?: MaterialItem;
   carregandoEstrutura = false;
   salvandoItem = false;
+  carregandoPlanejamentos = false;
+  private planejamentosCarregados = false;
 
   ngOnInit(): void {
     this.service.listarTipos().subscribe({
       next: tipos => (this.tipos = tipos),
       error: () => this.message.error('Não foi possível carregar os tipos de material.'),
     });
-    this.planejamentoService.listarTodos().subscribe({
-      next: planejamentos => (this.planejamentos = planejamentos.filter(item => item.ativo !== false)),
-      error: () => this.message.error('Não foi possível carregar os planejamentos.'),
-    });
   }
 
   alterarDestino(destino: (typeof this.destinos)[number]): void {
     this.destino = destino;
     if (destino === 'BIBLIOTECA') return;
+    this.carregarPlanejamentos();
     if (!this.planejamentoId) {
       this.materiasPlanejadas = [];
       this.assuntosPlanejados = [];
@@ -355,6 +354,10 @@ export class MaterialListaComponent implements OnInit {
     return this.tiposItem.find(opcao => opcao.valor === tipo)?.nome ?? tipo;
   }
 
+  identificarPorId(_: number, item: { id?: number }): number | undefined {
+    return item.id;
+  }
+
   cancelarEdicao(): void {
     this.materialEditando = undefined;
     this.form.reset({ tipoMaterialId: null, nome: '', link: '', descricao: '' });
@@ -382,6 +385,21 @@ export class MaterialListaComponent implements OnInit {
       .subscribe({
         next: estrutura => (this.estrutura = estrutura),
         error: () => this.message.error('Não foi possível carregar a estrutura do material.'),
+      });
+  }
+
+  private carregarPlanejamentos(): void {
+    if (this.planejamentosCarregados || this.carregandoPlanejamentos) return;
+
+    this.carregandoPlanejamentos = true;
+    this.planejamentoService.listarTodos()
+      .pipe(finalize(() => (this.carregandoPlanejamentos = false)))
+      .subscribe({
+        next: planejamentos => {
+          this.planejamentos = planejamentos.filter(item => item.ativo !== false);
+          this.planejamentosCarregados = true;
+        },
+        error: () => this.message.error('Não foi possível carregar os planejamentos.'),
       });
   }
 

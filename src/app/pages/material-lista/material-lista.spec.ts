@@ -5,15 +5,21 @@ import { provideNzI18n, pt_BR } from 'ng-zorro-antd/i18n';
 import { NzMessageService } from 'ng-zorro-antd/message';
 
 import { MaterialService } from '../../services/material.service';
+import { PlanejamentoService } from '../../services/planejamento.service';
 import { MaterialListaComponent } from './material-lista';
 
 describe('MaterialListaComponent', () => {
   let listar: ReturnType<typeof vi.fn>;
   let listarEstrutura: ReturnType<typeof vi.fn>;
+  let listarPlanejamentos: ReturnType<typeof vi.fn>;
   let aviso: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     listar = vi.fn(() => of([]));
+    listarPlanejamentos = vi.fn(() => of([
+      { id: 2, nome: 'Planejamento ativo', ativo: true },
+      { id: 3, nome: 'Planejamento inativo', ativo: false },
+    ]));
     listarEstrutura = vi.fn(() => of([{
       id: 10,
       itemPaiId: null,
@@ -41,6 +47,10 @@ describe('MaterialListaComponent', () => {
           provide: NzMessageService,
           useValue: { warning: aviso, success: vi.fn(), error: vi.fn() },
         },
+        {
+          provide: PlanejamentoService,
+          useValue: { listarTodos: listarPlanejamentos },
+        },
       ],
     }).compileComponents();
   });
@@ -50,10 +60,23 @@ describe('MaterialListaComponent', () => {
     fixture.detectChanges();
 
     expect(listar).not.toHaveBeenCalled();
+    expect(listarPlanejamentos).not.toHaveBeenCalled();
     expect(fixture.componentInstance.pesquisaRealizada).toBe(false);
     expect(fixture.nativeElement.textContent).toContain(
       'Informe um nome ou selecione um tipo para consultar a biblioteca.',
     );
+  });
+
+  it('deve carregar planejamentos somente quando um destino vinculado for escolhido', () => {
+    const fixture = TestBed.createComponent(MaterialListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.alterarDestino('PLANEJAMENTO');
+    component.alterarDestino('MATERIA');
+
+    expect(listarPlanejamentos).toHaveBeenCalledOnce();
+    expect(component.planejamentos.map(item => item.nome)).toEqual(['Planejamento ativo']);
   });
 
   it('deve carregar materiais somente depois de aplicar um filtro', () => {

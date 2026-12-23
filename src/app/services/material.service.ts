@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 
 export interface TipoMaterial {
@@ -61,6 +61,7 @@ export class MaterialService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/materiais`;
   private readonly tiposUrl = `${environment.apiUrl}/tipos-material`;
+  private tiposCache$?: Observable<TipoMaterial[]>;
 
   listar(nome?: string, tipoMaterialId?: number | null, incluirInativos = false): Observable<Material[]> {
     let params = new HttpParams();
@@ -71,7 +72,12 @@ export class MaterialService {
   }
 
   listarTipos(): Observable<TipoMaterial[]> {
-    return this.http.get<TipoMaterial[]>(this.tiposUrl);
+    if (!this.tiposCache$) {
+      this.tiposCache$ = this.http
+        .get<TipoMaterial[]>(this.tiposUrl)
+        .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    }
+    return this.tiposCache$;
   }
 
   criar(dados: MaterialRequest): Observable<Material> {
