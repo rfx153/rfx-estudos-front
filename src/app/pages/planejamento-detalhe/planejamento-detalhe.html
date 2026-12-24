@@ -64,8 +64,11 @@
       </div>
     </div>
     <div class="planning-loading" *ngIf="carregandoMaterias">Carregando matérias...</div>
-    <div class="empty-state" *ngIf="!carregandoMaterias && !materiasPlanejadas.length">
-      Nenhuma matéria adicionada. Comece pelo botão acima.
+    <div
+      class="empty-state"
+      *ngIf="!carregandoMaterias && !carregandoGruposMaterias && !materiasPlanejadas.length && !gruposMaterias.length && !materiaisPlanejamento.length"
+    >
+      Nenhum conteúdo adicionado.
     </div>
 
     <ng-template #materiaCard let-item let-principal="principal">
@@ -131,28 +134,27 @@
         </div>
 
         <div class="accordion-body" *ngIf="materiaSelecionada?.id === item.id">
-          <section class="matter-discursivas">
+          @let discursivasMateria = discursivasDaMateria(item);
+          <div class="content-heading">
+            <h4>Conteúdo da matéria</h4>
+            <button nz-button nzType="primary" type="button" (click)="abrirGrupo()">
+              + Adicionar conteúdo
+            </button>
+          </div>
+          <div class="inline-loading" *ngIf="carregandoGrupos || carregandoDiscursivas">Carregando...</div>
+          <div
+            class="subtle-empty"
+            *ngIf="!carregandoGrupos && !carregandoDiscursivas && !grupos.length && !discursivasMateria.length && !quantidadeMateriaisMateria(item)"
+          >
+            Nenhum conteúdo adicionado.
+          </div>
+
+          <section class="matter-discursivas" *ngIf="!carregandoDiscursivas && discursivasMateria.length">
             <div class="content-heading">
-              <div>
-                <h4>Discursivas</h4>
-                <p>Redações, estudos de caso e outras respostas abertas desta matéria.</p>
-              </div>
-              <button nz-button nzType="primary" type="button" (click)="abrirGrupo()">
-                + Adicionar conteúdo
-              </button>
+              <h4>Discursivas</h4>
             </div>
-            <div class="inline-loading" *ngIf="carregandoDiscursivas">Carregando...</div>
-            <div
-              class="subtle-empty"
-              *ngIf="!carregandoDiscursivas && !discursivasDaMateria(item).length"
-            >
-              Nenhuma discursiva adicionada nesta matéria.
-            </div>
-            <div
-              class="discursivas-list"
-              *ngIf="!carregandoDiscursivas && discursivasDaMateria(item).length"
-            >
-              <article class="discursiva-card" *ngFor="let discursiva of discursivasDaMateria(item)">
+            <div class="discursivas-list">
+              <article class="discursiva-card" *ngFor="let discursiva of discursivasMateria">
                 <div class="discursiva-main">
                   <div class="discursiva-tags">
                     <span>{{ rotuloTipoDiscursiva(discursiva.tipo) }}</span>
@@ -170,15 +172,8 @@
             </div>
           </section>
 
-          <div class="content-heading">
-            <div>
-              <h4>Blocos e assuntos</h4>
-              <p>Agrupe assuntos relacionados ou use um bloco individual.</p>
-            </div>
-          </div>
-          <div class="inline-loading" *ngIf="carregandoGrupos">Carregando...</div>
-          <div class="subtle-empty" *ngIf="!carregandoGrupos && !grupos.length">
-            Nenhum bloco adicionado.
+          <div class="content-heading" *ngIf="!carregandoGrupos && grupos.length">
+            <h4>Blocos e assuntos</h4>
           </div>
 
           <div class="groups-list" *ngIf="!carregandoGrupos && grupos.length">
@@ -260,7 +255,7 @@
                 </div>
                 <div class="inline-loading" *ngIf="carregandoItens">Carregando...</div>
                 <div class="subtle-empty" *ngIf="!carregandoItens && !itens.length">
-                  Nenhum assunto adicionado.
+                  Nenhum conteúdo adicionado.
                 </div>
                 <div class="topics-list" *ngIf="!carregandoItens && itens.length">
                   <article
@@ -371,7 +366,7 @@
             </button>
           </div>
           <div class="subtle-empty" *ngIf="!materiasDoGrupo(grupo).length">
-            Nenhuma matéria adicionada a este bloco.
+            Nenhum conteúdo adicionado.
           </div>
           <div class="accordion-list" *ngIf="materiasDoGrupo(grupo).length">
             <ng-container

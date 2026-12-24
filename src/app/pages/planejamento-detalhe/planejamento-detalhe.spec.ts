@@ -143,4 +143,35 @@ describe('PlanejamentoDetalheComponent', () => {
     expect(component.modalDiscursivaAberto).toBe(true);
     expect(component.discursivaMateriaSelecionada).toBe(materiasPlanejadas[0]);
   });
+
+  it('exibe uma única mensagem vazia apenas quando a matéria está sem conteúdo', () => {
+    planejamentoService['buscarEstrutura'] = () => of({ ...estrutura, grupos: [estrutura.grupos[0]] });
+    const fixture = TestBed.createComponent(PlanejamentoDetalheComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const pagina: HTMLElement = fixture.nativeElement;
+
+    component.selecionarMateria(materiasPlanejadas[0]);
+    fixture.detectChanges();
+    expect(pagina.querySelector('.accordion-body')?.textContent).toContain('Teoria');
+    expect(pagina.querySelector('.accordion-body .subtle-empty')).toBeNull();
+
+    component.selecionarMateria(materiasPlanejadas[1]);
+    fixture.detectChanges();
+    const estadosVazios = pagina.querySelectorAll('.accordion-body .subtle-empty');
+    expect(estadosVazios).toHaveLength(1);
+    expect(estadosVazios[0].textContent.trim()).toBe('Nenhum conteúdo adicionado.');
+    expect(pagina.querySelector('.accordion-body')?.textContent).toContain('+ Adicionar conteúdo');
+
+    planejamentoService['listarDiscursivas'] = () => of([{
+      planejamento: { id: 1, nome: 'Plano de estudos' },
+      planejamentoMateria: materiasPlanejadas[1],
+      tema: 'Redação de prática',
+      tipo: 'REDACAO',
+    }]);
+    component.carregarDiscursivas();
+    fixture.detectChanges();
+    expect(pagina.querySelector('.discursiva-card')?.textContent).toContain('Redação de prática');
+    expect(pagina.querySelector('.accordion-body .subtle-empty')).toBeNull();
+  });
 });
