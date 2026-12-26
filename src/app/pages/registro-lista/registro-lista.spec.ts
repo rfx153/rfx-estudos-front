@@ -486,6 +486,32 @@ describe('RegistroListaComponent', () => {
     expect(criarRegistro.mock.calls[0][0]).not.toHaveProperty('resultadosQuestoes');
   });
 
+  it('recupera os totais ao abrir a correção de um registro e mantém as alterações ao reabrir', () => {
+    history.replaceState({ registroParaEditar: {
+      id: 42, questoesFeitas: 5, questoesAcertadas: 3,
+      dataEstudo: '2026-12-09', horarioInicio: '08:00:00', tempoEstudado: '01:00:00',
+    } }, '');
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.abrirCorrecaoRapida();
+    expect(component.listasCorrecoesRapidas).toHaveLength(1);
+    expect(component.questoes).toHaveLength(5);
+    expect(component.totalQuestoesCorretas()).toBe(3);
+    component.adicionarQuestaoNaLista(1, false);
+    expect(component.validateForm.get('questoesFeitas')?.value).toBe(6);
+    expect(component.validateForm.get('questoesAcertadas')?.value).toBe(3);
+
+    component.questoesAbaAberta = false;
+    component.abrirCorrecaoRapida();
+    expect(component.questoes).toHaveLength(6);
+    component.nomeNovaListaCorrecao = 'Outra lista';
+    component.adicionarListaCorrecaoRapida();
+    expect(component.validateForm.get('questoesFeitas')?.value).toBe(6);
+    fixture.destroy();
+  });
+
   it('deve remover uma questão e recalcular os totais', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();

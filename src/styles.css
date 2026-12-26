@@ -105,7 +105,7 @@ html.dark-theme body {
 .question-goal {
   display: grid;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   padding: 14px 16px;
   border: 1px solid var(--border, #e5e7eb);
   border-radius: 9px;

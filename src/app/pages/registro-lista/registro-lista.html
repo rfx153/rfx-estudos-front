@@ -721,42 +721,12 @@
         </div>
       </div>
 
-      <section class="question-goal" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto" [class.question-goal-complete]="metaQuestoesAtingida">
-        <div class="question-goal-heading">
-          <div>
-            <span>Meta da sessão <small>opcional</small></span>
-            <p>Defina quantas questões pretende resolver. A meta não limita o registro.</p>
-          </div>
-          <label>
-            <nz-input-number
-              formControlName="metaQuestoes"
-              [nzMin]="1"
-              [nzStep]="5"
-              nzPlaceHolder="20">
-            </nz-input-number>
-            <span>questões</span>
-          </label>
-        </div>
-
-        <div class="question-goal-progress" *ngIf="metaQuestoes">
-          <div class="question-goal-status" aria-live="polite">
-            <strong *ngIf="!metaQuestoesAtingida">{{ questoesFeitasAtual }} de {{ metaQuestoes }} questões</strong>
-            <strong *ngIf="metaQuestoesAtingida">Meta atingida! Continue se quiser.</strong>
-            <small *ngIf="!metaQuestoesAtingida">Faltam {{ questoesFaltantesParaMeta }}</small>
-            <small *ngIf="metaQuestoesAtingida">{{ questoesFeitasAtual }} questões realizadas</small>
-          </div>
-          <div class="question-goal-track" role="progressbar" [attr.aria-valuenow]="questoesFeitasAtual" [attr.aria-valuemin]="0" [attr.aria-valuemax]="metaQuestoes">
-            <span [style.width.%]="percentualMetaQuestoes"></span>
-          </div>
-        </div>
-      </section>
-
       <div nz-row [nzGutter]="24" *ngIf="!ehRegistroDiscursivo && !ehRegistroTarefaProjeto">
         <div nz-col [nzSpan]="8">
           <nz-form-item>
             <nz-form-label>Questões Feitas</nz-form-label>
             <nz-form-control>
-              <nz-input-number formControlName="questoesFeitas" [nzMin]="0" style="width: 100%"></nz-input-number>
+              <nz-input-number formControlName="questoesFeitas" [nzMin]="0" [nzChangeOnWheel]="false" style="width: 100%"></nz-input-number>
             </nz-form-control>
           </nz-form-item>
         </div>
@@ -764,7 +734,7 @@
           <nz-form-item>
             <nz-form-label>Acertos</nz-form-label>
             <nz-form-control>
-              <nz-input-number formControlName="questoesAcertadas" [nzMin]="0" style="width: 100%"></nz-input-number>
+              <nz-input-number formControlName="questoesAcertadas" [nzMin]="0" [nzChangeOnWheel]="false" style="width: 100%"></nz-input-number>
             </nz-form-control>
           </nz-form-item>
         </div>
@@ -772,7 +742,7 @@
           <nz-form-item>
             <nz-form-label>Detalhes</nz-form-label>
             <nz-form-control>
-              <button nz-button nzSize="small" type="button" class="question-log-button" (click)="questoesAbaAberta = true; persistirRascunho()">
+              <button nz-button nzSize="small" type="button" class="question-log-button" (click)="abrirCorrecaoRapida()">
                 <i nz-icon nzType="plus"></i> Correção rápida
                 <span *ngIf="listasCorrecoesRapidas.length">({{ listasCorrecoesRapidas.length }} listas · {{ questoes.length }} questões)</span>
               </button>
@@ -873,6 +843,35 @@
   (nzOnCancel)="questoesAbaAberta = false">
   <ng-container *nzModalContent>
     <div class="question-log-modal">
+      <section class="question-goal" [formGroup]="validateForm" [class.question-goal-complete]="metaQuestoesAtingida">
+        <div class="question-goal-heading">
+          <div>
+            <span>Meta da sessão <small>opcional</small></span>
+            <p>Defina quantas questões pretende resolver. A meta não limita o registro.</p>
+          </div>
+          <label>
+            <nz-input-number
+              formControlName="metaQuestoes"
+              [nzMin]="1"
+              [nzStep]="5"
+              nzPlaceHolder="20">
+            </nz-input-number>
+            <span>questões</span>
+          </label>
+        </div>
+
+        <div class="question-goal-progress" *ngIf="metaQuestoes">
+          <div class="question-goal-status" aria-live="polite">
+            <strong *ngIf="!metaQuestoesAtingida">{{ questoesFeitasAtual }} de {{ metaQuestoes }} questões</strong>
+            <strong *ngIf="metaQuestoesAtingida">Meta atingida! Continue se quiser.</strong>
+            <small *ngIf="!metaQuestoesAtingida">Faltam {{ questoesFaltantesParaMeta }}</small>
+            <small *ngIf="metaQuestoesAtingida">{{ questoesFeitasAtual }} questões realizadas</small>
+          </div>
+          <div class="question-goal-track" role="progressbar" [attr.aria-valuenow]="questoesFeitasAtual" [attr.aria-valuemin]="0" [attr.aria-valuemax]="metaQuestoes">
+            <span [style.width.%]="percentualMetaQuestoes"></span>
+          </div>
+        </div>
+      </section>
       <section class="question-quick-entry">
         <strong>Nova lista de correção</strong>
         <div class="question-list-create-row">
@@ -890,6 +889,9 @@
         </div>
       </section>
 
+      <p class="question-list-hint" *ngIf="listaCriadaDosTotais">
+        A lista foi montada com os totais salvos; a ordem original das questões não está disponível.
+      </p>
       <p class="question-list-hint">
         O total do registro soma as questões de todas as listas.
       </p>

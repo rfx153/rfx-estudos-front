@@ -221,6 +221,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   novaDiscursivaForm!: FormGroup;
   listasCorrecoesRapidas: ListaCorrecaoRapida[] = [];
   nomeNovaListaCorrecao = '';
+  correcaoEditadaInicializada = false;
+  listaCriadaDosTotais = false;
   buscandoAtividadesRecentes = false;
   modalDestinoAberto = false;
   destinosRegistro: PlanejamentoDestinoRegistro[] = [];
@@ -1779,6 +1781,25 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.router.navigate(['/novo-registro'], { state: { registroParaEditar: registro } });
   }
 
+  abrirCorrecaoRapida(): void {
+    if (this.modoEdicao && !this.correcaoEditadaInicializada) {
+      const feitas = Math.max(0, Math.trunc(Number(this.validateForm.get('questoesFeitas')?.value) || 0));
+      const acertos = Math.min(feitas, Math.max(0, Math.trunc(Number(this.validateForm.get('questoesAcertadas')?.value) || 0)));
+      this.listasCorrecoesRapidas = [{
+        id: 1,
+        nome: 'Questões do registro',
+        questoes: [
+          ...Array.from({ length: acertos }, () => ({ correta: true })),
+          ...Array.from({ length: feitas - acertos }, () => ({ correta: false })),
+        ],
+      }];
+      this.correcaoEditadaInicializada = true;
+      this.listaCriadaDosTotais = true;
+    }
+    this.questoesAbaAberta = true;
+    this.persistirRascunho();
+  }
+
   adicionarQuestao(correta: boolean): void {
     let lista = this.listasCorrecoesRapidas[0];
     if (!lista) {
@@ -1814,6 +1835,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   removerListaCorrecaoRapida(listaId: number): void {
+    if (listaId === 1) this.listaCriadaDosTotais = false;
     this.listasCorrecoesRapidas = this.listasCorrecoesRapidas.filter(lista => lista.id !== listaId);
     this.atualizarTotaisQuestoes();
   }
