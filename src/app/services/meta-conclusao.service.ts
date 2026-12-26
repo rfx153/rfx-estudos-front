@@ -4,7 +4,18 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 
 export type MetaConclusaoVinculo =
-  'SEM_VINCULO' | 'PLANEJAMENTO' | 'MATERIA' | 'ASSUNTO' | 'MATERIAL' | 'PROJETO' | 'ETAPA_PROJETO';
+  | 'SEM_VINCULO'
+  | 'PLANEJAMENTO'
+  | 'MATERIA'
+  | 'ASSUNTO'
+  | 'MATERIAL'
+  | 'PROJETO'
+  | 'ETAPA_PROJETO'
+  | 'MATERIA_PLANEJAMENTO'
+  | 'ASSUNTO_PLANEJAMENTO'
+  | 'ITEM_MATERIAL'
+  | 'MATERIAL_PLANEJAMENTO'
+  | 'ETAPA_MATERIAL_PLANEJAMENTO';
 
 export interface MetaConclusaoPayload {
   nome: string;
@@ -22,6 +33,17 @@ export interface MetaConclusao extends MetaConclusaoPayload {
   categoriaCor: string;
   concluida: boolean;
   vinculoNome: string | null;
+  vinculoRotulo?: string | null;
+  contextoTipo?: MetaConclusaoVinculo;
+  contextoId?: number | null;
+  contextoNome?: string | null;
+}
+
+export interface MetaConclusaoDestino {
+  tipoVinculo: MetaConclusaoVinculo;
+  id: number;
+  nome: string;
+  rotulo: string;
 }
 
 export interface MetaConclusaoOpcao {
@@ -48,6 +70,18 @@ export class MetaConclusaoService {
 
   criar(payload: MetaConclusaoPayload): Observable<MetaConclusao> {
     return this.http.post<MetaConclusao>(this.apiUrl, payload);
+  }
+
+  listarConteudos(
+    contextoTipo: MetaConclusaoVinculo,
+    contextoId: number,
+    categoriaId: number,
+  ): Observable<MetaConclusaoDestino[]> {
+    const params = new HttpParams()
+      .set('contextoTipo', contextoTipo)
+      .set('contextoId', contextoId)
+      .set('categoriaId', categoriaId);
+    return this.http.get<MetaConclusaoDestino[]>(`${this.apiUrl}/conteudos`, { params });
   }
 
   atualizar(id: number, payload: MetaConclusaoPayload): Observable<MetaConclusao> {

@@ -8,6 +8,7 @@ import {
   MetaConclusaoPayload,
   MetaConclusaoService,
   MetaConclusaoVinculo,
+  MetaConclusaoDestino,
 } from '../../../services/meta-conclusao.service';
 import { PerfilService } from '../../../services/perfil.service';
 
@@ -34,6 +35,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   protected readonly perfil = inject(PerfilService);
   private readonly requisicoes = new Subscription();
   private opcoesSubscription?: Subscription;
+  private conteudosSubscription?: Subscription;
 
   readonly tiposVinculo: { valor: MetaConclusaoVinculo; nome: string }[] = [
     { valor: 'SEM_VINCULO', nome: 'Sem vínculo' },
@@ -43,7 +45,17 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     { valor: 'MATERIAL', nome: 'Material' },
     { valor: 'PROJETO', nome: 'Projeto' },
     { valor: 'ETAPA_PROJETO', nome: 'Etapa de projeto' },
+    { valor: 'MATERIA_PLANEJAMENTO', nome: 'Matéria do planejamento' },
+    { valor: 'ASSUNTO_PLANEJAMENTO', nome: 'Assunto do planejamento' },
+    { valor: 'ITEM_MATERIAL', nome: 'Conteúdo do material' },
+    { valor: 'MATERIAL_PLANEJAMENTO', nome: 'Material do planejamento' },
+    { valor: 'ETAPA_MATERIAL_PLANEJAMENTO', nome: 'Conteúdo do material no planejamento' },
   ];
+  readonly origensVinculo = this.tiposVinculo.filter((tipo) =>
+    ['SEM_VINCULO', 'PLANEJAMENTO', 'MATERIAL', 'PROJETO', 'MATERIA', 'ASSUNTO'].includes(
+      tipo.valor,
+    ),
+  );
 
   metas: MetaConclusao[] = [];
   carregando = false;
@@ -59,6 +71,11 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   opcoesVinculo: MetaConclusaoOpcao[] = [];
   carregandoOpcoes = false;
   erroOpcoes = '';
+  origemVinculo: MetaConclusaoVinculo = 'SEM_VINCULO';
+  contextoId: number | null = null;
+  conteudos: MetaConclusaoDestino[] = [];
+  carregandoConteudos = false;
+  erroConteudos = '';
   readonly atualizandoIds = new Set<number>();
 
   ngOnInit(): void {
@@ -67,6 +84,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.opcoesSubscription?.unsubscribe();
+    this.conteudosSubscription?.unsubscribe();
     this.requisicoes.unsubscribe();
   }
 
@@ -121,6 +139,8 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
 
   abrirFormulario(meta?: MetaConclusao): void {
     this.metaEmEdicao = meta ?? null;
+    this.origemVinculo = meta?.contextoTipo ?? meta?.tipoVinculo ?? 'SEM_VINCULO';
+    this.contextoId = meta?.contextoId ?? meta?.vinculoId ?? null;
     this.formulario = meta
       ? {
           nome: meta.nome,
@@ -140,17 +160,27 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   fecharFormulario(): void {
     if (this.salvando) return;
     this.opcoesSubscription?.unsubscribe();
+    this.conteudosSubscription?.unsubscribe();
     this.modalAberto = false;
     this.metaEmEdicao = null;
   }
 
   carregarVinculos(limparSelecao = true): void {
     this.opcoesSubscription?.unsubscribe();
+    this.conteudosSubscription?.unsubscribe();
+    this.conteudos = [];
+    this.carregandoConteudos = false;
+    this.erroConteudos = '';
     this.carregandoOpcoes = false;
     this.opcoesVinculo = [];
     this.erroOpcoes = '';
-    if (limparSelecao) this.formulario.vinculoId = null;
-    const { tipoVinculo, categoriaId } = this.formulario;
+    if (limparSelecao) {
+      this.formulario.tipoVinculo = this.origemVinculo;
+      this.formulario.vinculoId = null;
+      this.contextoId = null;
+    }
+    const tipoVinculo = this.origemVinculo;
+    const { categoriaId } = this.formulario;
     if (tipoVinculo === 'SEM_VINCULO' || categoriaId == null) return;
 
     this.carregandoOpcoes = true;
@@ -168,22 +198,109 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
           this.opcoesVinculo = opcoes;
           const meta = this.metaEmEdicao;
           if (
-            meta?.vinculoId &&
-            meta.vinculoNome &&
+            this.contextoId != null &&
+            meta &&
             meta.categoriaId === categoriaId &&
-            meta.tipoVinculo === tipoVinculo &&
-            meta.vinculoId === this.formulario.vinculoId &&
-            !opcoes.some((opcao) => opcao.id === meta.vinculoId)
+            !opcoes.some((opcao) => opcao.id === this.contextoId)
           ) {
-            this.opcoesVinculo = [...opcoes, { id: meta.vinculoId, nome: meta.vinculoNome }];
+            this.opcoesVinculo = [
+              ...opcoes,
+              { id: this.contextoId, nome: meta.contextoNome ?? meta.vinculoNome ?? meta.nome },
+            ];
           }
+          if (!limparSelecao && this.contextoId != null) this.carregarConteudos(false);
         },
         error: () => (this.erroOpcoes = 'Não foi possível carregar os vínculos. Tente novamente.'),
       });
   }
 
+  get possuiConteudos(): boolean {
+    return ['PLANEJAMENTO', 'MATERIAL', 'PROJETO'].includes(this.origemVinculo);
+  }
+
+  get conteudoSelecionado(): string {
+    return this.formulario.tipoVinculo === this.origemVinculo
+      ? ''
+      : `${this.formulario.tipoVinculo}:${this.formulario.vinculoId}`;
+  }
+
+  get rotuloItemCompleto(): string {
+    if (this.origemVinculo === 'PLANEJAMENTO') return 'Todo o planejamento';
+    if (this.origemVinculo === 'MATERIAL') return 'Todo o material';
+    return 'Todo o projeto';
+  }
+
+  carregarConteudos(limparSelecao = true): void {
+    this.conteudosSubscription?.unsubscribe();
+    this.conteudos = [];
+    this.carregandoConteudos = false;
+    this.erroConteudos = '';
+    if (limparSelecao) {
+      this.formulario.tipoVinculo = this.origemVinculo;
+      this.formulario.vinculoId = this.contextoId;
+    }
+    const categoriaId = this.formulario.categoriaId;
+    if (!this.possuiConteudos || this.contextoId == null || categoriaId == null) return;
+    this.carregandoConteudos = true;
+    this.conteudosSubscription = this.service
+      .listarConteudos(this.origemVinculo, this.contextoId, categoriaId)
+      .pipe(
+        timeout(15000),
+        finalize(() => {
+          this.carregandoConteudos = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (conteudos) => {
+          this.conteudos = conteudos;
+          const meta = this.metaEmEdicao;
+          if (
+            !limparSelecao &&
+            meta?.vinculoId != null &&
+            meta.vinculoNome &&
+            meta.categoriaId === categoriaId &&
+            (meta.contextoTipo ?? meta.tipoVinculo) === this.origemVinculo &&
+            (meta.contextoId ?? meta.vinculoId) === this.contextoId &&
+            meta.tipoVinculo === this.formulario.tipoVinculo &&
+            meta.vinculoId === this.formulario.vinculoId &&
+            meta.tipoVinculo !== this.origemVinculo &&
+            !conteudos.some(
+              (item) => item.tipoVinculo === meta.tipoVinculo && item.id === meta.vinculoId,
+            )
+          ) {
+            this.conteudos = [
+              ...conteudos,
+              {
+                tipoVinculo: meta.tipoVinculo,
+                id: meta.vinculoId,
+                nome: meta.vinculoNome,
+                rotulo: meta.vinculoRotulo ?? this.rotuloVinculo(meta.tipoVinculo),
+              },
+            ];
+          }
+        },
+        error: () => (this.erroConteudos = 'Não foi possível carregar o conteúdo deste item.'),
+      });
+  }
+
+  selecionarConteudo(chave: string): void {
+    if (!chave) {
+      this.formulario.tipoVinculo = this.origemVinculo;
+      this.formulario.vinculoId = this.contextoId;
+      return;
+    }
+    const item = this.conteudos.find(
+      (conteudo) => `${conteudo.tipoVinculo}:${conteudo.id}` === chave,
+    );
+    if (item) {
+      this.formulario.tipoVinculo = item.tipoVinculo;
+      this.formulario.vinculoId = item.id;
+    }
+  }
+
   salvar(): void {
-    if (this.salvando) return;
+    if (this.salvando || this.carregandoOpcoes || this.carregandoConteudos) return;
     const dados = this.formulario;
     if (
       !dados.nome.trim() ||

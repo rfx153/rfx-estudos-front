@@ -137,7 +137,7 @@ describe('MetasConclusaoComponent', () => {
     const component = fixture.componentInstance;
     const http = TestBed.inject(HttpTestingController);
     component.abrirFormulario();
-    component.formulario.tipoVinculo = 'PROJETO';
+    component.origemVinculo = 'PROJETO';
     component.carregarVinculos();
     const antiga = http.expectOne((req) => req.params.get('categoriaId') === '3');
     component.formulario.categoriaId = 4;
@@ -147,5 +147,115 @@ describe('MetasConclusaoComponent', () => {
     atual.flush([{ id: 20, nome: 'Projeto atual' }]);
     expect(component.opcoesVinculo).toEqual([{ id: 20, nome: 'Projeto atual' }]);
     expect(component.formulario.vinculoId).toBeNull();
+  });
+
+  it('seleciona o assunto dentro do planejamento e salva o vínculo específico', async () => {
+    const fixture = abrirTela([]);
+    const component = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    component.abrirFormulario();
+    component.origemVinculo = 'PLANEJAMENTO';
+    component.carregarVinculos();
+    http.expectOne((req) => req.url.endsWith('/opcoes')).flush([{ id: 10, nome: 'Plano 2027' }]);
+    component.contextoId = 10;
+    component.carregarConteudos();
+    const conteudos = http.expectOne((req) => req.url.endsWith('/conteudos'));
+    expect(conteudos.request.params.get('contextoId')).toBe('10');
+    conteudos.flush([
+      {
+        tipoVinculo: 'ASSUNTO_PLANEJAMENTO',
+        id: 30,
+        nome: 'Plano 2027 › Português › Interpretação',
+        rotulo: 'Assunto',
+      },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const select = fixture.nativeElement.querySelector(
+      'select[name="conteudo"]',
+    ) as HTMLSelectElement;
+    select.value = 'ASSUNTO_PLANEJAMENTO:30';
+    select.dispatchEvent(new Event('change'));
+    component.formulario.nome = 'Finalizar interpretação';
+    component.salvar();
+
+    const salvar = http.expectOne((req) => req.method === 'POST');
+    expect(salvar.request.body.tipoVinculo).toBe('ASSUNTO_PLANEJAMENTO');
+    expect(salvar.request.body.vinculoId).toBe(30);
+    salvar.flush({
+      ...meta,
+      ...salvar.request.body,
+      vinculoNome: 'Plano 2027 › Português › Interpretação',
+      vinculoRotulo: 'Assunto',
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Plano 2027 › Português › Interpretação');
+  });
+
+  it('reabre edição de capítulo preservando livro, caminho e item selecionado', () => {
+    const capitulo: MetaConclusao = {
+      ...meta,
+      tipoVinculo: 'ITEM_MATERIAL',
+      vinculoId: 52,
+      vinculoNome: 'Livro de Economia › Parte I › Capítulo 3',
+      vinculoRotulo: 'Capítulo',
+      contextoTipo: 'MATERIAL',
+      contextoId: 50,
+      contextoNome: 'Livro de Economia',
+    };
+    const fixture = abrirTela([capitulo]);
+    const component = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    component.abrirFormulario(capitulo);
+    http
+      .expectOne((req) => req.url.endsWith('/opcoes'))
+      .flush([{ id: 50, nome: 'Livro de Economia' }]);
+    http
+      .expectOne((req) => req.url.endsWith('/conteudos'))
+      .flush([
+        { tipoVinculo: 'ITEM_MATERIAL', id: 52, nome: capitulo.vinculoNome, rotulo: 'Capítulo' },
+      ]);
+    expect(component.origemVinculo).toBe('MATERIAL');
+    expect(component.contextoId).toBe(50);
+    expect(component.conteudoSelecionado).toBe('ITEM_MATERIAL:52');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.meta-detalhes').textContent).toContain('Capítulo');
+    expect(fixture.nativeElement.querySelector('.meta-vinculo').textContent).toContain(
+      capitulo.vinculoNome,
+    );
+  });
+
+  it('cancela conteúdo do livro anterior e limpa a seleção ao trocar de livro', () => {
+    const fixture = abrirTela();
+    const component = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    component.abrirFormulario({
+      ...meta,
+      tipoVinculo: 'ITEM_MATERIAL',
+      vinculoId: 52,
+      vinculoNome: 'Livro A › Capítulo 3',
+      contextoTipo: 'MATERIAL',
+      contextoId: 50,
+      contextoNome: 'Livro A',
+    });
+    http
+      .expectOne((req) => req.url.endsWith('/opcoes'))
+      .flush([
+        { id: 50, nome: 'Livro A' },
+        { id: 60, nome: 'Livro B' },
+      ]);
+    const antiga = http.expectOne((req) => req.url.endsWith('/conteudos'));
+    component.contextoId = 60;
+    component.carregarConteudos();
+    expect(antiga.cancelled).toBe(true);
+    http
+      .expectOne((req) => req.url.endsWith('/conteudos'))
+      .flush({}, { status: 500, statusText: 'Erro' });
+    component.carregarConteudos(false);
+    http.expectOne((req) => req.url.endsWith('/conteudos')).flush([]);
+    expect(component.conteudos).toEqual([]);
+    expect(component.formulario.tipoVinculo).toBe('MATERIAL');
+    expect(component.formulario.vinculoId).toBe(60);
+    expect(component.conteudoSelecionado).toBe('');
   });
 });

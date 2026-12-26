@@ -64,7 +64,7 @@
               <h3>{{ meta.nome }}</h3>
               <p class="meta-detalhes" [class.atrasada]="atrasada(meta)">
                 <ng-container *ngIf="meta.vinculoNome"
-                  >{{ rotuloVinculo(meta.tipoVinculo) }} ·
+                  >{{ meta.vinculoRotulo || rotuloVinculo(meta.tipoVinculo) }} ·
                 </ng-container>
                 {{ meta.dataLimite ? 'Prazo ' + formatarData(meta.dataLimite) : 'Sem prazo' }}
               </p>
@@ -197,20 +197,21 @@
           >Relacionar com
           <select
             name="tipoVinculo"
-            [(ngModel)]="formulario.tipoVinculo"
+            [(ngModel)]="origemVinculo"
             (ngModelChange)="carregarVinculos()"
           >
-            <option *ngFor="let tipo of tiposVinculo" [ngValue]="tipo.valor">
-              {{ tipo.nome }}
+            <option *ngFor="let tipo of origensVinculo" [ngValue]="tipo.valor">
+              {{ tipo.valor === 'MATERIAL' ? 'Material (livro, curso ou artigo)' : tipo.nome }}
             </option>
           </select>
         </label>
-        <ng-container *ngIf="formulario.tipoVinculo !== 'SEM_VINCULO'">
+        <ng-container *ngIf="origemVinculo !== 'SEM_VINCULO'">
           <label
-            >{{ rotuloVinculo(formulario.tipoVinculo) }}
+            >{{ rotuloVinculo(origemVinculo) }}
             <select
               name="vinculo"
-              [(ngModel)]="formulario.vinculoId"
+              [(ngModel)]="contextoId"
+              (ngModelChange)="carregarConteudos()"
               [disabled]="carregandoOpcoes || formulario.categoriaId == null"
               required
             >
@@ -240,6 +241,30 @@
             {{ erroOpcoes }}
             <button type="button" (click)="carregarVinculos(false)">Tentar novamente</button>
           </div>
+          <ng-container *ngIf="possuiConteudos && contextoId != null">
+            <label
+              >O que deseja concluir?
+              <select
+                name="conteudo"
+                [ngModel]="conteudoSelecionado"
+                (ngModelChange)="selecionarConteudo($event)"
+                [disabled]="carregandoConteudos"
+              >
+                <option value="">{{ rotuloItemCompleto }}</option>
+                <option *ngFor="let item of conteudos" [value]="item.tipoVinculo + ':' + item.id">
+                  {{ item.rotulo }} · {{ item.nome }}
+                </option>
+              </select>
+            </label>
+            <p *ngIf="carregandoConteudos" class="ajuda" role="status">Carregando conteúdo...</p>
+            <p *ngIf="!carregandoConteudos && !erroConteudos && !conteudos.length" class="ajuda">
+              Este item ainda não possui conteúdo cadastrado.
+            </p>
+            <div *ngIf="erroConteudos" class="erro" role="alert">
+              {{ erroConteudos }}
+              <button type="button" (click)="carregarConteudos(false)">Tentar novamente</button>
+            </div>
+          </ng-container>
         </ng-container>
       </fieldset>
       <p *ngIf="erroFormulario" class="erro" role="alert">{{ erroFormulario }}</p>
@@ -248,7 +273,9 @@
         <button
           class="primary"
           type="submit"
-          [disabled]="salvando || carregandoOpcoes || !!erroOpcoes"
+          [disabled]="
+            salvando || carregandoOpcoes || carregandoConteudos || !!erroOpcoes || !!erroConteudos
+          "
         >
           {{ salvando ? 'Salvando...' : 'Salvar meta' }}
         </button>
