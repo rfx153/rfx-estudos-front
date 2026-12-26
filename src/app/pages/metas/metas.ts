@@ -29,6 +29,7 @@ import { TarefasDiariasComponent } from '../inicio/tarefas-diarias/tarefas-diari
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 import { MetaProgressCardComponent } from './meta-progress-card/meta-progress-card';
 import { MetasConclusaoComponent } from './metas-conclusao/metas-conclusao';
+import { MetasEstrategicasComponent } from './metas-estrategicas/metas-estrategicas';
 
 interface MetasPorCategoria<T> {
   categoriaId: number;
@@ -75,6 +76,7 @@ interface AvisoMetaSemanal {
     MetaProgressCardComponent,
     TarefasDiariasComponent,
     MetasConclusaoComponent,
+    MetasEstrategicasComponent,
   ],
   templateUrl: './metas.html',
   styleUrl: './metas.css',
@@ -89,7 +91,7 @@ export class MetasComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   periodo: PeriodoMeta = 'SEMANAL';
-  naturezaMeta: 'QUANTITATIVA' | 'CONCLUSAO' = 'QUANTITATIVA';
+  naturezaMeta: 'QUANTITATIVA' | 'CONCLUSAO' | 'ESTRATEGICA' = 'QUANTITATIVA';
   referencia = new Date();
   referenciaDiaria = new Date();
   referenciaSemanal = new Date();

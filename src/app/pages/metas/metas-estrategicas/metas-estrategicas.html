@@ -1,0 +1,69 @@
+<section class="estrategicas" aria-label="Metas estratégicas">
+  <div class="barra-acoes">
+    <p>Organize o que deseja desenvolver em cada período.</p>
+    <button class="primary" type="button" (click)="abrir()">+ Nova meta estratégica</button>
+  </div>
+  <nav class="periodicidades" aria-label="Periodicidade das metas estratégicas">
+    <button *ngFor="let periodo of periodos" type="button" [class.ativo]="periodicidade === periodo.valor"
+      [attr.aria-pressed]="periodicidade === periodo.valor" (click)="mudarPeriodicidade(periodo.valor)">{{ periodo.nome }}</button>
+  </nav>
+  <div class="periodo-card">
+    <button type="button" aria-label="Período anterior" (click)="navegar(-1)">‹</button>
+    <div><small>Período de referência</small><h2>{{ tituloPeriodo }}</h2>
+      <button class="atual" type="button" (click)="periodoAtual()">Ir para o período atual</button></div>
+    <button type="button" aria-label="Próximo período" (click)="navegar(1)">›</button>
+  </div>
+  <p *ngIf="carregando" role="status">Carregando metas...</p>
+  <div *ngIf="erro" class="erro" role="alert">{{ erro }} <button type="button" (click)="carregar()">Tentar novamente</button></div>
+  <p *ngIf="!carregando && !erro && !metas.length" class="vazio">Nenhuma meta estratégica cadastrada para este período.</p>
+  <ng-container *ngIf="!carregando">
+    <section *ngFor="let grupo of grupos" class="grupo">
+      <h3 class="categoria" [style.--categoria-cor]="grupo.cor">{{ grupo.nome }}</h3>
+      <article *ngFor="let meta of grupo.metas" class="meta-card">
+        <div class="meta-texto"><h4>{{ meta.nome }}</h4>
+          <p *ngIf="meta.descricao">{{ meta.descricao }}</p>
+          <p *ngIf="meta.observacoes" class="observacoes"><strong>Observações:</strong> {{ meta.observacoes }}</p>
+        </div>
+        <div class="meta-acoes">
+          <label>Status
+            <select [value]="meta.status" [disabled]="atualizando.has(meta.id)" (change)="alterarStatus(meta, $event)" [attr.aria-label]="'Status de ' + meta.nome">
+              <option *ngFor="let status of statusOpcoes" [value]="status.valor">{{ status.nome }}</option>
+            </select>
+          </label>
+          <button type="button" [disabled]="atualizando.has(meta.id)" (click)="abrir(meta)">Editar</button>
+          <button type="button" class="remover" [disabled]="atualizando.has(meta.id)" (click)="excluir(meta)">Excluir</button>
+        </div>
+      </article>
+    </section>
+  </ng-container>
+  <div *ngIf="modalAberto" class="fundo" (click)="fechar()">
+    <form class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-meta-estrategica" (click)="$event.stopPropagation()" (ngSubmit)="salvar()">
+      <header><h2 id="titulo-meta-estrategica">{{ editando ? 'Editar meta estratégica' : 'Nova meta estratégica' }}</h2>
+        <button type="button" aria-label="Fechar" [disabled]="salvando" (click)="fechar()">×</button></header>
+      <fieldset [disabled]="salvando">
+        <label>Nome <input name="nome" [(ngModel)]="formulario.nome" maxlength="180" required /></label>
+        <label>Categoria <select name="categoria" [(ngModel)]="formulario.categoriaId" required>
+          <option [ngValue]="null">Escolha a categoria</option>
+          <option *ngIf="categoriaAtualInativa && editando" [ngValue]="editando.categoriaId">{{ editando.categoriaNome }} (inativa)</option>
+          <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">{{ categoria.nome }}</option>
+        </select></label>
+        <label>Descrição <textarea name="descricao" [(ngModel)]="formulario.descricao" rows="3"></textarea></label>
+        <div class="linha">
+          <label>Periodicidade <select name="periodicidade" [(ngModel)]="formulario.periodicidade">
+            <option *ngFor="let periodo of periodos" [value]="periodo.valor">{{ periodo.nome }}</option>
+          </select></label>
+          <label>Mês de referência <input type="month" name="mes" [(ngModel)]="formulario.mes" required /></label>
+        </div>
+        <p class="ajuda">O mês escolhido determina o trimestre, semestre ou ano da meta.</p>
+        <p *ngIf="editando" class="ajuda">Alterar o período move a meta para o período escolhido.</p>
+        <label *ngIf="editando">Status <select name="status" [(ngModel)]="formulario.status">
+          <option *ngFor="let status of statusOpcoes" [value]="status.valor">{{ status.nome }}</option>
+        </select></label>
+        <label>Observações <textarea name="observacoes" [(ngModel)]="formulario.observacoes" rows="3"></textarea></label>
+      </fieldset>
+      <p *ngIf="erroFormulario" class="erro" role="alert">{{ erroFormulario }}</p>
+      <footer><button type="button" [disabled]="salvando" (click)="fechar()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="salvando">{{ salvando ? 'Salvando...' : 'Salvar meta' }}</button></footer>
+    </form>
+  </div>
+</section>
