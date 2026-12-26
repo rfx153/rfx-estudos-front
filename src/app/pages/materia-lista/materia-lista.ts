@@ -412,7 +412,8 @@ export class MateriaListaComponent implements OnInit {
       error: erro => {
         console.error('Erro ao adicionar assunto:', erro);
         this.salvandoAssunto = false;
-        this.message.error('Não foi possível adicionar o assunto.');
+        this.message.error(typeof erro?.error?.message === 'string'
+          ? erro.error.message : 'Não foi possível adicionar o assunto.');
         this.cdr.detectChanges();
       }
     });

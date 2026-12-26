@@ -171,11 +171,10 @@ describe('MetasConclusaoComponent', () => {
     ]);
     fixture.detectChanges();
     await fixture.whenStable();
-    const select = fixture.nativeElement.querySelector(
-      'select[name="conteudo"]',
-    ) as HTMLSelectElement;
-    select.value = 'ASSUNTO_PLANEJAMENTO:30';
-    select.dispatchEvent(new Event('change'));
+    const selecao = fixture.nativeElement.querySelector(
+      'input[name="conteudo"][value="ASSUNTO_PLANEJAMENTO:30"]',
+    ) as HTMLInputElement;
+    selecao.click();
     component.formulario.nome = 'Finalizar interpretação';
     component.salvar();
 
@@ -257,5 +256,58 @@ describe('MetasConclusaoComponent', () => {
     expect(component.formulario.tipoVinculo).toBe('MATERIAL');
     expect(component.formulario.vinculoId).toBe(60);
     expect(component.conteudoSelecionado).toBe('');
+  });
+
+  it('cria meta pela tabela de prazos com o vínculo e a data da origem', async () => {
+    const fixture = abrirTela([]);
+    const pagina: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+    const botoes = pagina.querySelectorAll(
+      'nav[aria-label="Visualização das metas de conclusão"] button',
+    );
+    (botoes[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http
+      .expectOne((req) => req.url.endsWith('/prazos'))
+      .flush([
+        {
+          chave: 'PROJETO:10',
+          origem: 'Projeto',
+          categoriaId: 3,
+          categoriaNome: 'Pesquisa',
+          dataPrevista: '2027-02-28',
+          concluidoNaOrigem: false,
+          item: {
+            tipoVinculo: 'PROJETO',
+            id: 10,
+            nome: 'Artigo',
+            rotulo: 'Projeto',
+            contextoTipo: 'PROJETO',
+            contextoId: 10,
+            contextoNome: 'Artigo',
+          },
+          metas: [],
+        },
+      ]);
+    fixture.detectChanges();
+    (pagina.querySelector('tbody button') as HTMLButtonElement).click();
+    http.expectOne((req) => req.url.endsWith('/opcoes')).flush([{ id: 10, nome: 'Artigo' }]);
+    http.expectOne((req) => req.url.endsWith('/conteudos')).flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    (pagina.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    const salvar = http.expectOne((req) => req.method === 'POST');
+    expect(salvar.request.body).toMatchObject({
+      nome: 'Concluir Artigo',
+      categoriaId: 3,
+      tipoVinculo: 'PROJETO',
+      vinculoId: 10,
+      dataLimite: '2027-02-28',
+    });
+    salvar.flush({ ...meta, ...salvar.request.body, id: 3 });
+    fixture.detectChanges();
+    http.expectOne((req) => req.url.endsWith('/prazos')).flush([]);
+    fixture.detectChanges();
+    expect(pagina.querySelector('form')).toBeNull();
   });
 });

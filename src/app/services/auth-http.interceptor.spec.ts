@@ -39,4 +39,14 @@ describe('authHttpInterceptor', () => {
     expect(requisicao.request.headers.get('X-CSRF-TOKEN')).toBe('csrf-teste');
     requisicao.flush({});
   });
+
+  it('encaminha para novo login quando o cadastro de assunto recebe sessão expirada', () => {
+    httpClient.post(`${environment.apiUrl}/assuntos`, { nome: 'Assunto', materiaId: 1 })
+      .subscribe({ error: () => undefined });
+    const requisicao = httpTesting.expectOne(`${environment.apiUrl}/assuntos`);
+    expect(requisicao.request.headers.get('X-CSRF-TOKEN')).toBe('csrf-teste');
+    requisicao.flush({ code: 'SESSION_EXPIRED' }, { status: 401, statusText: 'Unauthorized' });
+    expect(TestBed.inject(AuthService).expirar).toHaveBeenCalledOnce();
+    httpTesting.expectNone(`${environment.apiUrl}/assuntos`);
+  });
 });

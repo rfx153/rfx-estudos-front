@@ -9,8 +9,11 @@ import {
   MetaConclusaoService,
   MetaConclusaoVinculo,
   MetaConclusaoDestino,
+  MetaConclusaoPrazo,
 } from '../../../services/meta-conclusao.service';
 import { PerfilService } from '../../../services/perfil.service';
+import { MetaConclusaoArvoreComponent } from './meta-conclusao-arvore';
+import { MetasPrazosComponent } from './metas-prazos';
 
 interface FormularioMetaConclusao {
   nome: string;
@@ -25,7 +28,7 @@ interface FormularioMetaConclusao {
 @Component({
   selector: 'app-metas-conclusao',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MetaConclusaoArvoreComponent, MetasPrazosComponent],
   templateUrl: './metas-conclusao.html',
   styleUrl: './metas-conclusao.css',
 })
@@ -50,6 +53,11 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     { valor: 'ITEM_MATERIAL', nome: 'Conteúdo do material' },
     { valor: 'MATERIAL_PLANEJAMENTO', nome: 'Material do planejamento' },
     { valor: 'ETAPA_MATERIAL_PLANEJAMENTO', nome: 'Conteúdo do material no planejamento' },
+    { valor: 'BLOCO_ASSUNTOS_PLANEJAMENTO', nome: 'Bloco de assuntos' },
+    { valor: 'ETAPA_ASSUNTO_PLANEJAMENTO', nome: 'Etapa de assunto' },
+    { valor: 'ETAPA_PLANEJAMENTO', nome: 'Etapa do planejamento' },
+    { valor: 'TAREFA_PLANEJAMENTO', nome: 'Tarefa do planejamento' },
+    { valor: 'TAREFA_PROJETO', nome: 'Tarefa do projeto' },
   ];
   readonly origensVinculo = this.tiposVinculo.filter((tipo) =>
     ['SEM_VINCULO', 'PLANEJAMENTO', 'MATERIAL', 'PROJETO', 'MATERIA', 'ASSUNTO'].includes(
@@ -58,6 +66,8 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   );
 
   metas: MetaConclusao[] = [];
+  visualizacao: 'METAS' | 'PRAZOS' = 'METAS';
+  versaoPrazos = 0;
   carregando = false;
   erro = '';
   filtroStatus = 'TODAS';
@@ -165,6 +175,20 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     this.metaEmEdicao = null;
   }
 
+  abrirMetaDoPrazo(prazo: MetaConclusaoPrazo): void {
+    this.abrirFormulario();
+    this.origemVinculo = prazo.item.contextoTipo ?? prazo.item.tipoVinculo;
+    this.contextoId = prazo.item.contextoId ?? prazo.item.id;
+    this.formulario.nome = 'Concluir ' + (prazo.item.caminho?.at(-1)?.nome ?? prazo.item.nome);
+    this.formulario.categoriaId = prazo.categoriaId;
+    this.formulario.tipoVinculo = prazo.item.tipoVinculo;
+    this.formulario.vinculoId = prazo.item.id;
+    this.formulario.dataLimite = prazo.dataPrevista;
+    if (prazo.dataPrevista < this.formulario.dataInicio)
+      this.formulario.dataInicio = prazo.dataPrevista;
+    this.carregarVinculos(false);
+  }
+
   carregarVinculos(limparSelecao = true): void {
     this.opcoesSubscription?.unsubscribe();
     this.conteudosSubscription?.unsubscribe();
@@ -218,16 +242,18 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     return ['PLANEJAMENTO', 'MATERIAL', 'PROJETO'].includes(this.origemVinculo);
   }
 
+  get nomeContexto(): string {
+    return (
+      this.opcoesVinculo.find((opcao) => opcao.id === this.contextoId)?.nome ??
+      this.metaEmEdicao?.contextoNome ??
+      ''
+    );
+  }
+
   get conteudoSelecionado(): string {
     return this.formulario.tipoVinculo === this.origemVinculo
       ? ''
       : `${this.formulario.tipoVinculo}:${this.formulario.vinculoId}`;
-  }
-
-  get rotuloItemCompleto(): string {
-    if (this.origemVinculo === 'PLANEJAMENTO') return 'Todo o planejamento';
-    if (this.origemVinculo === 'MATERIAL') return 'Todo o material';
-    return 'Todo o projeto';
   }
 
   carregarConteudos(limparSelecao = true): void {
@@ -343,6 +369,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
         .subscribe({
           next: (meta) => {
             this.metas = [...this.metas.filter((item) => item.id !== meta.id), meta];
+            this.versaoPrazos++;
             this.modalAberto = false;
             this.metaEmEdicao = null;
           },
@@ -367,8 +394,10 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
           }),
         )
         .subscribe({
-          next: (atualizada) =>
-            (this.metas = this.metas.map((item) => (item.id === meta.id ? atualizada : item))),
+          next: (atualizada) => {
+            this.metas = this.metas.map((item) => (item.id === meta.id ? atualizada : item));
+            this.versaoPrazos++;
+          },
           error: () => (this.erro = 'Não foi possível atualizar a conclusão da meta.'),
         }),
     );
@@ -388,7 +417,10 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
           }),
         )
         .subscribe({
-          next: () => (this.metas = this.metas.filter((item) => item.id !== meta.id)),
+          next: () => {
+            this.metas = this.metas.filter((item) => item.id !== meta.id);
+            this.versaoPrazos++;
+          },
           error: () => (this.erro = 'Não foi possível remover a meta.'),
         }),
     );

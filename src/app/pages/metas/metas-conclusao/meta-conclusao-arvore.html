@@ -1,0 +1,45 @@
+<div class="arvore-container">
+  <ul class="arvore" aria-label="Conteúdo para concluir" *ngIf="raiz as no">
+    <ng-container *ngTemplateOutlet="ramo; context: { $implicit: no }" />
+  </ul>
+</div>
+<ng-template #ramo let-no>
+  <li>
+    <div class="no" [class.selecionado]="no.valor !== null && no.valor === selecionado">
+      <button
+        *ngIf="no.filhos.length; else semFilhos"
+        type="button"
+        class="expandir"
+        [attr.aria-expanded]="expandidos.has(no.chave)"
+        [attr.aria-label]="(expandidos.has(no.chave) ? 'Recolher ' : 'Expandir ') + no.nome"
+        (click)="alternar(no)"
+      >
+        {{ expandidos.has(no.chave) ? '⌄' : '›' }}
+      </button>
+      <ng-template #semFilhos><span class="espaco"></span></ng-template>
+      <label *ngIf="no.valor !== null; else grupo">
+        <input
+          type="radio"
+          name="conteudo"
+          [value]="no.valor"
+          [checked]="selecionado === no.valor"
+          (change)="selecionar.emit(no.valor)"
+        />
+        <span
+          ><strong>{{ no.nome }}</strong
+          ><small>{{ no.rotulo }}</small></span
+        >
+      </label>
+      <ng-template #grupo
+        ><span class="grupo"
+          >{{ no.nome }}<small>{{ no.rotulo }}</small></span
+        ></ng-template
+      >
+    </div>
+    <ul *ngIf="no.filhos.length && expandidos.has(no.chave)">
+      <ng-container *ngFor="let filho of no.filhos">
+        <ng-container *ngTemplateOutlet="ramo; context: { $implicit: filho }" />
+      </ng-container>
+    </ul>
+  </li>
+</ng-template>

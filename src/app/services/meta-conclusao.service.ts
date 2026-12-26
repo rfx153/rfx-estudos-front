@@ -15,7 +15,20 @@ export type MetaConclusaoVinculo =
   | 'ASSUNTO_PLANEJAMENTO'
   | 'ITEM_MATERIAL'
   | 'MATERIAL_PLANEJAMENTO'
-  | 'ETAPA_MATERIAL_PLANEJAMENTO';
+  | 'ETAPA_MATERIAL_PLANEJAMENTO'
+  | 'BLOCO_ASSUNTOS_PLANEJAMENTO'
+  | 'ETAPA_ASSUNTO_PLANEJAMENTO'
+  | 'ETAPA_PLANEJAMENTO'
+  | 'TAREFA_PLANEJAMENTO'
+  | 'TAREFA_PROJETO';
+
+export interface MetaConclusaoCaminho {
+  chave: string;
+  nome: string;
+  rotulo: string;
+  tipoVinculo: MetaConclusaoVinculo | null;
+  id: number | null;
+}
 
 export interface MetaConclusaoPayload {
   nome: string;
@@ -41,9 +54,24 @@ export interface MetaConclusao extends MetaConclusaoPayload {
 
 export interface MetaConclusaoDestino {
   tipoVinculo: MetaConclusaoVinculo;
-  id: number;
+  id: number | null;
   nome: string;
   rotulo: string;
+  caminho?: MetaConclusaoCaminho[];
+  contextoTipo?: MetaConclusaoVinculo;
+  contextoId?: number | null;
+  contextoNome?: string | null;
+}
+
+export interface MetaConclusaoPrazo {
+  chave: string;
+  origem: 'Planejamento' | 'Projeto' | 'Meta';
+  categoriaId: number;
+  categoriaNome: string;
+  dataPrevista: string;
+  concluidoNaOrigem: boolean;
+  item: MetaConclusaoDestino;
+  metas: MetaConclusao[];
 }
 
 export interface MetaConclusaoOpcao {
@@ -58,6 +86,10 @@ export class MetaConclusaoService {
 
   listar(): Observable<MetaConclusao[]> {
     return this.http.get<MetaConclusao[]>(this.apiUrl);
+  }
+
+  listarPrazos(): Observable<MetaConclusaoPrazo[]> {
+    return this.http.get<MetaConclusaoPrazo[]>(`${this.apiUrl}/prazos`);
   }
 
   listarOpcoes(

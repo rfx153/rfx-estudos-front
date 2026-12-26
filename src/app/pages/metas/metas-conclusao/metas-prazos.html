@@ -1,0 +1,97 @@
+<section aria-label="Prazos relacionados às metas" class="prazos">
+  <div class="filtros">
+    <label
+      >Origem<select [(ngModel)]="filtroOrigem">
+        <option value="TODAS">Todas</option>
+        <option value="Planejamento">Planejamentos</option>
+        <option value="Projeto">Projetos</option>
+        <option value="Meta">Metas</option>
+      </select></label
+    >
+    <label
+      >Exibir<select [(ngModel)]="filtroEstado">
+        <option value="TODOS">Todos os prazos</option>
+        <option value="PENDENTES">Pendentes</option>
+        <option value="ATRASADOS">Atrasados</option>
+        <option value="SEM_META">Sem meta vinculada</option>
+        <option value="CONCLUIDOS">Concluídos</option>
+      </select></label
+    >
+    <label>A partir de<input type="date" [(ngModel)]="inicio" /></label>
+    <label>Até<input type="date" [(ngModel)]="fim" [min]="inicio" /></label>
+    <button
+      type="button"
+      (click)="filtroOrigem = 'TODAS'; filtroEstado = 'TODOS'; inicio = ''; fim = ''"
+    >
+      Limpar filtros
+    </button>
+  </div>
+  <p class="ajuda">
+    Datas previstas nos projetos e planejamentos, com suas metas de conclusão vinculadas.
+  </p>
+  <p *ngIf="carregando" role="status">Carregando prazos...</p>
+  <div *ngIf="erro" role="alert" class="erro">
+    {{ erro }} <button type="button" (click)="carregar()">Tentar novamente</button>
+  </div>
+  <ng-container *ngIf="!carregando && !erro">
+    <div class="tabela" *ngIf="prazosFiltrados.length; else vazio">
+      <table>
+        <caption class="sr-only">
+          Prazos de projetos, planejamentos e metas
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Item e contexto</th>
+            <th scope="col">Origem</th>
+            <th scope="col">Data prevista</th>
+            <th scope="col">Metas de conclusão</th>
+            <th scope="col">Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let prazo of prazosFiltrados">
+            <td class="item">
+              <strong>{{
+                prazo.item.caminho?.length ? prazo.item.caminho!.at(-1)!.nome : prazo.item.nome
+              }}</strong>
+              <small>{{ prazo.item.nome }}</small
+              ><small>{{ prazo.categoriaNome }}</small>
+            </td>
+            <td>
+              {{ prazo.origem }}<small>{{ prazo.item.rotulo }}</small>
+            </td>
+            <td class="data" [class.atrasado]="atrasado(prazo)">
+              {{ formatarData(prazo.dataPrevista) }}
+              <small *ngIf="atrasado(prazo)">Atrasado</small>
+              <small *ngIf="!prazo.metas.length && prazo.concluidoNaOrigem"
+                >Concluído na origem</small
+              >
+            </td>
+            <td class="metas">
+              <ng-container *ngIf="prazo.metas.length; else semMeta">
+                <div *ngFor="let meta of prazo.metas">
+                  <strong>{{ meta.nome }}</strong>
+                  <small
+                    >{{ meta.concluida ? 'Concluída' : 'Pendente' }} ·
+                    {{
+                      meta.dataLimite
+                        ? 'Prazo ' + formatarData(meta.dataLimite)
+                        : 'Sem prazo próprio'
+                    }}</small
+                  >
+                  <button type="button" (click)="editarMeta.emit(meta)">Editar meta</button>
+                </div> </ng-container
+              ><ng-template #semMeta>Sem meta vinculada</ng-template>
+            </td>
+            <td>
+              <button type="button" *ngIf="!prazo.metas.length" (click)="criarMeta.emit(prazo)">
+                Criar meta
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #vazio><p class="vazio">Nenhum prazo encontrado.</p></ng-template>
+  </ng-container>
+</section>

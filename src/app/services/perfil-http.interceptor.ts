@@ -13,7 +13,7 @@ const rotasFiltraveis = [
   /\/api\/registros\/(hoje|total|recentes)\/?$/,
   /\/api\/metas-(diarias|semanais|mensais)\/resumo\/?$/,
   /\/api\/metas-materias(\/resumo)?\/?$/,
-  /\/api\/metas-conclusao\/?$/,
+  /\/api\/metas-conclusao(\/prazos)?\/?$/,
   /\/api\/tarefas-diarias(\/blocos-materias)?\/?$/,
 ];
 
