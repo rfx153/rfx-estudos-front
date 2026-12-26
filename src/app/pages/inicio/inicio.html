@@ -5,7 +5,11 @@
     <p>Seu progresso em todas as áreas de conhecimento.</p>
   </header>
 
-  <nz-spin [nzSpinning]="carregando || carregandoPainelGeral">
+  <p *ngIf="erroHoje || erroMetaDiaria || erroPainelGeral || erroCategoriasGeral || erroMetasSemanaisGeral || erroMetasMensaisGeral" role="alert">
+    Alguns dados não puderam ser carregados.
+    <button type="button" [disabled]="carregando || carregandoMetaDiaria || carregandoPainelGeral || carregandoCategoriasGeral || carregandoMetasSemanaisGeral || carregandoMetasMensaisGeral" (click)="tentarNovamentePainel()">Tentar novamente</button>
+  </p>
+
     <section class="goals-tasks-section" aria-labelledby="goals-tasks-title">
       <div class="general-section-heading">
         <div>
@@ -19,13 +23,17 @@
           <span>Estudo hoje</span>
           <span class="general-stat-icon" aria-hidden="true">◷</span>
         </div>
-        <strong>{{ horasEstudadasHoje }}</strong>
-        <small *ngIf="metaDiariaHoje as meta; else semMetaDia">
+        <strong *ngIf="!carregando && !erroHoje">{{ horasEstudadasHoje }}</strong>
+        <small *ngIf="carregando" role="status">Carregando estudo de hoje...</small>
+        <small *ngIf="erroHoje" role="alert">Não foi possível carregar o estudo de hoje.</small>
+        <small *ngIf="carregandoMetaDiaria" role="status">Carregando meta diária...</small>
+        <small *ngIf="erroMetaDiaria" role="alert">Não foi possível carregar a meta diária.</small>
+        <small *ngIf="!carregandoMetaDiaria && !erroMetaDiaria && metaDiariaHoje as meta">
           <span *ngIf="meta.metaMinutos">Meta diária de tempo: {{ formatarMinutos(meta.metaMinutos) }}</span>
           <span *ngIf="meta.metaQuestoes">Meta diária de questões: {{ meta.metaQuestoes }}</span>
           <span *ngIf="meta.metaPercentualAcertos">Meta diária de acertos: {{ meta.metaPercentualAcertos }}%</span>
         </small>
-        <ng-template #semMetaDia><small>Sem meta diária definida</small></ng-template>
+        <small *ngIf="!carregandoMetaDiaria && !erroMetaDiaria && !metaDiariaHoje">Sem meta diária definida</small>
       </article>
 
       <article class="general-stat-card">
@@ -33,8 +41,12 @@
           <span>Nesta semana</span>
           <span class="general-stat-icon" aria-hidden="true">▤</span>
         </div>
-        <strong>{{ formatarMinutos(minutosSemanaGeral) }}</strong>
-        <small>
+        <strong *ngIf="!carregandoPainelGeral && !erroPainelGeral">{{ formatarMinutos(minutosSemanaGeral) }}</strong>
+        <small *ngIf="carregandoPainelGeral" role="status">Carregando tempo...</small>
+        <small *ngIf="erroPainelGeral" role="alert">Não foi possível carregar o tempo.</small>
+        <small *ngIf="carregandoMetasSemanaisGeral" role="status">Carregando meta semanal...</small>
+        <small *ngIf="erroMetasSemanaisGeral" role="alert">Não foi possível carregar a meta semanal.</small>
+        <small *ngIf="!carregandoMetasSemanaisGeral && !erroMetasSemanaisGeral">
           <span *ngIf="metaSemanaGeral">Tempo: {{ formatarMinutos(metaSemanaGeral) }} · </span>
           <span *ngIf="metaQuestoesSemanaGeral">Questões: {{ questoesSemanaGeral }}/{{ metaQuestoesSemanaGeral }} · </span>
           <span *ngIf="!metaSemanaGeral && !metaQuestoesSemanaGeral">Sem meta semanal definida</span>
@@ -47,8 +59,12 @@
           <span>Neste mês</span>
           <span class="general-stat-icon" aria-hidden="true">▥</span>
         </div>
-        <strong>{{ formatarMinutos(minutosMesGeral) }}</strong>
-        <small>
+        <strong *ngIf="!carregandoPainelGeral && !erroPainelGeral">{{ formatarMinutos(minutosMesGeral) }}</strong>
+        <small *ngIf="carregandoPainelGeral" role="status">Carregando tempo...</small>
+        <small *ngIf="erroPainelGeral" role="alert">Não foi possível carregar o tempo.</small>
+        <small *ngIf="carregandoMetasMensaisGeral" role="status">Carregando meta mensal...</small>
+        <small *ngIf="erroMetasMensaisGeral" role="alert">Não foi possível carregar a meta mensal.</small>
+        <small *ngIf="!carregandoMetasMensaisGeral && !erroMetasMensaisGeral">
           <span *ngIf="metaMesGeral">Tempo: {{ formatarMinutos(metaMesGeral) }} · </span>
           <span *ngIf="metaQuestoesMesGeral">Questões: {{ questoesMesGeral }}/{{ metaQuestoesMesGeral }} · </span>
           <span *ngIf="!metaMesGeral && !metaQuestoesMesGeral">Sem meta mensal definida</span>
@@ -61,7 +77,9 @@
           <span>Metas atingidas</span>
           <span class="general-stat-icon" aria-hidden="true">◎</span>
         </div>
-        <strong>{{ metasAtingidasGeral }}/{{ totalMetasGeral }}</strong>
+        <strong *ngIf="!carregandoMetasSemanaisGeral && !carregandoMetasMensaisGeral && !erroMetasSemanaisGeral && !erroMetasMensaisGeral">{{ metasAtingidasGeral }}/{{ totalMetasGeral }}</strong>
+        <small *ngIf="carregandoMetasSemanaisGeral || carregandoMetasMensaisGeral" role="status">Carregando metas...</small>
+        <small *ngIf="erroMetasSemanaisGeral || erroMetasMensaisGeral" role="alert">Não foi possível carregar as metas.</small>
         <small>Metas semanais e mensais</small>
       </article>
     </section>
@@ -75,10 +93,12 @@
           <span class="general-kicker">Visão consolidada</span>
           <h2 id="development-title">Áreas de desenvolvimento</h2>
         </div>
-        <span>{{ areasDesenvolvimento.length }} áreas</span>
+        <span *ngIf="!carregandoCategoriasGeral && !carregandoPainelGeral && !carregandoMetasSemanaisGeral && !erroCategoriasGeral && !erroPainelGeral && !erroMetasSemanaisGeral">{{ areasDesenvolvimento.length }} áreas</span>
       </div>
 
-      <div class="development-list" *ngIf="areasDesenvolvimento.length; else semAreas">
+      <p *ngIf="carregandoCategoriasGeral || carregandoPainelGeral || carregandoMetasSemanaisGeral" role="status">Carregando áreas...</p>
+      <p *ngIf="erroCategoriasGeral || erroPainelGeral || erroMetasSemanaisGeral" role="alert">Não foi possível carregar as áreas de desenvolvimento.</p>
+      <div class="development-list" *ngIf="!carregandoCategoriasGeral && !carregandoPainelGeral && !carregandoMetasSemanaisGeral && !erroCategoriasGeral && !erroPainelGeral && !erroMetasSemanaisGeral && areasDesenvolvimento.length">
         <button
           class="development-card"
           type="button"
@@ -108,9 +128,7 @@
           </span>
         </button>
       </div>
-      <ng-template #semAreas>
-        <div class="general-empty">Nenhuma categoria disponível para exibição.</div>
-      </ng-template>
+      <div class="general-empty" *ngIf="!carregandoCategoriasGeral && !carregandoPainelGeral && !carregandoMetasSemanaisGeral && !erroCategoriasGeral && !erroPainelGeral && !erroMetasSemanaisGeral && !areasDesenvolvimento.length">Nenhuma categoria disponível para exibição.</div>
     </section>
 
     <section class="distribution-card" aria-labelledby="distribution-title">
@@ -121,7 +139,9 @@
         </div>
       </div>
 
-      <div class="distribution-content">
+      <p *ngIf="carregandoCategoriasGeral || carregandoPainelGeral" role="status">Carregando distribuição...</p>
+      <p *ngIf="erroCategoriasGeral || erroPainelGeral" role="alert">Não foi possível carregar a distribuição.</p>
+      <div class="distribution-content" *ngIf="!carregandoCategoriasGeral && !carregandoPainelGeral && !erroCategoriasGeral && !erroPainelGeral">
         <div class="distribution-chart" [style.background]="distribuicaoGradiente">
           <div class="distribution-chart-center">
             <strong>{{ tempoResumido(minutosSemanaGeral) }}</strong>
@@ -142,7 +162,6 @@
     </section>
 
     <app-projetos-resumo></app-projetos-resumo>
-  </nz-spin>
 </section>
 
 <section class="home-page" *ngIf="!perfil.geral">

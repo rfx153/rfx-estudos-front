@@ -93,6 +93,17 @@ describe('TarefasDiariasComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('19:30');
   });
 
+  it('carrega opções apenas ao abrir o formulário de tarefa', () => {
+    const fixture = TestBed.createComponent(TarefasDiariasComponent);
+    fixture.detectChanges();
+    expect(tarefaService.listarBlocos).not.toHaveBeenCalled();
+    fixture.componentInstance.abrirCriacao();
+    expect(tarefaService.listarBlocos).toHaveBeenCalledOnce();
+    fixture.componentInstance.cancelar();
+    fixture.componentInstance.abrirCriacao();
+    expect(tarefaService.listarBlocos).toHaveBeenCalledOnce();
+  });
+
   it('deve concluir uma tarefa pelo checkbox', () => {
     const fixture = TestBed.createComponent(TarefasDiariasComponent);
     fixture.detectChanges();

@@ -89,6 +89,12 @@ export interface PaginaRegistros {
   size: number;
 }
 
+export interface ResumoPainelCategoria {
+  categoriaId: number | null;
+  minutosSemana: number;
+  minutosMes: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -112,6 +118,12 @@ export class RegistroService {
 
   listarHoje(): Observable<Registro[]> {
     return this.http.get<Registro[]>(`${this.apiUrl}/hoje`);
+  }
+
+  resumirPainel(data: string): Observable<ResumoPainelCategoria[]> {
+    return this.http.get<ResumoPainelCategoria[]>(`${this.apiUrl}/resumo-painel`, {
+      params: new HttpParams().set('data', data),
+    });
   }
 
   contarTodos(): Observable<number> {

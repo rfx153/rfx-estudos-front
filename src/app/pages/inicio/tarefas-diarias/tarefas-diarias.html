@@ -134,11 +134,14 @@
       </select>
     </label>
     <label *ngIf="formulario.tipo && formulario.tipo !== 'AVULSA'">Item
-      <select name="entidadeTarefa" [(ngModel)]="formulario.entidadeId" [disabled]="!formulario.tipo" required>
+      <select name="entidadeTarefa" [(ngModel)]="formulario.entidadeId" [disabled]="!formulario.tipo || carregandoOpcoes || !!erroOpcoes" required>
         <option [ngValue]="null">Selecione um item existente</option>
         <option *ngFor="let opcao of opcoes; trackBy: identificarOpcao" [ngValue]="opcao.id">{{ opcao.nome }}</option>
       </select>
     </label>
+    <p *ngIf="carregandoOpcoes && formulario.tipo !== 'AVULSA'" role="status">Carregando opções de tarefas...</p>
+    <p class="daily-tasks-error" *ngIf="erroOpcoes && formulario.tipo !== 'AVULSA'">{{ erroOpcoes }}
+      <button type="button" (click)="carregarOpcoes()">Tentar novamente</button></p>
     <label *ngIf="formulario.tipo === 'AVULSA'">Título
       <input
         type="text"

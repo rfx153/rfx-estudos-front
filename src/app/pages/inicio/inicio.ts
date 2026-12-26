@@ -1,14 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { timeout } from 'rxjs';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
-import { Registro, RegistroService } from '../../services/registro.service';
+import { Registro, RegistroService, ResumoPainelCategoria } from '../../services/registro.service';
 import { MetaDiariaResumo, MetaDiariaService } from '../../services/meta-diaria.service';
-import { MetaSemanalService } from '../../services/meta-semanal.service';
-import { MetaMensalService } from '../../services/meta-mensal.service';
+import { MetaSemanalResumo, MetaSemanalService } from '../../services/meta-semanal.service';
+import { MetaMensalResumo, MetaMensalService } from '../../services/meta-mensal.service';
 import { Categoria, CategoriaService } from '../../services/categoria.service';
 import { PerfilService } from '../../services/perfil.service';
 import { AuthService } from '../../services/auth.service';
@@ -96,6 +95,20 @@ export class InicioComponent implements OnInit {
   resumoSemanalVisivel = false;
   resumoUltimosSeteDias: ResumoDiaEstudo[] = [];
   carregandoPainelGeral = false;
+  carregandoCategoriasGeral = false;
+  carregandoMetasSemanaisGeral = false;
+  carregandoMetasMensaisGeral = false;
+  carregandoMetaDiaria = true;
+  erroHoje = false;
+  erroMetaDiaria = false;
+  erroPainelGeral = false;
+  erroCategoriasGeral = false;
+  erroMetasSemanaisGeral = false;
+  erroMetasMensaisGeral = false;
+  private categoriasGeral: Categoria[] = [];
+  private resumoGeral: ResumoPainelCategoria[] = [];
+  private metasSemanaisGeral: MetaSemanalResumo[] = [];
+  private metasMensaisGeral: MetaMensalResumo[] = [];
   dataPainelGeral = '';
   minutosSemanaGeral = 0;
   metaSemanaGeral = 0;
@@ -193,8 +206,9 @@ export class InicioComponent implements OnInit {
 
   private carregarResumoDeHoje(): void {
     this.carregando = true;
+    this.erroHoje = false;
 
-    this.registroService.listarHoje().subscribe({
+    this.registroService.listarHoje().pipe(timeout(15000)).subscribe({
       next: registros => {
         // O endpoint pode usar o fuso do servidor. Como `dataEstudo` é um
         // LocalDate (YYYY-MM-DD), confirme o dia no fuso local do navegador.
@@ -230,6 +244,7 @@ export class InicioComponent implements OnInit {
       },
       error: erro => {
         console.error('Erro ao carregar resumo de hoje:', erro);
+        this.erroHoje = true;
         this.carregando = false;
         this.cdr.detectChanges();
         if (!this.perfil.geral) {
@@ -240,65 +255,75 @@ export class InicioComponent implements OnInit {
   }
 
   private carregarPainelGeral(): void {
+    this.erroPainelGeral = false;
+    this.erroCategoriasGeral = false;
+    this.erroMetasSemanaisGeral = false;
+    this.erroMetasMensaisGeral = false;
     this.carregandoPainelGeral = true;
+    this.carregandoCategoriasGeral = true;
+    this.carregandoMetasSemanaisGeral = true;
+    this.carregandoMetasMensaisGeral = true;
     const hoje = new Date();
     const inicioSemana = this.inicioDaSemana(hoje);
     const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
-
-    forkJoin({
-      categorias: this.categoriaService.listarTodas(true).pipe(catchError(() => of([] as Categoria[]))),
-      registros: this.registroService.listarTodos().pipe(catchError(() => of([] as Registro[]))),
-      metasSemanais: this.metaSemanalService
-        .resumir(this.formatarDataLocal(inicioSemana))
-        .pipe(catchError(() => of([]))),
-      metasMensais: this.metaMensalService
-        .resumir(this.formatarDataLocal(inicioMes))
-        .pipe(catchError(() => of([]))),
-    }).subscribe({
-      next: ({ categorias, registros, metasSemanais, metasMensais }) => {
-        const inicioSemanaTexto = this.formatarDataLocal(inicioSemana);
-        const inicioMesTexto = this.formatarDataLocal(inicioMes);
-        const registrosSemana = registros.filter(registro =>
-          (registro.dataEstudo?.substring(0, 10) ?? '') >= inicioSemanaTexto
-        );
-        const registrosMes = registros.filter(registro =>
-          (registro.dataEstudo?.substring(0, 10) ?? '') >= inicioMesTexto
-        );
-
-        this.minutosSemanaGeral = this.somarMinutos(registrosSemana);
-        this.minutosMesGeral = this.somarMinutos(registrosMes);
-        this.metaSemanaGeral = metasSemanais.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0);
-        this.metaMesGeral = metasMensais.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0);
-        this.questoesSemanaGeral = metasSemanais.reduce((total, meta) => total + meta.questoesRealizadas, 0);
-        this.metaQuestoesSemanaGeral = metasSemanais.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0);
-        this.questoesMesGeral = metasMensais.reduce((total, meta) => total + meta.questoesRealizadas, 0);
-        this.metaQuestoesMesGeral = metasMensais.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0);
-        this.totalMetasGeral = metasSemanais.length + metasMensais.length;
-        this.metasAtingidasGeral = [
-          ...metasSemanais,
-          ...metasMensais,
-        ].filter(meta => this.metaPeriodoAtingida(meta)).length;
-
-        this.areasDesenvolvimento = this.criarAreasDesenvolvimento(
-          categorias,
-          registrosSemana,
-          metasSemanais,
-        );
-        this.distribuicaoGradiente = this.criarGradienteDistribuicao(this.areasDesenvolvimento);
-        this.carregandoPainelGeral = false;
-        this.cdr.detectChanges();
+    this.registroService.resumirPainel(this.formatarDataLocal(hoje)).pipe(timeout(15000)).subscribe({
+      next: resumo => {
+        this.resumoGeral = resumo;
+        this.minutosSemanaGeral = resumo.reduce((total, item) => total + item.minutosSemana, 0);
+        this.minutosMesGeral = resumo.reduce((total, item) => total + item.minutosMes, 0);
+        this.carregandoPainelGeral = false; this.atualizarAreas();
       },
-      error: erro => {
-        console.error('Erro ao carregar painel Geral:', erro);
-        this.carregandoPainelGeral = false;
-        this.cdr.detectChanges();
-      }
+      error: () => { this.erroPainelGeral = true; this.carregandoPainelGeral = false; this.cdr.markForCheck(); },
     });
+    this.categoriaService.listarTodas(true).pipe(timeout(15000)).subscribe({
+      next: categorias => { this.categoriasGeral = categorias; this.carregandoCategoriasGeral = false; this.atualizarAreas(); },
+      error: () => { this.erroCategoriasGeral = true; this.carregandoCategoriasGeral = false; this.cdr.markForCheck(); },
+    });
+    this.metaSemanalService.resumir(this.formatarDataLocal(inicioSemana)).pipe(timeout(15000)).subscribe({
+      next: metas => {
+        this.metasSemanaisGeral = metas;
+        this.metaSemanaGeral = metas.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0);
+        this.questoesSemanaGeral = metas.reduce((total, meta) => total + meta.questoesRealizadas, 0);
+        this.metaQuestoesSemanaGeral = metas.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0);
+        this.carregandoMetasSemanaisGeral = false; this.atualizarMetasAtingidas(); this.atualizarAreas();
+      },
+      error: () => { this.erroMetasSemanaisGeral = true; this.carregandoMetasSemanaisGeral = false; this.cdr.markForCheck(); },
+    });
+    this.metaMensalService.resumir(this.formatarDataLocal(inicioMes)).pipe(timeout(15000)).subscribe({
+      next: metas => {
+        this.metasMensaisGeral = metas;
+        this.metaMesGeral = metas.reduce((total, meta) => total + (meta.metaMinutos ?? 0), 0);
+        this.questoesMesGeral = metas.reduce((total, meta) => total + meta.questoesRealizadas, 0);
+        this.metaQuestoesMesGeral = metas.reduce((total, meta) => total + (meta.metaQuestoes ?? 0), 0);
+        this.carregandoMetasMensaisGeral = false; this.atualizarMetasAtingidas(); this.cdr.markForCheck();
+      },
+      error: () => { this.erroMetasMensaisGeral = true; this.carregandoMetasMensaisGeral = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  tentarNovamentePainel(): void {
+    if (this.erroHoje) this.carregarResumoDeHoje();
+    if (this.erroMetaDiaria) this.carregarMetaDiariaDeHoje();
+    if (this.erroPainelGeral || this.erroCategoriasGeral || this.erroMetasSemanaisGeral || this.erroMetasMensaisGeral) {
+      this.carregarPainelGeral();
+    }
+  }
+
+  private atualizarAreas(): void {
+    this.areasDesenvolvimento = this.criarAreasDesenvolvimento(this.categoriasGeral, this.resumoGeral, this.metasSemanaisGeral);
+    this.distribuicaoGradiente = this.criarGradienteDistribuicao(this.areasDesenvolvimento);
+    this.cdr.markForCheck();
+  }
+
+  private atualizarMetasAtingidas(): void {
+    const metas = [...this.metasSemanaisGeral, ...this.metasMensaisGeral];
+    this.totalMetasGeral = metas.length;
+    this.metasAtingidasGeral = metas.filter(meta => this.metaPeriodoAtingida(meta)).length;
   }
 
   private criarAreasDesenvolvimento(
     categorias: Categoria[],
-    registrosSemana: Registro[],
+    resumo: ResumoPainelCategoria[],
     metasSemanais: Array<{
       categoriaId: number;
       categoriaNome: string;
@@ -308,12 +333,6 @@ export class InicioComponent implements OnInit {
     }>,
   ): AreaDesenvolvimento[] {
     const categoriasPorId = new Map(categorias.map(categoria => [categoria.id, categoria]));
-    registrosSemana.forEach(registro => {
-      const categoria = registro.categoria;
-      if (categoria?.id && !categoriasPorId.has(categoria.id)) {
-        categoriasPorId.set(categoria.id, categoria);
-      }
-    });
     metasSemanais.forEach(meta => {
       if (!categoriasPorId.has(meta.categoriaId)) {
         categoriasPorId.set(meta.categoriaId, {
@@ -326,12 +345,12 @@ export class InicioComponent implements OnInit {
     });
 
     const minutosPorCategoria = new Map<number, number>();
-    registrosSemana.forEach(registro => {
-      const categoriaId = registro.categoria?.id;
+    resumo.forEach(registro => {
+      const categoriaId = registro.categoriaId;
       if (categoriaId == null) return;
       minutosPorCategoria.set(
         categoriaId,
-        (minutosPorCategoria.get(categoriaId) ?? 0) + this.tempoParaMinutos(registro.tempoEstudado),
+        (minutosPorCategoria.get(categoriaId) ?? 0) + registro.minutosSemana,
       );
     });
     const metaPorCategoria = new Map(
@@ -398,12 +417,6 @@ export class InicioComponent implements OnInit {
     return criterios.length > 0 && criterios.every(Boolean);
   }
 
-  private somarMinutos(registros: Registro[]): number {
-    return registros.reduce(
-      (total, registro) => total + this.tempoParaMinutos(registro.tempoEstudado),
-      0,
-    );
-  }
 
   private inicioDaSemana(data: Date): Date {
     const inicio = new Date(data.getFullYear(), data.getMonth(), data.getDate());
@@ -527,9 +540,12 @@ export class InicioComponent implements OnInit {
   }
 
   private carregarMetaDiariaDeHoje(): void {
+    this.carregandoMetaDiaria = true;
+    this.erroMetaDiaria = false;
     const hoje = this.formatarDataLocal(new Date());
-    this.metaDiariaService.resumir(hoje, hoje).subscribe({
+    this.metaDiariaService.resumir(hoje, hoje).pipe(timeout(15000)).subscribe({
       next: metas => {
+        this.carregandoMetaDiaria = false;
         if (!metas.length) {
           this.metaDiariaHoje = null;
           this.cdr.detectChanges();
@@ -565,6 +581,8 @@ export class InicioComponent implements OnInit {
       error: erro => {
         console.error('Erro ao carregar meta diária:', erro);
         this.metaDiariaHoje = null;
+        this.erroMetaDiaria = true;
+        this.carregandoMetaDiaria = false;
         this.cdr.detectChanges();
       }
     });

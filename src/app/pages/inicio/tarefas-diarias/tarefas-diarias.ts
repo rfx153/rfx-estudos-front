@@ -52,6 +52,9 @@ export class TarefasDiariasComponent implements OnInit {
   cicloItemSalvandoId: number | null = null;
   blocos: TarefaDiariaBlocoOpcao[] = [];
   readonly carregando = signal(false);
+  carregandoOpcoes = false;
+  opcoesCarregadas = false;
+  erroOpcoes = '';
   mostrarTodas = false;
   mostrarTarefasPessoais = true;
   salvando = false;
@@ -69,19 +72,26 @@ export class TarefasDiariasComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregar();
+  }
+
+  carregarOpcoes(): void {
+    if (this.carregandoOpcoes || this.opcoesCarregadas) return;
+    this.carregandoOpcoes = true;
+    this.erroOpcoes = '';
     forkJoin({
       materias: this.materiaService.listarTodasCategorias(),
       projetos: this.projetoService.listarOpcoes(),
       materiais: this.materialService.listar(),
       blocos: this.tarefaService.listarBlocos(null, true),
-    }).subscribe({
+    }).pipe(timeout(15000), finalize(() => this.carregandoOpcoes = false)).subscribe({
       next: ({ materias, projetos, materiais, blocos }) => {
         this.materias = materias;
         this.projetos = projetos;
         this.materiais = materiais;
         this.blocos = blocos;
+        this.opcoesCarregadas = true;
       },
-      error: () => this.erro = 'Não foi possível carregar as opções de tarefas.',
+      error: () => this.erroOpcoes = 'Não foi possível carregar as opções de tarefas.',
     });
   }
 
@@ -174,6 +184,7 @@ export class TarefasDiariasComponent implements OnInit {
     };
     this.erro = '';
     this.modalAberto = true;
+    this.carregarOpcoes();
   }
 
   abrirSeletorCiclos(): void {
@@ -294,6 +305,7 @@ export class TarefasDiariasComponent implements OnInit {
     };
     this.erro = '';
     this.modalAberto = true;
+    this.carregarOpcoes();
   }
 
   cancelar(): void {
