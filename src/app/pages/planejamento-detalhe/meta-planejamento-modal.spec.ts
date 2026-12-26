@@ -19,6 +19,7 @@ describe('MetaPlanejamentoModalComponent', () => {
     fixture.componentRef.setInput('alvo', { tipo, id, nome });
     fixture.componentRef.setInput('categoriaId', 3);
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/prazos')).flush([]);
     const emitida = vi.spyOn(fixture.componentInstance.salva, 'emit');
     fixture.componentInstance.dataInicio = '2026-12-01';
     fixture.componentInstance.dataLimite = '2026-12-31';
@@ -35,6 +36,8 @@ describe('MetaPlanejamentoModalComponent', () => {
     fixture.componentRef.setInput('alvo', { tipo: 'ASSUNTO_PLANEJAMENTO', id: 31, nome: 'Interpretação' });
     fixture.componentRef.setInput('categoriaId', 3);
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/prazos')).flush([]);
+    fixture.componentInstance.dataLimite = '2027-12-31';
     const emitida = vi.spyOn(fixture.componentInstance.salva, 'emit');
     fixture.componentInstance.salvar();
     TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/metas-conclusao'))
@@ -42,5 +45,20 @@ describe('MetaPlanejamentoModalComponent', () => {
     expect(fixture.componentInstance.erro).toBe('Vínculo indisponível');
     expect(emitida).not.toHaveBeenCalled();
     expect(fixture.componentInstance.salvando).toBe(false);
+  });
+
+  it('aproveita a data prevista da origem para o item selecionado', () => {
+    const fixture = TestBed.createComponent(MetaPlanejamentoModalComponent);
+    fixture.componentRef.setInput('alvo', { tipo: 'ASSUNTO_PLANEJAMENTO', id: 31, nome: 'Interpretação' });
+    fixture.componentRef.setInput('categoriaId', 3);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const consulta = http.expectOne(request => request.url.endsWith('/prazos'));
+    expect(consulta.request.params.get('categoriaId')).toBe('3');
+    consulta.flush([{ origem: 'Planejamento', dataPrevista: '2027-03-01',
+      item: { tipoVinculo: 'ASSUNTO_PLANEJAMENTO', id: 31 }, metas: [] }]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.dataLimite).toBe('2027-03-01');
+    expect((fixture.nativeElement.querySelector('input[name="limite"]') as HTMLInputElement).readOnly).toBe(true);
   });
 });

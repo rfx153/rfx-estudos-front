@@ -177,17 +177,6 @@
       </header>
       <fieldset [disabled]="salvando">
         <label
-          >Nome
-          <input
-            type="text"
-            name="nome"
-            [(ngModel)]="formulario.nome"
-            maxlength="180"
-            required
-            placeholder="Ex.: Concluir o curso de redação"
-          />
-        </label>
-        <label
           >Categoria
           <select
             name="categoria"
@@ -202,32 +191,13 @@
           </select>
         </label>
         <label
-          >Descrição <span class="opcional">opcional</span>
-          <textarea name="descricao" rows="3" [(ngModel)]="formulario.descricao"></textarea>
-        </label>
-        <div class="datas-formulario">
-          <label
-            >Data de início
-            <input type="date" name="dataInicio" [(ngModel)]="formulario.dataInicio" required />
-          </label>
-          <label
-            >Data limite <span class="opcional">opcional</span>
-            <input
-              type="date"
-              name="dataLimite"
-              [(ngModel)]="formulario.dataLimite"
-              [min]="formulario.dataInicio"
-            />
-          </label>
-        </div>
-        <label
           >Relacionar com
           <select
             name="tipoVinculo"
             [(ngModel)]="origemVinculo"
             (ngModelChange)="carregarVinculos()"
           >
-            <option *ngFor="let tipo of origensVinculo" [ngValue]="tipo.valor">
+            <option *ngFor="let tipo of origensVinculo" [ngValue]="tipo.valor" [disabled]="tipo.valor === 'SEM_VINCULO' && !metaEmEdicao">
               {{ tipo.valor === 'MATERIAL' ? 'Material (livro, curso ou artigo)' : tipo.nome }}
             </option>
           </select>
@@ -293,6 +263,9 @@
             </ng-container>
           </ng-container>
         </ng-container>
+        <label>Data prevista
+          <input type="date" name="dataLimite" [(ngModel)]="formulario.dataLimite" required />
+        </label>
       </fieldset>
       <p *ngIf="erroFormulario" class="erro" role="alert">{{ erroFormulario }}</p>
       <footer>

@@ -55,15 +55,19 @@ describe('MetasConclusaoComponent', () => {
     return fixture;
   }
 
-  it('cria pelo formulário uma meta sem prazo ou vínculo', async () => {
+  it('cria meta com data e item escolhido', async () => {
     const fixture = abrirTela([]);
     const pagina: HTMLElement = fixture.nativeElement;
     (pagina.querySelector('.barra-acoes button') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
-    const nome = pagina.querySelector('input[name="nome"]') as HTMLInputElement;
-    nome.value = 'Concluir o curso';
-    nome.dispatchEvent(new Event('input'));
+    fixture.componentInstance.origemVinculo = 'PROJETO';
+    fixture.componentInstance.carregarVinculos();
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/opcoes'))
+      .flush([{ id: 4, nome: 'Curso' }]);
+    fixture.componentInstance.contextoId = 4;
+    fixture.componentInstance.alterarContexto();
+    fixture.componentInstance.formulario.dataLimite = '2027-01-10';
     await fixture.whenStable();
     (pagina.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
 
@@ -71,16 +75,16 @@ describe('MetasConclusaoComponent', () => {
       (req) => req.method === 'POST',
     );
     expect(requisicao.request.body).toMatchObject({
-      nome: 'Concluir o curso',
+      nome: 'Concluir Curso',
       categoriaId: 3,
-      dataLimite: null,
-      tipoVinculo: 'SEM_VINCULO',
-      vinculoId: null,
+      dataLimite: '2027-01-10',
+      tipoVinculo: 'PROJETO',
+      vinculoId: 4,
     });
     expect(requisicao.request.body).not.toHaveProperty('modoConclusao');
     requisicao.flush({ ...meta, ...requisicao.request.body, id: 2 });
     fixture.detectChanges();
-    expect(pagina.textContent).toContain('Concluir o curso');
+    expect(pagina.textContent).toContain('Concluir Curso');
     expect(pagina.querySelector('form')).toBeNull();
   });
 
@@ -176,6 +180,7 @@ describe('MetasConclusaoComponent', () => {
     ) as HTMLInputElement;
     selecao.click();
     component.formulario.nome = 'Finalizar interpretação';
+    component.formulario.dataLimite = '2027-02-28';
     component.salvar();
 
     const salvar = http.expectOne((req) => req.method === 'POST');

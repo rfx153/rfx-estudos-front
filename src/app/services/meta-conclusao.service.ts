@@ -88,8 +88,9 @@ export class MetaConclusaoService {
     return this.http.get<MetaConclusao[]>(this.apiUrl);
   }
 
-  listarPrazos(): Observable<MetaConclusaoPrazo[]> {
-    return this.http.get<MetaConclusaoPrazo[]>(`${this.apiUrl}/prazos`);
+  listarPrazos(categoriaId?: number): Observable<MetaConclusaoPrazo[]> {
+    const params = categoriaId == null ? undefined : new HttpParams().set('categoriaId', categoriaId);
+    return this.http.get<MetaConclusaoPrazo[]>(`${this.apiUrl}/prazos`, { params });
   }
 
   listarOpcoes(

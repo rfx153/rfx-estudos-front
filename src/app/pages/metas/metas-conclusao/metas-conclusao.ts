@@ -340,29 +340,27 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   salvar(): void {
     if (this.salvando || this.carregandoOpcoes || this.carregandoConteudos) return;
     const dados = this.formulario;
-    if (
-      !dados.nome.trim() ||
-      dados.nome.trim().length > 180 ||
-      dados.categoriaId == null ||
-      !dados.dataInicio
-    ) {
-      this.erroFormulario = 'Preencha o nome, a categoria e a data de início.';
+    if (dados.categoriaId == null || !dados.dataLimite) {
+      this.erroFormulario = 'Informe a categoria e a data prevista.';
       return;
     }
-    if (dados.dataLimite && dados.dataLimite < dados.dataInicio) {
-      this.erroFormulario = 'A data limite deve ser igual ou posterior ao início.';
-      return;
-    }
-    if (dados.tipoVinculo !== 'SEM_VINCULO' && dados.vinculoId == null) {
+    if ((dados.tipoVinculo === 'SEM_VINCULO' && !this.metaEmEdicao)
+        || (dados.tipoVinculo !== 'SEM_VINCULO' && dados.vinculoId == null)) {
       this.erroFormulario = 'Selecione o vínculo da meta.';
       return;
     }
+    const item = this.conteudos.find(conteudo => conteudo.tipoVinculo === dados.tipoVinculo
+      && conteudo.id === dados.vinculoId);
+    const nomeItem = item?.nome ?? this.opcoesVinculo.find(opcao => opcao.id === this.contextoId)?.nome
+      ?? this.metaEmEdicao?.vinculoNome ?? dados.nome;
+    const nome = this.metaEmEdicao?.nome ?? `Concluir ${nomeItem}`.slice(0, 180);
     const payload: MetaConclusaoPayload = {
       ...dados,
-      nome: dados.nome.trim(),
+      nome: nome.trim(),
       categoriaId: dados.categoriaId,
       descricao: dados.descricao.trim() || null,
       dataLimite: dados.dataLimite || null,
+      dataInicio: dados.dataLimite < dados.dataInicio ? dados.dataLimite : dados.dataInicio,
       vinculoId: dados.tipoVinculo === 'SEM_VINCULO' ? null : dados.vinculoId,
     };
     const requisicao = this.metaEmEdicao
