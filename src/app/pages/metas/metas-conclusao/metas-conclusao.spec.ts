@@ -209,6 +209,8 @@ describe('MetasConclusaoComponent', () => {
     http
       .expectOne((req) => req.url.endsWith('/opcoes'))
       .flush([{ id: 50, nome: 'Livro de Economia' }]);
+    http.expectNone((req) => req.url.endsWith('/conteudos'));
+    component.carregarConteudos(false);
     http
       .expectOne((req) => req.url.endsWith('/conteudos'))
       .flush([
@@ -243,6 +245,7 @@ describe('MetasConclusaoComponent', () => {
         { id: 50, nome: 'Livro A' },
         { id: 60, nome: 'Livro B' },
       ]);
+    component.carregarConteudos(false);
     const antiga = http.expectOne((req) => req.url.endsWith('/conteudos'));
     component.contextoId = 60;
     component.carregarConteudos();
@@ -292,7 +295,7 @@ describe('MetasConclusaoComponent', () => {
     fixture.detectChanges();
     (pagina.querySelector('tbody button') as HTMLButtonElement).click();
     http.expectOne((req) => req.url.endsWith('/opcoes')).flush([{ id: 10, nome: 'Artigo' }]);
-    http.expectOne((req) => req.url.endsWith('/conteudos')).flush([]);
+    http.expectNone((req) => req.url.endsWith('/conteudos'));
     fixture.detectChanges();
     await fixture.whenStable();
     (pagina.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));

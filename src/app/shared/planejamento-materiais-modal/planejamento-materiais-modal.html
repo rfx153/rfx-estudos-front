@@ -14,6 +14,7 @@
           <div><strong>{{ vinculo.material.nome }}</strong><small>{{ vinculo.material.tipoMaterial?.nome || 'Não classificado' }}</small><a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a></div>
           <div class="linked-actions">
             <ng-container *ngIf="!modoSelecao">
+            <button *ngIf="permitirMeta" nz-button nzType="link" type="button" (click)="criarMeta.emit(vinculo)">Criar meta</button>
             <nz-select
               class="register-type-select"
               [ngModel]="vinculo.tipoRegistro?.id || null"

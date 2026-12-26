@@ -39,6 +39,8 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   @Output() visivelChange = new EventEmitter<boolean>();
   @Output() atualizado = new EventEmitter<void>();
   @Output() usarNoRegistro = new EventEmitter<PlanejamentoMaterialVinculo>();
+  @Input() permitirMeta = false;
+  @Output() criarMeta = new EventEmitter<PlanejamentoMaterialVinculo>();
   @Input({ required: true }) planejamentoId!: number;
   @Input() planejamentoNome = '';
   @Input() modoAcompanhamento: PlanejamentoModoAcompanhamento = 'ASSUNTOS';

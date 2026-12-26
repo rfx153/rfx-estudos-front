@@ -238,7 +238,7 @@
             <select
               name="vinculo"
               [(ngModel)]="contextoId"
-              (ngModelChange)="carregarConteudos()"
+              (ngModelChange)="alterarContexto()"
               [disabled]="carregandoOpcoes || formulario.categoriaId == null"
               required
             >
@@ -269,6 +269,9 @@
             <button type="button" (click)="carregarVinculos(false)">Tentar novamente</button>
           </div>
           <ng-container *ngIf="possuiConteudos && contextoId != null">
+            <p *ngIf="!conteudosSolicitados && conteudoSelecionado && metaEmEdicao?.vinculoNome" class="ajuda">Vínculo atual: {{ metaEmEdicao?.vinculoNome }}</p>
+            <button *ngIf="!conteudosSolicitados" type="button" (click)="carregarConteudos(false)">Escolher conteúdo específico</button>
+            <ng-container *ngIf="conteudosSolicitados">
             <p class="ajuda">O que deseja concluir? Expanda os itens para escolher o conteúdo.</p>
             <app-meta-conclusao-arvore
               *ngIf="!carregandoConteudos"
@@ -287,6 +290,7 @@
               {{ erroConteudos }}
               <button type="button" (click)="carregarConteudos(false)">Tentar novamente</button>
             </div>
+            </ng-container>
           </ng-container>
         </ng-container>
       </fieldset>

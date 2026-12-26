@@ -227,6 +227,7 @@
                 </button>
                 <div class="row-actions compact">
                   <ng-container *ngIf="grupo.tipo === 'ASSUNTO'; else acoesBloco">
+                    <button type="button" [disabled]="!itemDoGrupoAssunto(grupo)" (click)="abrirMetaAssunto(itemDoGrupoAssunto(grupo)!)">Criar meta</button>
                     <button type="button" [disabled]="!itemDoGrupoAssunto(grupo)" (click)="abrirMateriaisDoGrupoAssunto(grupo)">
                       Materiais ({{ quantidadeMateriaisDoGrupoAssunto(grupo) }})
                     </button>
@@ -286,6 +287,7 @@
                       >
                     </button>
                     <div class="row-actions compact">
+                      <button type="button" (click)="abrirMetaAssunto(assunto)">Criar meta</button>
                       <button type="button" (click)="abrirMateriaisAssunto(item, assunto)">
                         Materiais ({{ quantidadeMateriaisAssunto(assunto) }})
                       </button>
@@ -468,6 +470,8 @@
     [materia]="materiaMateriais"
     [itemId]="itemMateriaisId"
     [assuntoNome]="assuntoMateriaisNome"
+    [permitirMeta]="true"
+    (criarMeta)="abrirMetaMaterial($event)"
     (atualizado)="carregarMateriaisPlanejamento()">
   </app-planejamento-materiais-modal>
   <app-planejamento-materiais-modal
@@ -477,6 +481,8 @@
     [planejamentoNome]="planejamento?.nome || ''"
     [modoAcompanhamento]="planejamento?.modoAcompanhamento || 'ASSUNTOS'"
     [globalOnly]="true"
+    [permitirMeta]="true"
+    (criarMeta)="abrirMetaMaterial($event)"
     (atualizado)="carregarMateriaisPlanejamento()">
   </app-planejamento-materiais-modal>
   <div class="modal-backdrop" *ngIf="modalTodosMateriaisAberto" (click)="fecharTodosMateriais()">
@@ -500,8 +506,12 @@
             </ng-container>
           </small>
         </div>
-        <a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a>
+        <div class="row-actions"><button type="button" (click)="abrirMetaMaterial(vinculo)">Criar meta</button>
+        <a *ngIf="vinculo.material.link" [href]="vinculo.material.link" target="_blank" rel="noopener noreferrer">Abrir material ↗</a></div>
       </article>
     </section>
   </div>
+  <app-meta-planejamento-modal *ngIf="alvoMeta && planejamento?.categoria?.id"
+    [alvo]="alvoMeta" [categoriaId]="planejamento!.categoria!.id"
+    (fechar)="alvoMeta = undefined" (salva)="metaSalva()" />
 </div>

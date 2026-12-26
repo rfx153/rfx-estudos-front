@@ -86,6 +86,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   conteudos: MetaConclusaoDestino[] = [];
   carregandoConteudos = false;
   erroConteudos = '';
+  conteudosSolicitados = false;
   readonly atualizandoIds = new Set<number>();
 
   ngOnInit(): void {
@@ -193,6 +194,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     this.opcoesSubscription?.unsubscribe();
     this.conteudosSubscription?.unsubscribe();
     this.conteudos = [];
+    this.conteudosSolicitados = false;
     this.carregandoConteudos = false;
     this.erroConteudos = '';
     this.carregandoOpcoes = false;
@@ -232,7 +234,6 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
               { id: this.contextoId, nome: meta.contextoNome ?? meta.vinculoNome ?? meta.nome },
             ];
           }
-          if (!limparSelecao && this.contextoId != null) this.carregarConteudos(false);
         },
         error: () => (this.erroOpcoes = 'Não foi possível carregar os vínculos. Tente novamente.'),
       });
@@ -261,6 +262,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     this.conteudos = [];
     this.carregandoConteudos = false;
     this.erroConteudos = '';
+    this.conteudosSolicitados = true;
     if (limparSelecao) {
       this.formulario.tipoVinculo = this.origemVinculo;
       this.formulario.vinculoId = this.contextoId;
@@ -308,6 +310,16 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
         },
         error: () => (this.erroConteudos = 'Não foi possível carregar o conteúdo deste item.'),
       });
+  }
+
+  alterarContexto(): void {
+    this.conteudosSubscription?.unsubscribe();
+    this.conteudos = [];
+    this.conteudosSolicitados = false;
+    this.carregandoConteudos = false;
+    this.erroConteudos = '';
+    this.formulario.tipoVinculo = this.origemVinculo;
+    this.formulario.vinculoId = this.contextoId;
   }
 
   selecionarConteudo(chave: string): void {

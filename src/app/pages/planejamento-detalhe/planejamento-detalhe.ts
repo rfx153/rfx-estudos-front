@@ -40,6 +40,7 @@ import { PerfilService } from '../../services/perfil.service';
 import { Projeto, ProjetoOpcao, ProjetoService } from '../../services/projeto.service';
 import { PlanejamentoProjetoEtapasComponent } from './planejamento-projeto-etapas';
 import { rotuloTipoDiscursiva } from '../../shared/registro-formatters';
+import { AlvoMetaPlanejamento, MetaPlanejamentoModalComponent } from './meta-planejamento-modal';
 
 type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
 
@@ -58,6 +59,7 @@ type TipoNovoConteudoMateria = PlanejamentoGrupoAssuntoTipo | 'DISCURSIVA';
     PlanejamentoDadosFormComponent,
     PlanejamentoCadastroModaisComponent,
     PlanejamentoProjetoEtapasComponent,
+    MetaPlanejamentoModalComponent,
   ],
   templateUrl: './planejamento-detalhe.html',
   styleUrl: './planejamento-detalhe.css',
@@ -76,6 +78,28 @@ export class PlanejamentoDetalheComponent implements OnInit {
   protected readonly perfil = inject(PerfilService);
   readonly ordenacao = inject(PlanejamentoDetalheOrdenacao);
   readonly rotuloTipoDiscursiva = rotuloTipoDiscursiva;
+  alvoMeta?: AlvoMetaPlanejamento;
+
+  abrirMetaAssunto(assunto: PlanejamentoGrupoAssuntoItem): void {
+    if (!this.planejamento?.categoria?.id) {
+      this.message.warning('Não foi possível identificar a categoria do planejamento.');
+      return;
+    }
+    if (assunto.id) this.alvoMeta = { tipo: 'ASSUNTO_PLANEJAMENTO', id: assunto.id, nome: assunto.assunto.nome };
+  }
+
+  abrirMetaMaterial(vinculo: PlanejamentoMaterialVinculo): void {
+    if (!this.planejamento?.categoria?.id) {
+      this.message.warning('Não foi possível identificar a categoria do planejamento.');
+      return;
+    }
+    this.alvoMeta = { tipo: 'MATERIAL_PLANEJAMENTO', id: vinculo.vinculoId, nome: vinculo.material.nome };
+  }
+
+  metaSalva(): void {
+    this.alvoMeta = undefined;
+    this.message.success('Meta de conclusão criada.');
+  }
 
   readonly form = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(150)]],

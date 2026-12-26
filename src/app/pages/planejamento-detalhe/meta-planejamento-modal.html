@@ -1,0 +1,17 @@
+<div class="fundo" (click)="!salvando && fechar.emit()">
+  <form class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-meta-planejamento"
+    (click)="$event.stopPropagation()" (ngSubmit)="salvar()">
+    <header><h2 id="titulo-meta-planejamento">Criar meta de conclusão</h2>
+      <button type="button" (click)="fechar.emit()" [disabled]="salvando" aria-label="Fechar">×</button></header>
+    <p class="alvo">{{ alvo.nome }}</p>
+    <label>Nome<input name="nome" [(ngModel)]="nome" maxlength="180" required /></label>
+    <label>Descrição (opcional)<textarea name="descricao" [(ngModel)]="descricao" rows="3"></textarea></label>
+    <div class="datas">
+      <label>Data de início<input type="date" name="inicio" [(ngModel)]="dataInicio" required /></label>
+      <label>Data limite (opcional)<input type="date" name="limite" [(ngModel)]="dataLimite" [min]="dataInicio" /></label>
+    </div>
+    <p class="erro" role="alert" *ngIf="erro">{{ erro }}</p>
+    <footer><button type="button" (click)="fechar.emit()" [disabled]="salvando">Cancelar</button>
+      <button class="primary" type="submit" [disabled]="salvando">{{ salvando ? 'Salvando...' : 'Salvar meta' }}</button></footer>
+  </form>
+</div>
