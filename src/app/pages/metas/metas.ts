@@ -28,6 +28,7 @@ import { PerfilService } from '../../services/perfil.service';
 import { TarefasDiariasComponent } from '../inicio/tarefas-diarias/tarefas-diarias';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 import { MetaProgressCardComponent } from './meta-progress-card/meta-progress-card';
+import { MetasConclusaoComponent } from './metas-conclusao/metas-conclusao';
 
 interface MetasPorCategoria<T> {
   categoriaId: number;
@@ -73,6 +74,7 @@ interface AvisoMetaSemanal {
     PageHeaderComponent,
     MetaProgressCardComponent,
     TarefasDiariasComponent,
+    MetasConclusaoComponent,
   ],
   templateUrl: './metas.html',
   styleUrl: './metas.css',
@@ -87,6 +89,7 @@ export class MetasComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   periodo: PeriodoMeta = 'SEMANAL';
+  naturezaMeta: 'QUANTITATIVA' | 'CONCLUSAO' = 'QUANTITATIVA';
   referencia = new Date();
   referenciaDiaria = new Date();
   referenciaSemanal = new Date();

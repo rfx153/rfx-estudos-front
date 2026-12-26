@@ -1,0 +1,151 @@
+import { TestBed } from '@angular/core/testing';
+import { formatDate } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { PerfilService } from '../../../services/perfil.service';
+import { MetaConclusao } from '../../../services/meta-conclusao.service';
+import { MetasConclusaoComponent } from './metas-conclusao';
+
+describe('MetasConclusaoComponent', () => {
+  const meta: MetaConclusao = {
+    id: 1,
+    nome: 'Concluir o artigo',
+    categoriaId: 3,
+    categoriaNome: 'Pesquisa',
+    categoriaCor: '#2563eb',
+    descricao: null,
+    dataInicio: '2026-01-01',
+    dataLimite: '2026-01-02',
+    concluida: false,
+    tipoVinculo: 'SEM_VINCULO',
+    vinculoId: null,
+    vinculoNome: null,
+  };
+
+  beforeEach(() => {
+    const categorias = [
+      { id: 3, nome: 'Pesquisa' },
+      { id: 4, nome: 'Concurso' },
+    ];
+    TestBed.configureTestingModule({
+      imports: [MetasConclusaoComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: PerfilService,
+          useValue: {
+            categoriaId: 3,
+            categorias: () => categorias,
+          },
+        },
+      ],
+    });
+  });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  function abrirTela(metas: MetaConclusao[] = [meta]) {
+    const fixture = TestBed.createComponent(MetasConclusaoComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne((req) => req.url.endsWith('/metas-conclusao'))
+      .flush(metas);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('cria pelo formulário uma meta sem prazo ou vínculo', async () => {
+    const fixture = abrirTela([]);
+    const pagina: HTMLElement = fixture.nativeElement;
+    (pagina.querySelector('.barra-acoes button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const nome = pagina.querySelector('input[name="nome"]') as HTMLInputElement;
+    nome.value = 'Concluir o curso';
+    nome.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    (pagina.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const requisicao = TestBed.inject(HttpTestingController).expectOne(
+      (req) => req.method === 'POST',
+    );
+    expect(requisicao.request.body).toMatchObject({
+      nome: 'Concluir o curso',
+      categoriaId: 3,
+      dataLimite: null,
+      tipoVinculo: 'SEM_VINCULO',
+      vinculoId: null,
+    });
+    expect(requisicao.request.body).not.toHaveProperty('modoConclusao');
+    requisicao.flush({ ...meta, ...requisicao.request.body, id: 2 });
+    fixture.detectChanges();
+    expect(pagina.textContent).toContain('Concluir o curso');
+    expect(pagina.querySelector('form')).toBeNull();
+  });
+
+  it('restaura a caixa quando a conclusão falha e permite concluir e reabrir', () => {
+    const fixture = abrirTela();
+    const pagina: HTMLElement = fixture.nativeElement;
+    const checkbox = pagina.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    checkbox.click();
+    const http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne((req) => req.url.endsWith('/1/conclusao'))
+      .flush({}, { status: 500, statusText: 'Erro' });
+    fixture.detectChanges();
+    expect(checkbox.checked).toBe(false);
+    expect(checkbox.isConnected).toBe(true);
+    expect(fixture.componentInstance.metas[0].concluida).toBe(false);
+
+    fixture.componentInstance.alternarConclusao(meta);
+    const concluir = http.expectOne((req) => req.url.endsWith('/1/conclusao'));
+    expect(concluir.request.body).toEqual({ concluida: true });
+    concluir.flush({ ...meta, concluida: true });
+    fixture.detectChanges();
+    const atualizada = fixture.componentInstance.metas[0];
+    expect(atualizada.concluida).toBe(true);
+    expect(pagina.querySelector('.meta-card.concluida h3')?.textContent).toBe(meta.nome);
+    expect(pagina.querySelector('.meta-status')?.textContent).toContain('Concluída');
+
+    fixture.componentInstance.alternarConclusao(atualizada);
+    const reabrir = http.expectOne((req) => req.url.endsWith('/1/conclusao'));
+    expect(reabrir.request.body).toEqual({ concluida: false });
+    reabrir.flush(meta);
+    expect(fixture.componentInstance.metas[0].concluida).toBe(false);
+  });
+
+  it('filtra os prazos de forma inclusiva e inclui metas sem prazo na lista geral', () => {
+    const fixture = abrirTela([meta, { ...meta, id: 2, dataLimite: null }]);
+    const component = fixture.componentInstance;
+    expect(component.metasFiltradas).toHaveLength(2);
+    component.filtroPrazoInicio = '2026-01-02';
+    component.filtroPrazoFim = '2026-01-02';
+    expect(component.metasFiltradas.map((item) => item.id)).toEqual([1]);
+    component.filtroPrazoInicio = '';
+    component.filtroPrazoFim = '';
+    component.filtroStatus = 'SEM_PRAZO';
+    expect(component.metasFiltradas.map((item) => item.id)).toEqual([2]);
+    expect(
+      component.atrasada({ ...meta, dataLimite: formatDate(new Date(), 'yyyy-MM-dd', 'en-US') }),
+    ).toBe(false);
+    expect(component.atrasada({ ...meta, concluida: true })).toBe(false);
+  });
+
+  it('descarta opções da categoria anterior ao trocar de categoria', () => {
+    const fixture = abrirTela();
+    const component = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    component.abrirFormulario();
+    component.formulario.tipoVinculo = 'PROJETO';
+    component.carregarVinculos();
+    const antiga = http.expectOne((req) => req.params.get('categoriaId') === '3');
+    component.formulario.categoriaId = 4;
+    component.carregarVinculos();
+    expect(antiga.cancelled).toBe(true);
+    const atual = http.expectOne((req) => req.params.get('categoriaId') === '4');
+    atual.flush([{ id: 20, nome: 'Projeto atual' }]);
+    expect(component.opcoesVinculo).toEqual([{ id: 20, nome: 'Projeto atual' }]);
+    expect(component.formulario.vinculoId).toBeNull();
+  });
+});

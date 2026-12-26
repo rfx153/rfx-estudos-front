@@ -1,0 +1,258 @@
+<section class="conclusao" aria-label="Metas de conclusão">
+  <div class="barra-acoes">
+    <p *ngIf="!carregando">{{ concluidas }} de {{ metas.length }} metas concluídas</p>
+    <button class="primary" type="button" (click)="abrirFormulario()">
+      + Nova meta de conclusão
+    </button>
+  </div>
+
+  <div class="filtros">
+    <label
+      >Exibir
+      <select [(ngModel)]="filtroStatus">
+        <option value="TODAS">Todas as metas</option>
+        <option value="PENDENTES">Pendentes</option>
+        <option value="CONCLUIDAS">Concluídas</option>
+        <option value="ATRASADAS">Atrasadas</option>
+        <option value="SEM_PRAZO">Sem prazo</option>
+      </select>
+    </label>
+    <label
+      >Prazo a partir de
+      <input type="date" [(ngModel)]="filtroPrazoInicio" />
+    </label>
+    <label
+      >Prazo até
+      <input type="date" [(ngModel)]="filtroPrazoFim" [min]="filtroPrazoInicio" />
+    </label>
+    <button
+      type="button"
+      (click)="filtroStatus = 'TODAS'; filtroPrazoInicio = ''; filtroPrazoFim = ''"
+    >
+      Limpar filtros
+    </button>
+  </div>
+  <p
+    *ngIf="filtroPrazoInicio && filtroPrazoFim && filtroPrazoFim < filtroPrazoInicio"
+    class="erro"
+    role="alert"
+  >
+    O prazo final do filtro deve ser igual ou posterior ao inicial.
+  </p>
+
+  <div *ngIf="erro" class="erro" role="alert">
+    {{ erro }}
+    <button type="button" *ngIf="!metas.length" (click)="carregar()" [disabled]="carregando">
+      Tentar novamente
+    </button>
+  </div>
+  <p *ngIf="carregando" role="status">Carregando metas...</p>
+
+  <ng-container *ngIf="!carregando && (metas.length || !erro)">
+    <ul class="metas-lista" *ngIf="metasFiltradas.length; else vazio">
+      <li *ngFor="let meta of metasFiltradas">
+        <article class="meta-card" [class.concluida]="meta.concluida">
+          <div class="meta-principal">
+            <input
+              type="checkbox"
+              [checked]="meta.concluida"
+              [disabled]="atualizandoIds.has(meta.id)"
+              [attr.aria-label]="(meta.concluida ? 'Reabrir meta ' : 'Concluir meta ') + meta.nome"
+              (change)="alternarConclusao(meta, $event)"
+            />
+            <div class="meta-conteudo">
+              <h3>{{ meta.nome }}</h3>
+              <p class="meta-detalhes" [class.atrasada]="atrasada(meta)">
+                <ng-container *ngIf="meta.vinculoNome"
+                  >{{ rotuloVinculo(meta.tipoVinculo) }} ·
+                </ng-container>
+                {{ meta.dataLimite ? 'Prazo ' + formatarData(meta.dataLimite) : 'Sem prazo' }}
+              </p>
+              <p *ngIf="meta.descricao" class="meta-descricao">{{ meta.descricao }}</p>
+              <small *ngIf="meta.vinculoNome" class="meta-vinculo">{{ meta.vinculoNome }}</small>
+              <div class="meta-contexto">
+                <span class="categoria" [style.--categoria-cor]="meta.categoriaCor">{{
+                  meta.categoriaNome
+                }}</span>
+                <span>Início {{ formatarData(meta.dataInicio) }}</span>
+              </div>
+            </div>
+          </div>
+          <footer class="meta-rodape">
+            <div class="acoes-meta">
+              <button
+                type="button"
+                (click)="abrirFormulario(meta)"
+                [disabled]="atualizandoIds.has(meta.id)"
+                [attr.aria-label]="'Editar meta ' + meta.nome"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="remover"
+                (click)="excluir(meta)"
+                [disabled]="atualizandoIds.has(meta.id)"
+                [attr.aria-label]="'Remover meta ' + meta.nome"
+              >
+                Remover
+              </button>
+            </div>
+            <span
+              class="meta-status"
+              [class.status-concluida]="meta.concluida"
+              [class.status-atrasada]="atrasada(meta)"
+            >
+              {{ meta.concluida ? 'Concluída' : atrasada(meta) ? 'Atrasada' : 'Pendente' }}
+            </span>
+          </footer>
+        </article>
+      </li>
+    </ul>
+    <ng-template #vazio>
+      <p class="vazio">
+        {{
+          metas.length
+            ? 'Nenhuma meta encontrada com esses filtros.'
+            : 'Nenhuma meta de conclusão cadastrada.'
+        }}
+      </p>
+    </ng-template>
+  </ng-container>
+
+  <div
+    class="modal-fundo"
+    *ngIf="modalAberto"
+    (click)="fecharFormulario()"
+    (keydown.escape)="fecharFormulario()"
+  >
+    <form
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-meta-conclusao"
+      (ngSubmit)="salvar()"
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <h2 id="titulo-meta-conclusao">
+          {{ metaEmEdicao ? 'Editar meta de conclusão' : 'Nova meta de conclusão' }}
+        </h2>
+        <button
+          type="button"
+          class="fechar"
+          aria-label="Fechar"
+          [disabled]="salvando"
+          (click)="fecharFormulario()"
+        >
+          ×
+        </button>
+      </header>
+      <fieldset [disabled]="salvando">
+        <label
+          >Nome
+          <input
+            type="text"
+            name="nome"
+            [(ngModel)]="formulario.nome"
+            maxlength="180"
+            required
+            placeholder="Ex.: Concluir o curso de redação"
+          />
+        </label>
+        <label
+          >Categoria
+          <select
+            name="categoria"
+            [(ngModel)]="formulario.categoriaId"
+            (ngModelChange)="carregarVinculos()"
+            required
+          >
+            <option [ngValue]="null">Escolha a categoria</option>
+            <option *ngFor="let categoria of perfil.categorias()" [ngValue]="categoria.id">
+              {{ categoria.nome }}
+            </option>
+          </select>
+        </label>
+        <label
+          >Descrição <span class="opcional">opcional</span>
+          <textarea name="descricao" rows="3" [(ngModel)]="formulario.descricao"></textarea>
+        </label>
+        <div class="datas-formulario">
+          <label
+            >Data de início
+            <input type="date" name="dataInicio" [(ngModel)]="formulario.dataInicio" required />
+          </label>
+          <label
+            >Data limite <span class="opcional">opcional</span>
+            <input
+              type="date"
+              name="dataLimite"
+              [(ngModel)]="formulario.dataLimite"
+              [min]="formulario.dataInicio"
+            />
+          </label>
+        </div>
+        <label
+          >Relacionar com
+          <select
+            name="tipoVinculo"
+            [(ngModel)]="formulario.tipoVinculo"
+            (ngModelChange)="carregarVinculos()"
+          >
+            <option *ngFor="let tipo of tiposVinculo" [ngValue]="tipo.valor">
+              {{ tipo.nome }}
+            </option>
+          </select>
+        </label>
+        <ng-container *ngIf="formulario.tipoVinculo !== 'SEM_VINCULO'">
+          <label
+            >{{ rotuloVinculo(formulario.tipoVinculo) }}
+            <select
+              name="vinculo"
+              [(ngModel)]="formulario.vinculoId"
+              [disabled]="carregandoOpcoes || formulario.categoriaId == null"
+              required
+            >
+              <option [ngValue]="null">
+                {{ carregandoOpcoes ? 'Carregando...' : 'Selecione o vínculo' }}
+              </option>
+              <option *ngFor="let opcao of opcoesVinculo" [ngValue]="opcao.id">
+                {{ opcao.nome }}
+              </option>
+            </select>
+          </label>
+          <p class="ajuda" *ngIf="formulario.categoriaId == null">
+            Escolha a categoria para carregar os vínculos.
+          </p>
+          <p
+            class="ajuda"
+            *ngIf="
+              formulario.categoriaId != null &&
+              !carregandoOpcoes &&
+              !erroOpcoes &&
+              !opcoesVinculo.length
+            "
+          >
+            Nenhum item disponível nesta categoria.
+          </p>
+          <div *ngIf="erroOpcoes" class="erro" role="alert">
+            {{ erroOpcoes }}
+            <button type="button" (click)="carregarVinculos(false)">Tentar novamente</button>
+          </div>
+        </ng-container>
+      </fieldset>
+      <p *ngIf="erroFormulario" class="erro" role="alert">{{ erroFormulario }}</p>
+      <footer>
+        <button type="button" [disabled]="salvando" (click)="fecharFormulario()">Cancelar</button>
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="salvando || carregandoOpcoes || !!erroOpcoes"
+        >
+          {{ salvando ? 'Salvando...' : 'Salvar meta' }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</section>

@@ -1,13 +1,21 @@
 <section class="metas-page">
   <app-page-header
     title="Metas de estudo"
-    [description]="perfilGeral ? 'Acompanhamento consolidado das metas por categoria.' : 'O progresso é calculado automaticamente a partir dos registros salvos.'">
-    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'DIARIA'" class="primary nova-meta" type="button" (click)="abrirCriacaoDiaria()">+ Nova meta diária</button>
-    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !metaSemanal" class="primary nova-meta" type="button" (click)="abrirCriacaoSemanal()">+ Nova meta semanal</button>
-    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'MENSAL' && !metasMensais.length" class="primary nova-meta" type="button" (click)="abrirCriacaoMensal()">+ Nova meta mensal</button>
-    <button page-actions *ngIf="!perfilGeral && tipoMeta === 'POR_MATERIA'" class="primary nova-meta" type="button" (click)="abrirCriacao()">+ Nova meta semanal</button>
+    [description]="naturezaMeta === 'CONCLUSAO' ? 'Acompanhe o que deseja concluir e seus prazos.' : (perfilGeral ? 'Acompanhamento consolidado das metas por categoria.' : 'O progresso é calculado automaticamente a partir dos registros salvos.')">
+    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'DIARIA'" class="primary nova-meta" type="button" (click)="abrirCriacaoDiaria()">+ Nova meta diária</button>
+    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'SEMANAL' && !metaSemanal" class="primary nova-meta" type="button" (click)="abrirCriacaoSemanal()">+ Nova meta semanal</button>
+    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'MENSAL' && !metasMensais.length" class="primary nova-meta" type="button" (click)="abrirCriacaoMensal()">+ Nova meta mensal</button>
+    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'POR_MATERIA'" class="primary nova-meta" type="button" (click)="abrirCriacao()">+ Nova meta semanal</button>
   </app-page-header>
 
+  <nav class="tipo-meta-seletor" aria-label="Natureza da meta">
+    <button type="button" [class.ativo]="naturezaMeta === 'QUANTITATIVA'" [attr.aria-pressed]="naturezaMeta === 'QUANTITATIVA'" (click)="naturezaMeta = 'QUANTITATIVA'">Quantitativas</button>
+    <button type="button" [class.ativo]="naturezaMeta === 'CONCLUSAO'" [attr.aria-pressed]="naturezaMeta === 'CONCLUSAO'" (click)="naturezaMeta = 'CONCLUSAO'">Conclusão</button>
+  </nav>
+
+  <app-metas-conclusao *ngIf="naturezaMeta === 'CONCLUSAO'" />
+
+  <ng-container *ngIf="naturezaMeta === 'QUANTITATIVA'">
   <nav class="tipo-meta-seletor" aria-label="Tipo de meta">
     <button type="button" [class.ativo]="tipoMeta === 'DIARIA'" (click)="mudarTipoMeta('DIARIA')">Metas diárias</button>
     <button type="button" [class.ativo]="tipoMeta === 'SEMANAL'" (click)="mudarTipoMeta('SEMANAL')">Metas semanais</button>
@@ -444,4 +452,5 @@
       </footer>
     </form>
   </div>
+  </ng-container>
 </section>

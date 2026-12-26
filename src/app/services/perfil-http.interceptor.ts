@@ -13,10 +13,11 @@ const rotasFiltraveis = [
   /\/api\/registros\/(hoje|total|recentes)\/?$/,
   /\/api\/metas-(diarias|semanais|mensais)\/resumo\/?$/,
   /\/api\/metas-materias(\/resumo)?\/?$/,
+  /\/api\/metas-conclusao\/?$/,
   /\/api\/tarefas-diarias(\/blocos-materias)?\/?$/,
 ];
 
-const rotaMeta = /\/api\/metas-(diarias|semanais|mensais|materias)(\/\d+)?\/?$/;
+const rotaMeta = /\/api\/metas-(diarias|semanais|mensais|materias|conclusao)(\/\d+)?\/?$/;
 const rotaComCategoriaDireta = /\/api\/(registros|planejamentos|ciclos)(\/\d+)?\/?$/;
 const rotaMateria = /\/api\/materias(\/\d+)?\/?$/;
 const rotaTarefaDiaria = /\/api\/tarefas-diarias(\/\d+)?\/?$/;
