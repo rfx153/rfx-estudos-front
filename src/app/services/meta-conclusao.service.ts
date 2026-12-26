@@ -93,6 +93,11 @@ export class MetaConclusaoService {
     return this.http.get<MetaConclusaoPrazo[]>(`${this.apiUrl}/prazos`, { params });
   }
 
+  consultarPrazoItem(tipo: MetaConclusaoVinculo, id: number, categoriaId: number): Observable<{ dataPrevista: string | null }> {
+    const params = new HttpParams().set('tipoVinculo', tipo).set('vinculoId', id).set('categoriaId', categoriaId);
+    return this.http.get<{ dataPrevista: string | null }>(`${this.apiUrl}/prazo-item`, { params });
+  }
+
   listarOpcoes(
     tipoVinculo: MetaConclusaoVinculo,
     categoriaId: number,

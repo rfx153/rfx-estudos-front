@@ -36,14 +36,12 @@ export class MetaPlanejamentoModalComponent {
 
   ngOnInit(): void {
     this.nome = `Concluir ${this.alvo.nome}`.slice(0, 180);
-    this.service.listarPrazos(this.categoriaId).pipe(timeout(15000), finalize(() => {
+    this.service.consultarPrazoItem(this.alvo.tipo, this.alvo.id, this.categoriaId).pipe(timeout(15000), finalize(() => {
       this.carregandoPrazo = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: prazos => {
-        const prazo = prazos.find(item => item.item.tipoVinculo === this.alvo.tipo
-          && item.item.id === this.alvo.id && item.origem !== 'Meta');
-        this.prazoExistente = prazo?.dataPrevista ?? '';
+      next: prazo => {
+        this.prazoExistente = prazo.dataPrevista ?? '';
         this.dataLimite = this.prazoExistente;
       },
       error: () => this.erro = 'Não foi possível consultar a data prevista. Feche e tente novamente.',

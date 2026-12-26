@@ -19,7 +19,7 @@ describe('MetaPlanejamentoModalComponent', () => {
     fixture.componentRef.setInput('alvo', { tipo, id, nome });
     fixture.componentRef.setInput('categoriaId', 3);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/prazos')).flush([]);
+    TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/prazo-item')).flush({ dataPrevista: null });
     const emitida = vi.spyOn(fixture.componentInstance.salva, 'emit');
     fixture.componentInstance.dataInicio = '2026-12-01';
     fixture.componentInstance.dataLimite = '2026-12-31';
@@ -36,7 +36,7 @@ describe('MetaPlanejamentoModalComponent', () => {
     fixture.componentRef.setInput('alvo', { tipo: 'ASSUNTO_PLANEJAMENTO', id: 31, nome: 'Interpretação' });
     fixture.componentRef.setInput('categoriaId', 3);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/prazos')).flush([]);
+    TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/prazo-item')).flush({ dataPrevista: null });
     fixture.componentInstance.dataLimite = '2027-12-31';
     const emitida = vi.spyOn(fixture.componentInstance.salva, 'emit');
     fixture.componentInstance.salvar();
@@ -53,10 +53,11 @@ describe('MetaPlanejamentoModalComponent', () => {
     fixture.componentRef.setInput('categoriaId', 3);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    const consulta = http.expectOne(request => request.url.endsWith('/prazos'));
+    const consulta = http.expectOne(request => request.url.endsWith('/prazo-item'));
     expect(consulta.request.params.get('categoriaId')).toBe('3');
-    consulta.flush([{ origem: 'Planejamento', dataPrevista: '2027-03-01',
-      item: { tipoVinculo: 'ASSUNTO_PLANEJAMENTO', id: 31 }, metas: [] }]);
+    expect(consulta.request.params.get('tipoVinculo')).toBe('ASSUNTO_PLANEJAMENTO');
+    expect(consulta.request.params.get('vinculoId')).toBe('31');
+    consulta.flush({ dataPrevista: '2027-03-01' });
     fixture.detectChanges();
     expect(fixture.componentInstance.dataLimite).toBe('2027-03-01');
     expect((fixture.nativeElement.querySelector('input[name="limite"]') as HTMLInputElement).readOnly).toBe(true);

@@ -101,7 +101,6 @@
                   <span class="categoria" [style.--categoria-cor]="meta.categoriaCor">{{
                     meta.categoriaNome
                   }}</span>
-                  <span>Início {{ formatarData(meta.dataInicio) }}</span>
                 </div>
               </div>
             </div>
@@ -264,8 +263,12 @@
           </ng-container>
         </ng-container>
         <label>Data prevista
-          <input type="date" name="dataLimite" [(ngModel)]="formulario.dataLimite" required />
+          <input type="date" name="dataLimite" [(ngModel)]="formulario.dataLimite" [readonly]="!!prazoExistente" required />
         </label>
+        <p class="ajuda" *ngIf="carregandoPrazo">Consultando data prevista...</p>
+        <p class="ajuda" *ngIf="prazoExistente">Esta é a data já cadastrada para o item. Após criar a meta, alterações no prazo serão compartilhadas.</p>
+        <p class="ajuda" *ngIf="metaEmEdicao && !prazoExistente && formulario.tipoVinculo !== 'SEM_VINCULO'">Alterar esta data também altera a data prevista do item vinculado.</p>
+        <div *ngIf="erroPrazo" class="erro" role="alert">{{ erroPrazo }} <button type="button" (click)="consultarPrazo()">Tentar novamente</button></div>
       </fieldset>
       <p *ngIf="erroFormulario" class="erro" role="alert">{{ erroFormulario }}</p>
       <footer>
@@ -274,7 +277,7 @@
           class="primary"
           type="submit"
           [disabled]="
-            salvando || carregandoOpcoes || carregandoConteudos || !!erroOpcoes || !!erroConteudos
+            salvando || carregandoOpcoes || carregandoConteudos || carregandoPrazo || !!erroPrazo || !!erroOpcoes || !!erroConteudos
           "
         >
           {{ salvando ? 'Salvando...' : 'Salvar meta' }}

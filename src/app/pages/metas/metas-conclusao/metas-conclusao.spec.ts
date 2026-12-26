@@ -67,6 +67,7 @@ describe('MetasConclusaoComponent', () => {
       .flush([{ id: 4, nome: 'Curso' }]);
     fixture.componentInstance.contextoId = 4;
     fixture.componentInstance.alterarContexto();
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/prazo-item')).flush({ dataPrevista: null });
     fixture.componentInstance.formulario.dataLimite = '2027-01-10';
     await fixture.whenStable();
     (pagina.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
@@ -86,6 +87,28 @@ describe('MetasConclusaoComponent', () => {
     fixture.detectChanges();
     expect(pagina.textContent).toContain('Concluir Curso');
     expect(pagina.querySelector('form')).toBeNull();
+  });
+
+  it('usa a data já cadastrada no item e permite alterar o prazo ao editar a meta', () => {
+    const fixture = abrirTela([]);
+    const component = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    component.abrirFormulario();
+    component.origemVinculo = 'PROJETO';
+    component.carregarVinculos();
+    http.expectOne(req => req.url.endsWith('/opcoes')).flush([{ id: 4, nome: 'Projeto' }]);
+    component.contextoId = 4;
+    component.alterarContexto();
+    const consulta = http.expectOne(req => req.url.endsWith('/prazo-item'));
+    expect(consulta.request.params.get('vinculoId')).toBe('4');
+    consulta.flush({ dataPrevista: '2027-03-01' });
+    fixture.detectChanges();
+    expect(component.formulario.dataLimite).toBe('2027-03-01');
+    expect((fixture.nativeElement.querySelector('input[name="dataLimite"]') as HTMLInputElement).readOnly).toBe(true);
+    component.abrirFormulario({ ...meta, tipoVinculo: 'PROJETO', vinculoId: 4, vinculoNome: 'Projeto', dataLimite: '2027-03-01' });
+    http.expectOne(req => req.url.endsWith('/opcoes')).flush([{ id: 4, nome: 'Projeto' }]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('input[name="dataLimite"]') as HTMLInputElement).readOnly).toBe(false);
   });
 
   it('restaura a caixa quando a conclusão falha e permite concluir e reabrir', () => {
@@ -179,6 +202,7 @@ describe('MetasConclusaoComponent', () => {
       'input[name="conteudo"][value="ASSUNTO_PLANEJAMENTO:30"]',
     ) as HTMLInputElement;
     selecao.click();
+    http.expectOne((req) => req.url.endsWith('/prazo-item')).flush({ dataPrevista: null });
     component.formulario.nome = 'Finalizar interpretação';
     component.formulario.dataLimite = '2027-02-28';
     component.salvar();

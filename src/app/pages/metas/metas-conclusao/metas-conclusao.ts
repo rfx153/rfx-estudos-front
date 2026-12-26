@@ -39,6 +39,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   private readonly requisicoes = new Subscription();
   private opcoesSubscription?: Subscription;
   private conteudosSubscription?: Subscription;
+  private prazoSubscription?: Subscription;
 
   readonly tiposVinculo: { valor: MetaConclusaoVinculo; nome: string }[] = [
     { valor: 'SEM_VINCULO', nome: 'Sem vínculo' },
@@ -87,6 +88,9 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   carregandoConteudos = false;
   erroConteudos = '';
   conteudosSolicitados = false;
+  carregandoPrazo = false;
+  erroPrazo = '';
+  prazoExistente = '';
   readonly atualizandoIds = new Set<number>();
 
   ngOnInit(): void {
@@ -96,6 +100,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.opcoesSubscription?.unsubscribe();
     this.conteudosSubscription?.unsubscribe();
+    this.prazoSubscription?.unsubscribe();
     this.requisicoes.unsubscribe();
   }
 
@@ -149,6 +154,10 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   }
 
   abrirFormulario(meta?: MetaConclusao): void {
+    this.prazoSubscription?.unsubscribe();
+    this.carregandoPrazo = false;
+    this.erroPrazo = '';
+    this.prazoExistente = '';
     this.metaEmEdicao = meta ?? null;
     this.origemVinculo = meta?.contextoTipo ?? meta?.tipoVinculo ?? 'SEM_VINCULO';
     this.contextoId = meta?.contextoId ?? meta?.vinculoId ?? null;
@@ -172,6 +181,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     if (this.salvando) return;
     this.opcoesSubscription?.unsubscribe();
     this.conteudosSubscription?.unsubscribe();
+    this.prazoSubscription?.unsubscribe();
     this.modalAberto = false;
     this.metaEmEdicao = null;
   }
@@ -185,6 +195,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     this.formulario.tipoVinculo = prazo.item.tipoVinculo;
     this.formulario.vinculoId = prazo.item.id;
     this.formulario.dataLimite = prazo.dataPrevista;
+    this.prazoExistente = prazo.dataPrevista;
     if (prazo.dataPrevista < this.formulario.dataInicio)
       this.formulario.dataInicio = prazo.dataPrevista;
     this.carregarVinculos(false);
@@ -201,6 +212,11 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     this.opcoesVinculo = [];
     this.erroOpcoes = '';
     if (limparSelecao) {
+      this.prazoSubscription?.unsubscribe();
+      this.carregandoPrazo = false;
+      this.erroPrazo = '';
+      this.prazoExistente = '';
+      this.formulario.dataLimite = '';
       this.formulario.tipoVinculo = this.origemVinculo;
       this.formulario.vinculoId = null;
       this.contextoId = null;
@@ -320,12 +336,14 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     this.erroConteudos = '';
     this.formulario.tipoVinculo = this.origemVinculo;
     this.formulario.vinculoId = this.contextoId;
+    this.consultarPrazo();
   }
 
   selecionarConteudo(chave: string): void {
     if (!chave) {
       this.formulario.tipoVinculo = this.origemVinculo;
       this.formulario.vinculoId = this.contextoId;
+      this.consultarPrazo();
       return;
     }
     const item = this.conteudos.find(
@@ -334,11 +352,36 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     if (item) {
       this.formulario.tipoVinculo = item.tipoVinculo;
       this.formulario.vinculoId = item.id;
+      this.consultarPrazo();
     }
   }
 
+  consultarPrazo(): void {
+    this.prazoSubscription?.unsubscribe();
+    this.carregandoPrazo = false;
+    this.erroPrazo = '';
+    this.prazoExistente = '';
+    const { tipoVinculo, vinculoId, categoriaId } = this.formulario;
+    if (tipoVinculo === this.metaEmEdicao?.tipoVinculo && vinculoId === this.metaEmEdicao.vinculoId) {
+      this.formulario.dataLimite = this.metaEmEdicao.dataLimite ?? '';
+      return;
+    }
+    this.formulario.dataLimite = '';
+    if (tipoVinculo === 'SEM_VINCULO' || vinculoId == null || categoriaId == null) return;
+    this.carregandoPrazo = true;
+    this.prazoSubscription = this.service.consultarPrazoItem(tipoVinculo, vinculoId, categoriaId)
+      .pipe(timeout(15000), finalize(() => { this.carregandoPrazo = false; this.cdr.markForCheck(); }))
+      .subscribe({
+        next: ({ dataPrevista }) => {
+          this.prazoExistente = dataPrevista ?? '';
+          this.formulario.dataLimite = this.prazoExistente;
+        },
+        error: () => this.erroPrazo = 'Não foi possível consultar a data prevista.',
+      });
+  }
+
   salvar(): void {
-    if (this.salvando || this.carregandoOpcoes || this.carregandoConteudos) return;
+    if (this.salvando || this.carregandoOpcoes || this.carregandoConteudos || this.carregandoPrazo || this.erroPrazo) return;
     const dados = this.formulario;
     if (dados.categoriaId == null || !dados.dataLimite) {
       this.erroFormulario = 'Informe a categoria e a data prevista.';
