@@ -54,6 +54,12 @@
             Haverá dúvidas, erros, cansaço e pausas. Nada disso encerra o caminho. <strong>Descansar não é desistir.</strong>
             O compromisso é retornar.
           </p>
+          <p>
+            Há uma religiosidade no estudo: o cuidado com o ritual, a atenção ao presente e o respeito pelo mistério
+            do que ainda não conhecemos. Estudar também é buscar o belo, contemplar ideias e deixar que elas despertem
+            admiração. No folclore, nas histórias e nos símbolos de um povo, encontramos imaginação e saberes que
+            ampliam nossa maneira de enxergar o mundo.
+          </p>
         </div>
       </div>
     </div>
@@ -89,6 +95,7 @@
 
     <div class="archetypes-grid">
       <article class="archetype-card" *ngFor="let arquetipo of arquetipos" [ngClass]="arquetipo.classe">
+        <img *ngIf="arquetipo.imagem" class="archetype-image" [src]="arquetipo.imagem" [alt]="arquetipo.imagemAlt" loading="lazy" />
         <div class="archetype-top">
           <span>{{ arquetipo.numero }}</span>
           <i aria-hidden="true"></i>
