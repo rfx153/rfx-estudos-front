@@ -340,6 +340,9 @@
 .archetype-card.disciplina { --card-accent: #2563eb; }
 .archetype-card.sabedoria { --card-accent: #b7791f; }
 .archetype-card.resistencia { --card-accent: #dc2626; }
+.archetype-card.jiraiya { --card-accent: #b45309; }
+.archetype-card.terco { --card-accent: #7c3aed; }
+.archetype-card.sao-jorge { --card-accent: #15803d; }
 
 .archetype-top {
   display: flex;

@@ -11,7 +11,7 @@ describe('ManifestoComponent', () => {
     }).compileComponents();
   });
 
-  it('deve apresentar as quatro referências e o protocolo de autonomia', () => {
+  it('deve apresentar as sete referências e o protocolo de autonomia', () => {
     const fixture = TestBed.createComponent(ManifestoComponent);
     fixture.detectChanges();
 
@@ -20,6 +20,10 @@ describe('ManifestoComponent', () => {
     expect(texto).toContain('Michael Jordan');
     expect(texto).toContain('Gandalf');
     expect(texto).toContain('Rocky Balboa');
+    expect(texto).toContain('Jiraiya, o Incrível Ninja');
+    expect(texto).toContain('A sabedoria da oração do terço');
+    expect(texto).toContain('São Jorge');
+    expect(fixture.nativeElement.querySelectorAll('.archetype-card')).toHaveLength(7);
     expect(texto).toContain('Desenvolver a inteligência');
     expect(texto).toContain('Fomentar a resolução de problemas');
     expect(texto).toContain('Esforço constante e vontade de não desistir');
