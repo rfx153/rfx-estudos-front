@@ -367,6 +367,23 @@ describe('RegistroListaComponent', () => {
     fixture.destroy();
   });
 
+  it('deve manter o alarme configurado antes de iniciar uma nova sessão', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.sessaoEstudoFinalizada = true;
+    component.sessaoEstudoSegundos = 1200;
+    component.abrirModalAlarme(true);
+    component.alarmeHoras = 0;
+    component.alarmeMinutos = 5;
+    component.definirAlarme();
+
+    expect(component.sessaoAlarmeRestanteFormatado).toBe('00:05:00');
+    component.iniciarSessaoEstudo();
+    expect(component.sessaoAlarmeMetaSegundos).toBe(300);
+    fixture.destroy();
+  });
+
   it('deve salvar um registro sem planejamento', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();
@@ -510,6 +527,27 @@ describe('RegistroListaComponent', () => {
     component.adicionarListaCorrecaoRapida();
     expect(component.validateForm.get('questoesFeitas')?.value).toBe(6);
     fixture.destroy();
+  });
+
+  it('registra questões sem lista e mantém os totais separados das listas nomeadas', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.nomeNovaListaCorrecao = 'Capítulo 1';
+    component.adicionarListaCorrecaoRapida();
+    component.adicionarQuestaoNaLista(1, true);
+    component.adicionarQuestao(false);
+    component.adicionarQuestao(true);
+
+    expect(component.correcaoSemLista?.questoes).toEqual([{ correta: false }, { correta: true }]);
+    expect(component.listasCorrecoesRapidas.find(lista => lista.id === 1)?.questoes).toEqual([{ correta: true }]);
+    expect(component.validateForm.get('questoesFeitas')?.value).toBe(3);
+    expect(component.validateForm.get('questoesAcertadas')?.value).toBe(2);
+    component.removerQuestaoDaLista(0, 0);
+    expect(component.validateForm.get('questoesFeitas')?.value).toBe(2);
+    expect(component.validateForm.get('questoesAcertadas')?.value).toBe(2);
+    fixture.destroy();
+    sessionStorage.removeItem('rfx-estudos:rascunho-novo-registro');
   });
 
   it('deve remover uma questão e recalcular os totais', () => {

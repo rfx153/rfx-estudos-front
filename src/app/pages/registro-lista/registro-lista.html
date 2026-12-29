@@ -121,6 +121,9 @@
         <ng-container *nzModalContent>
           <div class="timer-alarm-modal">
             <p>Escolha depois de quanto tempo {{ alarmeSessaoEmConfiguracao ? 'de sessão' : 'de cronômetro' }} o alarme deve soar.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px" aria-label="Tempos predefinidos">
+              <button nz-button type="button" *ngFor="let minutos of [5, 10, 30, 50]" (click)="alarmeHoras = 0; alarmeMinutos = minutos" [nzType]="alarmeHoras === 0 && alarmeMinutos === minutos ? 'primary' : 'default'" [attr.aria-pressed]="alarmeHoras === 0 && alarmeMinutos === minutos">{{ minutos }} min</button>
+            </div>
             <div class="timer-alarm-fields">
               <label>
                 <span>Horas</span>
@@ -872,6 +875,26 @@
           </div>
         </div>
       </section>
+      <article class="question-correction-list">
+        <header class="question-correction-list-header">
+          <div>
+            <strong>Correção sem lista</strong>
+            <small>Marque suas questões diretamente.</small>
+          </div>
+        </header>
+        <div class="question-answer-actions">
+          <button class="correct-answer-button" nz-button type="button" (click)="adicionarQuestao(true)">Certo</button>
+          <button class="wrong-answer-button" nz-button type="button" (click)="adicionarQuestao(false)">Errado</button>
+        </div>
+        <div class="question-results-preview" *ngIf="correcaoSemLista?.questoes?.length">
+          <span class="question-result" *ngFor="let questao of correcaoSemLista?.questoes; let i = index" [class.correct]="questao.correta" [class.wrong]="!questao.correta">
+            {{ i + 1 }}{{ questao.correta ? 'C' : 'E' }}
+            <button type="button" (click)="removerQuestaoDaLista(0, i)" [attr.aria-label]="'Remover questão ' + (i + 1) + ' sem lista'">
+              <i nz-icon nzType="delete"></i>
+            </button>
+          </span>
+        </div>
+      </article>
       <section class="question-quick-entry">
         <strong>Nova lista de correção</strong>
         <div class="question-list-create-row">
@@ -893,7 +916,7 @@
         A lista foi montada com os totais salvos; a ordem original das questões não está disponível.
       </p>
       <p class="question-list-hint">
-        O total do registro soma as questões de todas as listas.
+        O total do registro soma as questões sem lista e de todas as listas.
       </p>
       <div class="question-log-summary" *ngIf="listasCorrecoesRapidas.length">
         <strong>Total geral</strong>
@@ -903,11 +926,8 @@
         <span class="question-log-rate"><strong>{{ questoes.length ? percentualAcertoGeral() + '%' : '—' }}</strong> de acertos</span>
       </div>
 
-      <p class="question-list-empty" *ngIf="!listasCorrecoesRapidas.length">
-        Crie uma lista para começar a registrar questões.
-      </p>
-
-      <article class="question-correction-list" *ngFor="let lista of listasCorrecoesRapidas">
+      <ng-container *ngFor="let lista of listasCorrecoesRapidas">
+      <article class="question-correction-list" *ngIf="lista.id !== 0">
         <header class="question-correction-list-header">
           <div>
             <strong>{{ lista.nome }}</strong>
@@ -934,6 +954,7 @@
           </span>
         </div>
       </article>
+      </ng-container>
     </div>
   </ng-container>
 </nz-modal>

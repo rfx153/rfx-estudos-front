@@ -423,7 +423,6 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       this.sessaoEstudoSegundos = 0;
       this.sessaoEstudoAcumuladoMs = 0;
       this.registrosAgrupadosNaSessao = [];
-      this.sessaoAlarmeMetaSegundos = null;
     }
     this.sessaoEstudoInicioMs = Date.now();
     this.sessaoEstudoIniciada = true;
@@ -528,7 +527,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   get sessaoAlarmeRestanteFormatado(): string {
     if (this.sessaoAlarmeMetaSegundos === null) return '';
-    return this.formatarSegundos(Math.max(0, this.sessaoAlarmeMetaSegundos - this.sessaoEstudoSegundos));
+    return this.formatarSegundos(Math.max(0, this.sessaoAlarmeMetaSegundos - (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos)));
   }
 
   get alarmeMetaEmConfiguracao(): number | null {
@@ -553,7 +552,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     this.alarmeSessaoEmConfiguracao = sessao;
     const meta = sessao ? this.sessaoAlarmeMetaSegundos : this.alarmeMetaSegundos;
     if (meta !== null) {
-      const decorrido = sessao ? this.sessaoEstudoSegundos : this.cronometroSegundos;
+      const decorrido = sessao ? (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos) : this.cronometroSegundos;
       const restante = Math.max(0, meta - decorrido);
       this.alarmeHoras = Math.floor(restante / 3600);
       this.alarmeMinutos = Math.floor((restante % 3600) / 60);
@@ -572,7 +571,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
     const duracaoSegundos = ((this.alarmeHoras ?? 0) * 60 + (this.alarmeMinutos ?? 0)) * 60;
     if (this.alarmeSessaoEmConfiguracao) {
-      this.sessaoAlarmeMetaSegundos = this.sessaoEstudoSegundos + duracaoSegundos;
+      this.sessaoAlarmeMetaSegundos = (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos) + duracaoSegundos;
     } else {
       this.alarmeMetaSegundos = this.cronometroSegundos + duracaoSegundos;
     }
@@ -1801,13 +1800,17 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   adicionarQuestao(correta: boolean): void {
-    let lista = this.listasCorrecoesRapidas[0];
+    let lista = this.correcaoSemLista;
     if (!lista) {
-      lista = { id: 1, nome: 'Correção rápida', questoes: [] };
-      this.listasCorrecoesRapidas = [lista];
+      lista = { id: 0, nome: 'Sem lista', questoes: [] };
+      this.listasCorrecoesRapidas = [lista, ...this.listasCorrecoesRapidas];
     }
     lista.questoes.push({ correta });
     this.atualizarTotaisQuestoes();
+  }
+
+  get correcaoSemLista(): ListaCorrecaoRapida | undefined {
+    return this.listasCorrecoesRapidas.find(lista => lista.id === 0);
   }
 
   removerQuestao(index: number): void {
