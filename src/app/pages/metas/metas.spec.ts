@@ -12,6 +12,7 @@ import { MetasComponent } from './metas';
 
 describe('MetasComponent', () => {
   const criarMetaDiaria = vi.fn((payload: { data: string }) => of({ id: 10, ...payload }));
+  const categorias = [{ id: 1, nome: 'Concurso' }];
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -41,7 +42,7 @@ describe('MetasComponent', () => {
           useValue: {
             geral: false,
             categoriaId: 1,
-            categorias: () => [{ id: 1, nome: 'Concurso' }],
+            categorias: () => categorias,
             categoriaAtiva: () => ({ id: 1, nome: 'Concurso' }),
           },
         },
@@ -66,6 +67,7 @@ describe('MetasComponent', () => {
   });
 
   it('permite escolher o tipo ao criar uma meta mensal', () => {
+    vi.useRealTimers();
     const fixture = TestBed.createComponent(MetasComponent);
     fixture.componentInstance.tipoMeta = 'MENSAL';
     fixture.detectChanges();
@@ -82,6 +84,15 @@ describe('MetasComponent', () => {
     conclusao.click();
     fixture.detectChanges();
     expect(pagina.querySelector('#titulo-meta-conclusao')?.textContent).toContain('Nova meta de conclusão');
+    fixture.componentInstance.metasConclusao?.fecharFormulario();
+    fixture.detectChanges();
+    (pagina.querySelector('.nova-meta') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const estrategica = Array.from(pagina.querySelectorAll('[role="dialog"] button'))
+      .find(botao => botao.textContent?.includes('Meta estratégica')) as HTMLButtonElement;
+    estrategica.click();
+    fixture.detectChanges();
+    expect(pagina.querySelector('#titulo-meta-estrategica')?.textContent).toContain('Nova meta estratégica');
     fixture.destroy();
   });
 

@@ -103,7 +103,7 @@ export class MetasEstrategicasComponent implements OnChanges, OnDestroy {
       periodicidade: meta.periodicidade, mes: meta.periodoReferencia.slice(0, 7),
       status: meta.status, observacoes: meta.observacoes ?? '',
     } : this.formularioVazio();
-    this.erroFormulario = ''; this.modalAberto = true;
+    this.erroFormulario = ''; this.modalAberto = true; this.cdr.markForCheck();
   }
   fechar(): void { if (!this.salvando) { this.modalAberto = false; this.editando = null; } }
   salvar(): void {

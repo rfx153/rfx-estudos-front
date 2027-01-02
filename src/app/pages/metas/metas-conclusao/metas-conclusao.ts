@@ -184,6 +184,7 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
     this.erroFormulario = '';
     this.modalAberto = true;
     this.carregarVinculos(false);
+    this.cdr.markForCheck();
   }
 
   fecharFormulario(): void {
