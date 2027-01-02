@@ -1,0 +1,16 @@
+.pessoais { display: grid; gap: 12px; }
+.meta-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding: 16px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: var(--surface, #fff); }
+.meta-principal { display: flex; align-items: flex-start; gap: 12px; }
+.meta-principal h3 { display: inline; margin: 0; font-size: 16px; color: var(--text, #0f172a); }
+.meta-principal small, .meta-principal p { color: var(--text-muted, #64748b); font-size: 12px; }
+.meta-principal p { margin: 6px 0 0; white-space: pre-wrap; }
+.concluida h3 { text-decoration: line-through; }
+.acoes { display: flex; gap: 8px; align-items: center; }
+.erro { color: #dc2626; }
+.fundo { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(15,23,42,.5); }
+.modal { width: min(100%, 480px); max-height: calc(100vh - 36px); overflow-y: auto; display: grid; gap: 14px; padding: 22px; border-radius: 12px; background: var(--surface, #fff); }
+.modal header, .modal footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.modal h2, .modal p { margin: 0; }
+.modal label { display: grid; gap: 6px; font-weight: 700; }
+.modal input, .modal textarea { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; background: var(--surface, #fff); color: var(--text, #0f172a); font: inherit; }
+.primary { border: 0; border-radius: 7px; padding: 9px 12px; background: var(--accent, #1677ff); color: #fff; font: inherit; font-weight: 700; }

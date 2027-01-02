@@ -1,8 +1,8 @@
 <section class="metas-page">
   <app-page-header
-    title="Metas de estudo"
+    title="Metas"
     description="Acompanhe suas metas por período.">
-    <button page-actions *ngIf="tipoMeta !== 'SEM_PRAZO'" class="primary nova-meta" type="button" (click)="modalTipoMetaAberto = true">+ Nova meta {{ tipoMeta === 'DIARIA' ? 'diária' : tipoMeta === 'SEMANAL' ? 'semanal' : tipoMeta === 'MENSAL' ? 'mensal' : tipoMeta === 'TRIMESTRAL' ? 'trimestral' : tipoMeta === 'SEMESTRAL' ? 'semestral' : 'anual' }}</button>
+    <button page-actions class="primary nova-meta" type="button" (click)="modalTipoMetaAberto = true">+ Nova meta {{ tipoMeta === 'DIARIA' ? 'diária' : tipoMeta === 'SEMANAL' ? 'semanal' : tipoMeta === 'MENSAL' ? 'mensal' : tipoMeta === 'TRIMESTRAL' ? 'trimestral' : tipoMeta === 'SEMESTRAL' ? 'semestral' : tipoMeta === 'ANUAL' ? 'anual' : 'sem prazo' }}</button>
   </app-page-header>
 
   <nav class="tipo-meta-seletor" aria-label="Período das metas">
@@ -20,7 +20,8 @@
       <header><h2 id="escolher-tipo-meta">Escolha o tipo de meta</h2><button class="fechar" type="button" aria-label="Fechar" (click)="modalTipoMetaAberto = false">×</button></header>
       <button *ngIf="!perfilGeral && (tipoMeta === 'DIARIA' || tipoMeta === 'SEMANAL' || tipoMeta === 'MENSAL')" type="button" class="primary" [disabled]="(tipoMeta === 'SEMANAL' && !!metaSemanal) || (tipoMeta === 'MENSAL' && !!metasMensais.length)" (click)="escolherTipoCriacao('QUANTITATIVA')">Meta quantitativa · tempo, questões ou acertos</button>
       <button *ngIf="!perfilGeral && tipoMeta === 'SEMANAL'" type="button" class="primary" (click)="escolherTipoCriacao('MATERIA')">Meta quantitativa por matéria</button>
-      <button type="button" class="primary" (click)="escolherTipoCriacao('CONCLUSAO')">Meta de conclusão</button>
+      <button *ngIf="tipoMeta !== 'SEM_PRAZO'" type="button" class="primary" (click)="escolherTipoCriacao('CONCLUSAO')">Meta de conclusão</button>
+      <button type="button" class="primary" (click)="escolherTipoCriacao('PESSOAL')">Meta pessoal · disponível em todas as categorias</button>
       <button *ngIf="tipoMeta === 'MENSAL' || tipoMeta === 'TRIMESTRAL' || tipoMeta === 'SEMESTRAL' || tipoMeta === 'ANUAL'" type="button" class="primary" (click)="escolherTipoCriacao('ESTRATEGICA')">Meta estratégica</button>
       <small>Metas de conclusão aparecem pelo prazo; metas estratégicas começam no período mensal.</small>
     </div>
@@ -298,6 +299,7 @@
   </ng-container>
 
   <app-metas-conclusao [integrado]="true" [inicioPeriodo]="inicioConclusoes" [fimPeriodo]="fimConclusoes" [somenteSemPrazo]="tipoMeta === 'SEM_PRAZO'" />
+  <app-metas-pessoais [inicioPeriodo]="inicioConclusoes" [fimPeriodo]="fimConclusoes" [dataInicial]="dataInicialMetaPessoal" [somenteSemPrazo]="tipoMeta === 'SEM_PRAZO'" />
   <app-metas-estrategicas *ngIf="tipoMeta === 'MENSAL' || tipoMeta === 'TRIMESTRAL' || tipoMeta === 'SEMESTRAL' || tipoMeta === 'ANUAL'" [integrado]="true" [periodoIntegrado]="periodoEstrategico" [referenciaIntegrada]="inicioConclusoes" />
   <app-tarefas-diarias *ngIf="tipoMeta === 'DIARIA'" />
 

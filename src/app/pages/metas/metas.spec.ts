@@ -72,7 +72,7 @@ describe('MetasComponent', () => {
     fixture.componentInstance.tipoMeta = 'MENSAL';
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    http.match(req => req.url.endsWith('/metas-conclusao') || req.url.endsWith('/metas-estrategicas'))
+    http.match(req => req.url.endsWith('/metas-conclusao') || req.url.endsWith('/metas-estrategicas') || req.url.endsWith('/metas-pessoais'))
       .forEach(req => req.flush([]));
     fixture.detectChanges();
     const pagina: HTMLElement = fixture.nativeElement;
@@ -93,6 +93,15 @@ describe('MetasComponent', () => {
     estrategica.click();
     fixture.detectChanges();
     expect(pagina.querySelector('#titulo-meta-estrategica')?.textContent).toContain('Nova meta estratégica');
+    fixture.componentInstance.metasEstrategicas?.fechar();
+    fixture.detectChanges();
+    (pagina.querySelector('.nova-meta') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const pessoal = Array.from(pagina.querySelectorAll('[role="dialog"] button'))
+      .find(botao => botao.textContent?.includes('Meta pessoal')) as HTMLButtonElement;
+    pessoal.click();
+    fixture.detectChanges();
+    expect(pagina.querySelector('#titulo-meta-pessoal')?.textContent).toContain('Nova meta pessoal');
     fixture.destroy();
   });
 

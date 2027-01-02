@@ -1,0 +1,26 @@
+<section class="pessoais" aria-label="Metas pessoais">
+  <p *ngIf="carregando" role="status">Carregando metas pessoais...</p>
+  <div *ngIf="erro" class="erro" role="alert">{{ erro }} <button type="button" (click)="carregar()">Tentar novamente</button></div>
+  <article class="meta-card" *ngFor="let meta of metasDoPeriodo" [class.concluida]="meta.concluida">
+    <div class="meta-principal">
+      <input type="checkbox" [checked]="meta.concluida" [disabled]="atualizando.has(meta.id)" (change)="alternar(meta, $event)" [attr.aria-label]="(meta.concluida ? 'Reabrir ' : 'Concluir ') + meta.nome" />
+      <div><h3>{{ meta.nome }}</h3><small> · Meta pessoal</small>
+        <p *ngIf="meta.descricao">{{ meta.descricao }}</p>
+        <p>{{ meta.dataLimite ? 'Prazo ' + (meta.dataLimite | date:'dd/MM/yyyy':'UTC') : 'Sem prazo' }}</p>
+      </div>
+    </div>
+    <div class="acoes"><button type="button" [disabled]="atualizando.has(meta.id)" (click)="abrir(meta)">Editar</button><button type="button" [disabled]="atualizando.has(meta.id)" (click)="excluir(meta)">Remover</button></div>
+  </article>
+  <div *ngIf="modalAberto" class="fundo" (click)="fechar()" (keydown.escape)="fechar()">
+    <form class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-meta-pessoal" (click)="$event.stopPropagation()" (ngSubmit)="salvar()">
+      <header><h2 id="titulo-meta-pessoal">{{ editando ? 'Editar meta pessoal' : 'Nova meta pessoal' }}</h2><button type="button" aria-label="Fechar" [disabled]="salvando" (click)="fechar()">×</button></header>
+      <p>Esta meta aparece em todas as categorias.</p>
+      <label>Nome <input name="nome" [(ngModel)]="formulario.nome" maxlength="180" required /></label>
+      <label>Descrição <textarea name="descricao" [(ngModel)]="formulario.descricao" rows="3"></textarea></label>
+      <label>Prazo (opcional) <input type="date" name="dataLimite" [(ngModel)]="formulario.dataLimite" /></label>
+      <small>Metas com prazo aparecem nos períodos que incluem essa data; sem prazo, ficam em “Sem prazo”.</small>
+      <p *ngIf="erroFormulario" class="erro" role="alert">{{ erroFormulario }}</p>
+      <footer><button type="button" [disabled]="salvando" (click)="fechar()">Cancelar</button><button class="primary" type="submit" [disabled]="salvando">{{ salvando ? 'Salvando...' : 'Salvar meta' }}</button></footer>
+    </form>
+  </div>
+</section>

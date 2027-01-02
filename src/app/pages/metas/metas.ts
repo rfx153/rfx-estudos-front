@@ -31,6 +31,7 @@ import { MetaProgressCardComponent } from './meta-progress-card/meta-progress-ca
 import { MetasConclusaoComponent } from './metas-conclusao/metas-conclusao';
 import { MetasEstrategicasComponent } from './metas-estrategicas/metas-estrategicas';
 import { PeriodicidadeEstrategica } from '../../services/meta-estrategica.service';
+import { MetasPessoaisComponent } from './metas-pessoais/metas-pessoais';
 
 type TipoPeriodoTela = 'DIARIA' | 'SEMANAL' | 'MENSAL' | 'TRIMESTRAL' | 'SEMESTRAL' | 'ANUAL' | 'SEM_PRAZO' | 'POR_MATERIA';
 
@@ -80,6 +81,7 @@ interface AvisoMetaSemanal {
     TarefasDiariasComponent,
     MetasConclusaoComponent,
     MetasEstrategicasComponent,
+    MetasPessoaisComponent,
   ],
   templateUrl: './metas.html',
   styleUrl: './metas.css',
@@ -96,6 +98,7 @@ export class MetasComponent implements OnInit {
   periodo: PeriodoMeta = 'SEMANAL';
   @ViewChild(MetasConclusaoComponent) metasConclusao?: MetasConclusaoComponent;
   @ViewChild(MetasEstrategicasComponent) metasEstrategicas?: MetasEstrategicasComponent;
+  @ViewChild(MetasPessoaisComponent) metasPessoais?: MetasPessoaisComponent;
   modalTipoMetaAberto = false;
   referenciaLonga = new Date();
   referencia = new Date();
@@ -199,6 +202,12 @@ export class MetasComponent implements OnInit {
     return formatDate(new Date(data.getFullYear(), Math.floor(data.getMonth() / meses) * meses + meses, 0), 'yyyy-MM-dd', 'en-US');
   }
 
+  get dataInicialMetaPessoal(): string {
+    return this.tipoMeta === 'DIARIA'
+      ? formatDate(this.referenciaDiaria, 'yyyy-MM-dd', 'en-US')
+      : this.fimConclusoes;
+  }
+
   get tituloPeriodoLongo(): string {
     const data = this.referenciaLonga;
     if (this.tipoMeta === 'ANUAL') return `Ano de ${data.getFullYear()}`;
@@ -211,9 +220,10 @@ export class MetasComponent implements OnInit {
     this.referenciaLonga = new Date(this.referenciaLonga.getFullYear(), this.referenciaLonga.getMonth() + direcao * meses, 1);
   }
 
-  escolherTipoCriacao(tipo: 'QUANTITATIVA' | 'CONCLUSAO' | 'ESTRATEGICA' | 'MATERIA'): void {
+  escolherTipoCriacao(tipo: 'QUANTITATIVA' | 'CONCLUSAO' | 'ESTRATEGICA' | 'MATERIA' | 'PESSOAL'): void {
     this.modalTipoMetaAberto = false;
-    if (tipo === 'CONCLUSAO') this.metasConclusao?.abrirFormulario();
+    if (tipo === 'PESSOAL') this.metasPessoais?.abrir();
+    else if (tipo === 'CONCLUSAO') this.metasConclusao?.abrirFormulario();
     else if (tipo === 'ESTRATEGICA') this.metasEstrategicas?.abrir();
     else if (tipo === 'MATERIA') this.abrirCriacao();
     else if (this.tipoMeta === 'DIARIA') this.abrirCriacaoDiaria();
