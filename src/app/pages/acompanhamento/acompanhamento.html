@@ -240,6 +240,24 @@
         </article>
       </div>
 
+      <article class="content-card ranking-card ranking-needs-work">
+        <div class="card-heading">
+          <div>
+            <h3>Assuntos para reforçar</h3>
+            <p>Assuntos com menor percentual de acertos no período.</p>
+          </div>
+        </div>
+        <div class="ranking-empty" *ngIf="!assuntosParaMelhorar.length">Ainda não há questões registradas por assunto neste período.</div>
+        <div class="ranking-row" *ngFor="let assunto of assuntosParaMelhorar">
+          <div class="ranking-copy">
+            <strong>{{ assunto.nome }}</strong>
+            <small>{{ assunto.materia }} · {{ assunto.questoes }} questões</small>
+          </div>
+          <div class="ranking-track"><span [style.width.%]="assunto.percentualAcertos"></span></div>
+          <strong class="ranking-percent performance-score" [ngClass]="classeDesempenho(assunto.percentualAcertos)">{{ assunto.percentualAcertos }}%</strong>
+        </div>
+      </article>
+
       <article class="content-card subject-performance">
         <div class="card-heading">
           <div>

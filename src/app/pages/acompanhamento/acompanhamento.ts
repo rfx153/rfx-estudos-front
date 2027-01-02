@@ -20,6 +20,14 @@ interface ResumoMateria {
   cor: string;
 }
 
+interface ResumoAssunto {
+  nome: string;
+  materia: string;
+  questoes: number;
+  acertos: number;
+  percentualAcertos: number;
+}
+
 interface SegmentoMateria {
   nome: string;
   minutos: number;
@@ -108,6 +116,7 @@ export class AcompanhamentoComponent implements OnInit {
   materias: ResumoMateria[] = [];
   melhoresMaterias: ResumoMateria[] = [];
   materiasParaMelhorar: ResumoMateria[] = [];
+  assuntosParaMelhorar: ResumoAssunto[] = [];
   semanasDesempenho: ResumoSemanaDesempenho[] = [];
   semanaSelecionada: ResumoSemanaDesempenho | null = null;
   modoDistribuicaoDisciplina: 'tempo' | 'questoes' = 'tempo';
@@ -335,6 +344,7 @@ export class AcompanhamentoComponent implements OnInit {
     this.totalMaterias = this.materias.length;
     this.atualizarTreemapDisciplinas();
     this.atualizarRankingsMaterias();
+    this.atualizarRankingAssuntos();
     this.semanaSelecionada = null;
     this.semanasDesempenho = this.criarResumoSemanasDesempenho();
     this.dias = this.criarResumoDias();
@@ -375,6 +385,28 @@ export class AcompanhamentoComponent implements OnInit {
     this.materiasParaMelhorar = ranking.length > 1
       ? ranking.slice(quantidade).reverse().slice(0, 5)
       : [];
+  }
+
+  private atualizarRankingAssuntos(): void {
+    const assuntos = new Map<number, ResumoAssunto>();
+    this.registros.forEach(registro => {
+      if (!registro.assunto || !registro.questoesFeitas) return;
+      const assunto = registro.assunto;
+      const resumo = assuntos.get(assunto.id) ?? {
+        nome: assunto.nome,
+        materia: registro.materia?.nome || assunto.materia?.nome || 'Sem matéria',
+        questoes: 0,
+        acertos: 0,
+        percentualAcertos: 0
+      };
+      resumo.questoes += registro.questoesFeitas;
+      resumo.acertos += registro.questoesAcertadas || 0;
+      assuntos.set(assunto.id, resumo);
+    });
+    this.assuntosParaMelhorar = Array.from(assuntos.values())
+      .map(assunto => ({ ...assunto, percentualAcertos: Math.round(assunto.acertos / assunto.questoes * 100) }))
+      .sort((a, b) => a.acertos / a.questoes - b.acertos / b.questoes || b.questoes - a.questoes || a.nome.localeCompare(b.nome))
+      .slice(0, 5);
   }
 
   private atualizarTreemapDisciplinas(): void {
