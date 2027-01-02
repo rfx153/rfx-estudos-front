@@ -63,13 +63,16 @@
           </div>
           <div class="new-stage-row">
             <nz-select
-              [(ngModel)]="novosItensEtapa[vinculo.vinculoId]"
+              [ngModel]="novosItensEtapa[vinculo.vinculoId] || []"
+              (ngModelChange)="novosItensEtapa[vinculo.vinculoId] = $event"
               [ngModelOptions]="{ standalone: true }"
               [nzLoading]="estruturaCarregando(vinculo)"
+              [nzDisabled]="vinculosSendoAlterados.has(vinculo.vinculoId)"
               (nzOpenChange)="carregarEstruturaAoAbrir(vinculo, $event)"
+              nzMode="multiple"
               nzShowSearch
               nzAllowClear
-              nzPlaceHolder="Selecione um item da estrutura">
+              nzPlaceHolder="Selecione itens da estrutura">
               <nz-option
                 *ngFor="let opcao of itensDisponiveis(vinculo)"
                 [nzValue]="opcao.item.id"
@@ -79,11 +82,19 @@
             <button
               nz-button
               type="button"
-              [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId) || !novosItensEtapa[vinculo.vinculoId]"
+              [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId) || !novosItensEtapa[vinculo.vinculoId]?.length"
               (click)="adicionarEtapa(vinculo)"
-            >Adicionar etapa</button>
+            >Adicionar etapas</button>
           </div>
-          <small class="empty" *ngIf="estruturaCarregada(vinculo) && !itensDisponiveis(vinculo).length">Não há outros itens disponíveis. Cadastre a estrutura na Biblioteca de materiais.</small>
+          <small class="empty" *ngIf="estruturaCarregada(vinculo) && !itensDisponiveis(vinculo).length">Não há outros itens disponíveis na estrutura.</small>
+          <div class="create-stage-row">
+            <input nz-input [(ngModel)]="nomesNovasEtapas[vinculo.vinculoId]" [ngModelOptions]="{ standalone: true }" maxlength="255" placeholder="Nome da nova etapa" aria-label="Nome da nova etapa" (keydown.enter)="criarEtapa(vinculo); $event.preventDefault()" />
+            <nz-select [(ngModel)]="tiposNovasEtapas[vinculo.vinculoId]" [ngModelOptions]="{ standalone: true }" nzPlaceHolder="Tipo (Outro)" aria-label="Tipo da nova etapa">
+              <nz-option *ngFor="let tipo of tiposItem" [nzValue]="tipo" [nzLabel]="nomeTipoItem(tipo)"></nz-option>
+            </nz-select>
+            <button nz-button type="button" [disabled]="vinculosSendoAlterados.has(vinculo.vinculoId) || !nomesNovasEtapas[vinculo.vinculoId]?.trim()" (click)="criarEtapa(vinculo)">Criar e adicionar</button>
+          </div>
+          <small class="empty">A nova etapa também será adicionada à estrutura do material.</small>
         </section>
       </article>
       </ng-template>

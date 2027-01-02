@@ -2,14 +2,14 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, switchMap } from 'rxjs';
+import { catchError, concatMap, finalize, forkJoin, from, map, of, switchMap, toArray } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { Material, MaterialItem, MaterialRequest, MaterialService, TipoMaterial } from '../../services/material.service';
+import { Material, MaterialItem, MaterialItemTipo, MaterialRequest, MaterialService, TipoMaterial } from '../../services/material.service';
 import {
   PlanejamentoMaterialEtapa,
   PlanejamentoMaterialModo,
@@ -65,7 +65,10 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   estruturasPorMaterial: Record<number, MaterialItem[]> = {};
   estruturasCarregadas = new Set<number>();
   estruturasCarregando = new Set<number>();
-  novosItensEtapa: Record<number, number | null> = {};
+  novosItensEtapa: Record<number, number[]> = {};
+  nomesNovasEtapas: Record<number, string> = {};
+  tiposNovasEtapas: Record<number, MaterialItemTipo> = {};
+  readonly tiposItem: MaterialItemTipo[] = ['PARTE', 'CAPITULO', 'SECAO', 'AULA', 'VIDEO', 'ATIVIDADE', 'OUTRO'];
   vinculosSendoAlterados = new Set<number>();
 
   readonly novoForm = this.fb.group({
@@ -241,31 +244,68 @@ export class PlanejamentoMateriaisModalComponent implements OnChanges {
   }
 
   adicionarEtapa(vinculo: PlanejamentoMaterialVinculo): void {
-    const materialItemId = this.novosItensEtapa[vinculo.vinculoId];
-    if (!materialItemId) {
-      this.message.warning('Selecione um item da estrutura do material.');
+    const itens = [...(this.novosItensEtapa[vinculo.vinculoId] ?? [])];
+    if (!itens.length) {
+      this.message.warning('Selecione itens da estrutura do material.');
       return;
     }
     this.vinculosSendoAlterados.add(vinculo.vinculoId);
-    this.planejamentoService
-      .criarEtapaMaterial(this.planejamentoId, vinculo.vinculoId, {
-        materialItemId,
-        concluida: false,
-      })
+    from(itens).pipe(
+      concatMap(materialItemId => this.planejamentoService.criarEtapaMaterial(
+        this.planejamentoId, vinculo.vinculoId, { materialItemId, concluida: false },
+      ).pipe(
+        map(etapa => ({ materialItemId, etapa })),
+        catchError(() => of({ materialItemId, etapa: null })),
+      )),
+      toArray(),
+      finalize(() => this.vinculosSendoAlterados.delete(vinculo.vinculoId)),
+    )
       .subscribe({
-        next: etapa => {
-          vinculo.etapas = [...vinculo.etapas, etapa];
-          this.novosItensEtapa[vinculo.vinculoId] = null;
-          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
-          this.atualizado.emit();
-        },
-        error: erro => {
-          this.vinculosSendoAlterados.delete(vinculo.vinculoId);
-          this.message.error(erro?.status === 409
-            ? 'Este item já participa do acompanhamento.'
-            : 'Não foi possível adicionar a etapa.');
+        next: resultados => {
+          const adicionadas = resultados.flatMap(resultado => resultado.etapa ? [resultado.etapa] : []);
+          const falhas = resultados.filter(resultado => !resultado.etapa).map(resultado => resultado.materialItemId);
+          vinculo.etapas = [...vinculo.etapas, ...adicionadas];
+          this.novosItensEtapa[vinculo.vinculoId] = falhas;
+          if (adicionadas.length) this.atualizado.emit();
+          if (falhas.length) this.message.error(`${falhas.length} etapa(s) não puderam ser adicionadas. Confira a seleção e tente novamente.`);
+          else this.message.success(`${adicionadas.length} etapa(s) adicionadas.`);
         },
       });
+  }
+
+  criarEtapa(vinculo: PlanejamentoMaterialVinculo): void {
+    const materialId = vinculo.material.id;
+    const nome = this.nomesNovasEtapas[vinculo.vinculoId]?.trim();
+    if (!materialId || !nome || this.vinculosSendoAlterados.has(vinculo.vinculoId)) return;
+
+    this.vinculosSendoAlterados.add(vinculo.vinculoId);
+    this.materialService.criarItem(materialId, {
+      nome, tipo: this.tiposNovasEtapas[vinculo.vinculoId] || 'OUTRO',
+    }).pipe(
+      switchMap(item => {
+        this.nomesNovasEtapas[vinculo.vinculoId] = '';
+        if (this.estruturasCarregadas.has(materialId)) {
+          this.estruturasPorMaterial[materialId] = [...(this.estruturasPorMaterial[materialId] ?? []), item];
+        }
+        return this.planejamentoService.criarEtapaMaterial(this.planejamentoId, vinculo.vinculoId, {
+          materialItemId: item.id, concluida: false,
+        }).pipe(catchError(() => {
+          this.novosItensEtapa[vinculo.vinculoId] = [...new Set([...(this.novosItensEtapa[vinculo.vinculoId] ?? []), item.id])];
+          this.carregarEstruturaAoAbrir(vinculo, true);
+          this.message.error('A etapa foi criada no material, mas não foi vinculada. Tente adicioná-la pela seleção.');
+          return of(null);
+        }));
+      }),
+      finalize(() => this.vinculosSendoAlterados.delete(vinculo.vinculoId)),
+    ).subscribe({
+      next: etapa => {
+        if (!etapa) return;
+        vinculo.etapas = [...vinculo.etapas, etapa];
+        this.atualizado.emit();
+        this.message.success('Etapa criada no material e adicionada ao planejamento.');
+      },
+      error: () => this.message.error('Não foi possível criar a etapa no material.'),
+    });
   }
 
   alternarEtapa(vinculo: PlanejamentoMaterialVinculo, etapa: PlanejamentoMaterialEtapa): void {
