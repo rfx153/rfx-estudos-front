@@ -151,6 +151,7 @@ describe('RegistroListaComponent', () => {
           provide: RegistroService,
           useValue: {
             listarTiposRegistro: () => of([]),
+            listarRecentes: () => of([]),
             listarAssuntosPorMateria: () => of([]),
             criarAssunto,
             criar: criarRegistro,
@@ -246,6 +247,42 @@ describe('RegistroListaComponent', () => {
 
     expect(component.minutosTempoEstudado).toBe(45);
     expect(component.cronometroFormatado).toBe('00:45:00');
+  });
+
+  it('deve somar tempo de uma atividade recente e persistir o resultado', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const registros = Array.from({ length: 11 }, (_, i) => ({
+      id: i, tempoEstudado: '00:30:12', dataEstudo: '2027-01-01',
+      horarioInicio: '10:00:00', questoesFeitas: 0, questoesAcertadas: 0,
+    }));
+    const listar = vi.spyOn(TestBed.inject(RegistroService), 'listarRecentes').mockReturnValue(of(registros));
+    component.atualizarDuracaoManual('minutos', 24);
+    component.abrirAdicionarTempo();
+    expect(listar).toHaveBeenCalledWith(10);
+    expect(component.temposRecentes).toHaveLength(10);
+    component.selecionarTempoRecente(registros[0]);
+    component.adicionarTempoAoCronometro();
+    expect(component.cronometroFormatado).toBe('00:54:12');
+    expect((component.validateForm.get('tempoEstudado')?.value as Date).getSeconds()).toBe(12);
+    expect(JSON.parse(localStorage.getItem('rfx-estudos:cronometro')!).acumuladoMs).toBe(3252000);
+  });
+
+  it('deve permitir alarme ao atingir um tempo do cronômetro', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.get('tempoEstudado')?.setValue(null);
+    component.atualizarDuracaoManual('minutos', 54);
+    component.abrirModalAlarme();
+    component.alarmePorMeta = true;
+    component.alarmeHoras = 1;
+    component.alarmeMinutos = 0;
+    vi.spyOn(component as any, 'prepararAudioAlarme').mockImplementation(() => {});
+    component.definirAlarme();
+    expect(component.alarmeMetaSegundos).toBe(3600);
+    expect(component.alarmeRestanteFormatado).toBe('00:06:00');
   });
 
   it('deve avisar uma única vez ao atingir a meta opcional de questões', () => {

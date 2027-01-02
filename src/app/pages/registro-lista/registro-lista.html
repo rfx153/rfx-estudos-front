@@ -102,6 +102,9 @@
           <button nz-button type="button" class="register-icon-button" [disabled]="!cronometroSegundos" (click)="zerarCronometro()" title="Zerar cronômetro" aria-label="Zerar cronômetro">
             <span nz-icon nzType="reload" aria-hidden="true"></span>
           </button>
+          <button nz-button type="button" class="register-icon-button" [disabled]="cronometroRodando" (click)="abrirAdicionarTempo()" title="Adicionar tempo ao cronômetro (pause para ajustar)" aria-label="Adicionar tempo ao cronômetro">
+            <span nz-icon nzType="plus" aria-hidden="true"></span>
+          </button>
           <button nz-button type="button" class="register-icon-button" (click)="abrirModalAlarme()" [title]="alarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + alarmeRestanteFormatado" [attr.aria-label]="alarmeMetaSegundos === null ? 'Definir alarme' : 'Alarme em ' + alarmeRestanteFormatado">
             <span nz-icon nzType="bell" aria-hidden="true"></span>
           </button>
@@ -112,6 +115,33 @@
       </section>
       </ng-template>
 
+      <nz-modal [(nzVisible)]="modalAdicionarTempoAberto" nzTitle="Adicionar tempo ao cronômetro" [nzFooter]="rodapeAdicionarTempo" (nzOnCancel)="modalAdicionarTempoAberto = false">
+        <ng-container *nzModalContent>
+          <div class="timer-alarm-modal">
+            <p>O tempo escolhido será somado aos {{ cronometroFormatado }} atuais.</p>
+            <div class="timer-alarm-fields">
+              <label><span>Horas</span><nz-input-number [(ngModel)]="tempoAdicionarHoras" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="23"></nz-input-number></label>
+              <label><span>Minutos</span><nz-input-number [(ngModel)]="tempoAdicionarMinutos" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="59"></nz-input-number></label>
+              <label><span>Segundos</span><nz-input-number [(ngModel)]="tempoAdicionarSegundos" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="59"></nz-input-number></label>
+            </div>
+            <small>O total do registro pode ser de até 23:59:59.</small>
+            <strong>Últimas atividades</strong>
+            <small *ngIf="carregandoTemposRecentes">Carregando atividades...</small>
+            <small *ngIf="erroTemposRecentes">Não foi possível carregar as atividades recentes.</small>
+            <small *ngIf="!carregandoTemposRecentes && !erroTemposRecentes && !temposRecentes.length">Nenhuma atividade recente encontrada.</small>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <button nz-button type="button" style="height: auto; text-align: left; white-space: normal" *ngFor="let registro of temposRecentes" (click)="selecionarTempoRecente(registro)">
+                {{ registro.materia?.nome || registro.projeto?.nome || registro.assunto?.nome || registro.tipoRegistro?.nome || 'Registro de estudo' }} · {{ registro.dataEstudo | date:'dd/MM/yyyy':'UTC' }} · {{ formatarTempoRegistroDaSessao(registro.tempoEstudado) }}
+              </button>
+            </div>
+          </div>
+        </ng-container>
+      </nz-modal>
+      <ng-template #rodapeAdicionarTempo>
+        <button nz-button type="button" (click)="modalAdicionarTempoAberto = false">Cancelar</button>
+        <button nz-button nzType="primary" type="button" [disabled]="!tempoAdicionarValido || cronometroRodando" (click)="adicionarTempoAoCronometro()">Adicionar tempo</button>
+      </ng-template>
+
       <nz-modal
         [(nzVisible)]="modalAlarmeAberto"
         [nzTitle]="alarmeSessaoEmConfiguracao ? 'Configurar alarme da sessão' : 'Configurar alarme'"
@@ -120,7 +150,12 @@
         (nzOnCancel)="modalAlarmeAberto = false">
         <ng-container *nzModalContent>
           <div class="timer-alarm-modal">
-            <p>Escolha depois de quanto tempo {{ alarmeSessaoEmConfiguracao ? 'de sessão' : 'de cronômetro' }} o alarme deve soar.</p>
+            <p>{{ alarmePorMeta && !alarmeSessaoEmConfiguracao ? 'Escolha o tempo que o cronômetro deve atingir.' : 'Escolha depois de quanto tempo o alarme deve soar.' }}</p>
+            <div *ngIf="!alarmeSessaoEmConfiguracao" style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button nz-button type="button" (click)="alarmePorMeta = false" [nzType]="!alarmePorMeta ? 'primary' : 'default'" [attr.aria-pressed]="!alarmePorMeta">Daqui a</button>
+              <button nz-button type="button" (click)="alarmePorMeta = true" [nzType]="alarmePorMeta ? 'primary' : 'default'" [attr.aria-pressed]="alarmePorMeta">Ao atingir</button>
+            </div>
+            <small *ngIf="alarmePorMeta && !alarmeSessaoEmConfiguracao">A meta deve ser maior que o tempo atual do cronômetro.</small>
             <div style="display: flex; flex-wrap: wrap; gap: 8px" aria-label="Tempos predefinidos">
               <button nz-button type="button" *ngFor="let minutos of [5, 10, 30, 50]" (click)="alarmeHoras = 0; alarmeMinutos = minutos" [nzType]="alarmeHoras === 0 && alarmeMinutos === minutos ? 'primary' : 'default'" [attr.aria-pressed]="alarmeHoras === 0 && alarmeMinutos === minutos">{{ minutos }} min</button>
             </div>

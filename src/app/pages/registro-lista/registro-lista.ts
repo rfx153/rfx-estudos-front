@@ -173,6 +173,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   sessaoEstudoVisivel = true;
   sessaoAlarmeMetaSegundos: number | null = null;
   alarmeSessaoEmConfiguracao = false;
+  alarmePorMeta = false;
   registrosAgrupadosNaSessao: Array<{ nome: string; tempoEstudado: string }> = [];
   private bibliotecaMateriais: Material[] = [];
 
@@ -235,6 +236,13 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   cronometroSegundos = 0;
   cronometroRodando = false;
   cronometroVisivel = true;
+  modalAdicionarTempoAberto = false;
+  tempoAdicionarHoras: number | null = 0;
+  tempoAdicionarMinutos: number | null = 0;
+  tempoAdicionarSegundos: number | null = 0;
+  temposRecentes: Registro[] = [];
+  carregandoTemposRecentes = false;
+  erroTemposRecentes = false;
   tempoRegistroEditadoSegundos = 0;
   tempoRegistroCarregadoNoCronometro = false;
   modalAlarmeAberto = false;
@@ -326,6 +334,54 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   get cronometroFormatado(): string {
     return this.formatarSegundos(this.cronometroSegundos);
+  }
+
+  get tempoAdicionarValido(): boolean {
+    const valores = [this.tempoAdicionarHoras, this.tempoAdicionarMinutos, this.tempoAdicionarSegundos];
+    return valores.every(valor => valor !== null && Number.isInteger(valor) && valor >= 0)
+      && this.tempoAdicionarHoras! <= 23 && this.tempoAdicionarMinutos! <= 59
+      && this.tempoAdicionarSegundos! <= 59
+      && valores.reduce<number>((total, valor) => total + (valor ?? 0), 0) > 0
+      && this.cronometroSegundos + this.segundosParaAdicionar() <= 86399;
+  }
+
+  abrirAdicionarTempo(): void {
+    if (this.cronometroRodando) return;
+    this.tempoAdicionarHoras = 0;
+    this.tempoAdicionarMinutos = 0;
+    this.tempoAdicionarSegundos = 0;
+    this.temposRecentes = [];
+    this.erroTemposRecentes = false;
+    this.carregandoTemposRecentes = true;
+    this.modalAdicionarTempoAberto = true;
+    this.registroService.listarRecentes(10).subscribe({
+      next: registros => {
+        this.temposRecentes = registros.slice(0, 10);
+        this.carregandoTemposRecentes = false;
+      },
+      error: () => {
+        this.erroTemposRecentes = true;
+        this.carregandoTemposRecentes = false;
+      },
+    });
+  }
+
+  selecionarTempoRecente(registro: Registro): void {
+    const segundos = this.horaEmSegundos(registro.tempoEstudado);
+    this.tempoAdicionarHoras = Math.floor(segundos / 3600);
+    this.tempoAdicionarMinutos = Math.floor((segundos % 3600) / 60);
+    this.tempoAdicionarSegundos = segundos % 60;
+  }
+
+  adicionarTempoAoCronometro(): void {
+    if (this.cronometroRodando || !this.tempoAdicionarValido) return;
+    this.definirTempoEstudado(this.cronometroSegundos + this.segundosParaAdicionar());
+    this.modalAdicionarTempoAberto = false;
+  }
+
+  private segundosParaAdicionar(): number {
+    return (this.tempoAdicionarHoras ?? 0) * 3600
+      + (this.tempoAdicionarMinutos ?? 0) * 60 + (this.tempoAdicionarSegundos ?? 0);
   }
 
   get horasTempoEstudado(): number {
@@ -513,7 +569,9 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       && horas >= 0
       && minutos >= 0
       && minutos <= 59
-      && horas * 60 + minutos > 0;
+      && horas * 60 + minutos > 0
+      && (!this.alarmePorMeta || this.alarmeSessaoEmConfiguracao
+        || (horas * 60 + minutos) * 60 > this.cronometroSegundos);
   }
 
   get alarmeRestanteFormatado(): string {
@@ -550,6 +608,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
   abrirModalAlarme(sessao = false): void {
     this.alarmeSessaoEmConfiguracao = sessao;
+    this.alarmePorMeta = false;
     const meta = sessao ? this.sessaoAlarmeMetaSegundos : this.alarmeMetaSegundos;
     if (meta !== null) {
       const decorrido = sessao ? (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos) : this.cronometroSegundos;
@@ -573,12 +632,14 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     if (this.alarmeSessaoEmConfiguracao) {
       this.sessaoAlarmeMetaSegundos = (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos) + duracaoSegundos;
     } else {
-      this.alarmeMetaSegundos = this.cronometroSegundos + duracaoSegundos;
+      this.alarmeMetaSegundos = this.alarmePorMeta ? duracaoSegundos : this.cronometroSegundos + duracaoSegundos;
     }
     this.prepararAudioAlarme();
     this.salvarEstadoCronometro();
     this.modalAlarmeAberto = false;
-    this.message.success(`Alarme ${this.alarmeSessaoEmConfiguracao ? 'da sessão ' : ''}definido para daqui a ${this.formatarDuracaoAlarme(duracaoSegundos)}.`);
+    this.message.success(this.alarmePorMeta && !this.alarmeSessaoEmConfiguracao
+      ? `Alarme definido para ${this.formatarSegundos(duracaoSegundos)} no cronômetro.`
+      : `Alarme ${this.alarmeSessaoEmConfiguracao ? 'da sessão ' : ''}definido para daqui a ${this.formatarDuracaoAlarme(duracaoSegundos)}.`);
   }
 
   cancelarAlarme(): void {
