@@ -333,6 +333,30 @@ describe('RegistroListaComponent', () => {
     expect(component.questoesFeitasAtual).toBe(25);
   });
 
+  it('deve acompanhar a meta de acertos nas questões de todas as listas', () => {
+    sessionStorage.removeItem('rfx-estudos:rascunho-novo-registro');
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.validateForm.get('metaPercentualAcertos')?.setValue(75);
+    expect(component.metaPercentualAcertosAtingida).toBe(false);
+    component.adicionarQuestao(true);
+    component.adicionarQuestao(false);
+    component.nomeNovaListaCorrecao = 'Lista';
+    component.adicionarListaCorrecaoRapida();
+    component.adicionarQuestaoNaLista(1, true);
+    expect(component.percentualAcertosAtual).toBe(67);
+    expect(component.metaPercentualAcertosAtingida).toBe(false);
+    component.adicionarQuestaoNaLista(1, true);
+    expect(component.percentualAcertosAtual).toBe(75);
+    expect(component.metaPercentualAcertosAtingida).toBe(true);
+    component.adicionarQuestao(false);
+    expect(component.metaPercentualAcertosAtingida).toBe(false);
+    expect(JSON.parse(sessionStorage.getItem('rfx-estudos:rascunho-novo-registro')!).valores.metaPercentualAcertos).toBe(75);
+    fixture.destroy();
+    sessionStorage.removeItem('rfx-estudos:rascunho-novo-registro');
+  });
+
   it('deve pedir confirmação antes de zerar o cronômetro', () => {
     const agora = Date.now();
     localStorage.setItem('rfx-estudos:cronometro', JSON.stringify({
@@ -461,6 +485,7 @@ describe('RegistroListaComponent', () => {
         horarioInicio: agora,
         tempoEstudado: agora,
         metaQuestoes: 20,
+        metaPercentualAcertos: 80,
       },
       { emitEvent: false },
     );
@@ -474,6 +499,7 @@ describe('RegistroListaComponent', () => {
       assunto: { id: 2 },
     });
     expect(criarRegistro.mock.calls[0][0]).not.toHaveProperty('metaQuestoes');
+    expect(criarRegistro.mock.calls[0][0]).not.toHaveProperty('metaPercentualAcertos');
   });
 
   it('deve configurar uma discursiva avulsa pelo modal sem exibir os detalhes na tela', () => {

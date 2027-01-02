@@ -423,6 +423,23 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
     return Number.isFinite(valor) && valor > 0 ? Math.trunc(valor) : 0;
   }
 
+  get metaPercentualAcertos(): number {
+    const valor = Number(this.validateForm?.get('metaPercentualAcertos')?.value);
+    return Number.isInteger(valor) && valor >= 1 && valor <= 100 ? valor : 0;
+  }
+
+  get percentualAcertosAtual(): number {
+    if (!this.questoesFeitasAtual) return 0;
+    const acertos = Math.max(0, Math.min(this.questoesFeitasAtual,
+      Math.trunc(Number(this.validateForm?.get('questoesAcertadas')?.value) || 0)));
+    return this.percentualAproveitamento(this.questoesFeitasAtual, acertos);
+  }
+
+  get metaPercentualAcertosAtingida(): boolean {
+    return this.metaPercentualAcertos > 0 && this.questoesFeitasAtual > 0
+      && this.percentualAcertosAtual >= this.metaPercentualAcertos;
+  }
+
   get questoesFaltantesParaMeta(): number {
     return Math.max(0, this.metaQuestoes - this.questoesFeitasAtual);
   }
@@ -776,6 +793,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       questoesFeitas: 0,
       questoesAcertadas: 0,
       metaQuestoes: null,
+      metaPercentualAcertos: null,
       concluido: false,
     });
     this.novoMaterialForm.reset({ tipoMaterialId: null, nome: '', link: '', descricao: '' });
@@ -844,6 +862,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       questoesFeitas: [0],
       questoesAcertadas: [0],
       metaQuestoes: [null, [Validators.min(1)]],
+      metaPercentualAcertos: [null, [Validators.min(1), Validators.max(100)]],
       dataEstudo: [new Date(), [Validators.required]],
       horarioInicio: [new Date(), [Validators.required]],
       tempoEstudado: [null, [Validators.required]],
@@ -1422,6 +1441,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
         'notaMaximaDiscursiva',
         'feedbackCorrecao',
         'metaQuestoes',
+        'metaPercentualAcertos',
       ].forEach(campo => delete payloadBruto[campo]);
       const payload = payloadBruto as Partial<Registro>;
 
@@ -1781,6 +1801,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
           questoesFeitas: 0,
           questoesAcertadas: 0,
           metaQuestoes: null,
+          metaPercentualAcertos: null,
           concluido: false,
           tipoDiscursiva: null,
         });

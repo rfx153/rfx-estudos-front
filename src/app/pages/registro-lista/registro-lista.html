@@ -913,6 +913,29 @@
           </div>
         </div>
       </section>
+      <section class="question-goal" [formGroup]="validateForm" [class.question-goal-complete]="metaPercentualAcertosAtingida">
+        <div class="question-goal-heading">
+          <div>
+            <span>Meta de acertos <small>opcional</small></span>
+            <p>Defina o percentual de acertos desejado para estas questões.</p>
+          </div>
+          <label>
+            <nz-input-number formControlName="metaPercentualAcertos" [nzMin]="1" [nzMax]="100" [nzStep]="5" [nzPrecision]="0" nzPlaceHolder="80" aria-label="Meta de percentual de acertos"></nz-input-number>
+            <span>%</span>
+          </label>
+        </div>
+        <small *ngIf="validateForm.get('metaPercentualAcertos')?.invalid" role="alert">Informe uma porcentagem entre 1 e 100.</small>
+        <div class="question-goal-progress" *ngIf="metaPercentualAcertos">
+          <div class="question-goal-status" aria-live="polite">
+            <strong *ngIf="questoesFeitasAtual">{{ percentualAcertosAtual | number:'1.0-1' }}% de acertos · meta {{ metaPercentualAcertos }}%</strong>
+            <strong *ngIf="!questoesFeitasAtual">Registre questões para acompanhar os acertos.</strong>
+            <small *ngIf="questoesFeitasAtual">{{ metaPercentualAcertosAtingida ? 'Meta atingida no momento' : 'Abaixo da meta' }}</small>
+          </div>
+          <div class="question-goal-track" role="progressbar" aria-label="Percentual atual de acertos" [attr.aria-valuenow]="percentualAcertosAtual" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="percentualAcertosAtual"></span>
+          </div>
+        </div>
+      </section>
       <article class="question-correction-list">
         <header class="question-correction-list-header">
           <div>
