@@ -1,0 +1,41 @@
+<section class="organizador" aria-label="Organizadores de ciclos">
+  <header class="cabecalho">
+    <div><h2>Organizador de ciclos</h2><p>Cada posição representa uma matéria do ciclo escolhido. A sequência continua de onde você parou.</p></div>
+    <button class="principal" type="button" [disabled]="carregando || salvando || editorAberto" (click)="abrir()">+ Novo organizador</button>
+  </header>
+  <p *ngIf="carregando" role="status">Carregando organizadores...</p>
+  <div *ngIf="erro" class="erro" role="alert">{{ erro }} <button type="button" (click)="carregar()" [disabled]="salvando">Tentar novamente</button></div>
+  <p *ngIf="!carregando && !erro && !organizadores.length && !editorAberto" class="vazio">Nenhum organizador criado. Adicione uma sequência para definir a ordem dos seus ciclos.</p>
+
+  <form *ngIf="editorAberto" class="editor" (ngSubmit)="salvar()">
+    <header><h3>{{ editandoId === null ? 'Novo organizador' : 'Editar organizador' }}</h3><button type="button" [disabled]="salvando" (click)="editorAberto = false">Cancelar</button></header>
+    <label>Nome <input name="nome" [(ngModel)]="nome" maxlength="150" required placeholder="Ex.: Ciclo base e TI" /></label>
+    <div class="adicionar">
+      <label>Ciclo <select name="ciclo" [(ngModel)]="cicloSelecionado"><option [ngValue]="null">Escolha um ciclo</option><option *ngFor="let ciclo of ciclos" [ngValue]="ciclo.id">{{ ciclo.nome }}{{ ciclo.categoria ? ' · ' + ciclo.categoria.nome : '' }}{{ ciclo.ativo ? '' : ' · Pausado' }}</option></select></label>
+      <button type="button" (click)="adicionar()" [disabled]="!cicloSelecionado || itens.length >= 200">Adicionar à sequência</button>
+    </div>
+    <small>Adicione o mesmo ciclo duas vezes para estudar duas matérias dele antes de passar ao próximo. Você pode usar ciclos de outras categorias.</small>
+    <p *ngIf="!ciclos.length" class="vazio">Crie um ciclo para adicioná-lo à sequência.</p>
+    <ol class="lista-edicao" *ngIf="itens.length">
+      <li *ngFor="let item of itens; let i = index"><span>{{ i + 1 }}. <strong>{{ item.cicloNome }}</strong><small *ngIf="item.categoriaNome"> · {{ item.categoriaNome }}</small><small *ngIf="item.concluido"> · Concluído</small></span>
+        <div class="acoes"><button type="button" [disabled]="i === 0" (click)="mover(i, -1)" [attr.aria-label]="'Mover ' + item.cicloNome + ' para cima'">↑</button><button type="button" [disabled]="i === itens.length - 1" (click)="mover(i, 1)" [attr.aria-label]="'Mover ' + item.cicloNome + ' para baixo'">↓</button><button type="button" (click)="remover(i)" [attr.aria-label]="'Remover etapa ' + (i + 1)">Remover</button></div>
+      </li>
+    </ol>
+    <p *ngIf="erroFormulario" class="erro" role="alert">{{ erroFormulario }}</p>
+    <footer><button class="principal" type="submit" [disabled]="salvando || !itens.length">{{ salvando ? 'Salvando...' : 'Salvar sequência' }}</button></footer>
+  </form>
+
+  <article *ngFor="let organizador of organizadores" class="cartao">
+    <header><div><h3>{{ organizador.nome }}</h3><small>{{ proximaEtapa(organizador) < 0 ? 'Sequência concluída' : 'Próxima etapa: ' + (proximaEtapa(organizador) + 1) }}</small></div>
+      <div class="acoes"><button type="button" [disabled]="salvando || editorAberto" (click)="abrir(organizador)">Editar</button><button type="button" [disabled]="salvando || editorAberto" (click)="excluir(organizador)">Excluir</button></div>
+    </header>
+    <p class="ajuda">Para avançar, salve o registro da matéria atual com “Sessão concluída” marcado. Um estudo incompleto permanece na mesma matéria.</p>
+    <ol class="lista">
+      <li *ngFor="let item of organizador.itens; let i = index" [class.proximo]="i === proximaEtapa(organizador)">
+        <div><strong>{{ i + 1 }}. {{ item.cicloNome }}<ng-container *ngIf="item.materiaNome"> · {{ item.materiaNome }}</ng-container></strong><small>{{ item.categoriaNome }}{{ item.cicloAtivo ? '' : ' · Pausado' }}{{ item.concluido ? ' · Concluída nesta volta' : i === proximaEtapa(organizador) ? ' · Matéria atual' : '' }}{{ !item.concluido && !item.materiaNome ? ' · Sem matéria ativa' : '' }}</small></div>
+        <a [routerLink]="['/ciclos', item.cicloId]">Abrir ciclo</a>
+      </li>
+    </ol>
+    <p *ngIf="!organizador.itens.length" class="vazio">Os ciclos desta sequência foram removidos. Edite ou exclua o organizador.</p>
+  </article>
+</section>

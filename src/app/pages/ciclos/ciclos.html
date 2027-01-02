@@ -3,8 +3,11 @@
     eyebrow="Rotação de estudos"
     title="Ciclos"
     description="Monte sequências de matérias e mantenha cada frente de estudo independente.">
+    <button page-actions nz-button type="button" (click)="organizadorVisivel = !organizadorVisivel" [attr.aria-expanded]="organizadorVisivel">{{ organizadorVisivel ? 'Ocultar organizadores' : 'Organizar ciclos' }}</button>
     <button page-actions nz-button nzType="primary" type="button" (click)="novoCiclo()">Novo ciclo</button>
   </app-page-header>
+
+  <app-organizador-ciclos *ngIf="organizadorVisivel" />
 
   <app-content-state *ngIf="carregando" kind="loading" title="Carregando ciclos" />
 

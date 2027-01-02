@@ -42,8 +42,8 @@ export class CicloService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/ciclos`;
 
-  listarTodos(): Observable<Ciclo[]> {
-    return this.http.get<Ciclo[]>(this.apiUrl);
+  listarTodos(mostrarTodas = false): Observable<Ciclo[]> {
+    return this.http.get<Ciclo[]>(this.apiUrl, mostrarTodas ? { params: { mostrarTodas: 'true' } } : {});
   }
 
   buscarPorId(id: number): Observable<Ciclo> {

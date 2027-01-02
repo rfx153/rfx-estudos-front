@@ -697,6 +697,7 @@
                 <input type="checkbox" formControlName="concluido" />
                 {{ ehRegistroTarefaProjeto ? 'Concluir tarefa com este registro' : 'Sessão concluída' }}
               </label>
+              <small *ngIf="!ehRegistroTarefaProjeto">Marque ao finalizar a matéria para avançar no organizador de ciclos.</small>
             </nz-form-control>
           </nz-form-item>
         </div>
@@ -1267,6 +1268,7 @@
   [nzBodyStyle]="{ 'max-height': '82vh', 'overflow-y': 'auto' }"
   (nzOnCancel)="fecharCiclos()">
   <ng-container *nzModalContent>
+    <app-organizador-ciclos *ngIf="ciclosModalAberto"></app-organizador-ciclos>
     <app-ciclo-visualizacao *ngIf="ciclosModalAberto"></app-ciclo-visualizacao>
   </ng-container>
 </nz-modal>

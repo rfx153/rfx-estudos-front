@@ -1,0 +1,17 @@
+.organizador { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--border, #e5e7eb); border-radius: 14px; background: var(--surface, #fff); }
+.cabecalho, .cartao header, .editor header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h2, h3, p { margin: 0; } h2 { font-size: 20px; } h3 { font-size: 16px; }
+.cabecalho p, small, .vazio { color: var(--text-muted, #64748b); font-size: 12px; }
+.cabecalho p { margin-top: 5px; }
+button, select, input { font: inherit; } button { cursor: pointer; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; padding: 7px 10px; background: var(--surface, #fff); color: var(--text, #0f172a); }
+button:disabled { cursor: not-allowed; opacity: .55; }
+.principal { border-color: transparent; background: var(--accent, #1677ff); color: white; font-weight: 700; }
+.editor, .cartao { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; background: var(--surface-soft, #f8fafc); }
+.editor label { display: grid; gap: 6px; font-weight: 700; font-size: 13px; }
+.editor input, .editor select { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--border, #cbd5e1); border-radius: 7px; background: var(--surface, #fff); color: var(--text, #0f172a); }
+.adicionar { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; } .adicionar label { flex: 1 1 220px; }
+.lista, .lista-edicao { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lista li, .lista-edicao li { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 7px; background: var(--surface, #fff); }
+.lista li > div, .lista-edicao li > span { flex: 1; min-width: 0; } .lista li small { display: block; }
+.lista .proximo { outline: 1px solid var(--accent, #1677ff); }
+.acoes { display: flex; gap: 6px; flex-wrap: wrap; } .erro { color: #dc2626; }

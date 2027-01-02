@@ -18,6 +18,7 @@ import { PerfilService } from '../../services/perfil.service';
 import { ContentStateComponent } from '../../shared/ui/content-state/content-state';
 import { FormActionsComponent } from '../../shared/ui/form-actions/form-actions';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
+import { OrganizadorCiclosComponent } from './organizador-ciclos/organizador-ciclos';
 
 type CicloItemTipo = 'MATERIA' | 'GRUPO';
 
@@ -38,6 +39,7 @@ interface GrupoPlanejamentoOpcao {
     ContentStateComponent,
     FormActionsComponent,
     PageHeaderComponent,
+    OrganizadorCiclosComponent,
   ],
   templateUrl: './ciclos.html',
   styleUrl: './ciclos.css',
@@ -65,6 +67,7 @@ export class CiclosComponent implements OnInit {
   excluindoCiclo = false;
   reordenando = false;
   reiniciando = false;
+  organizadorVisivel = false;
 
   readonly cicloForm = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(150)]],

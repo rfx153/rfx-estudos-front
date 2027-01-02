@@ -40,6 +40,7 @@ import { MaterialFieldsComponent } from '../../shared/forms/material-fields/mate
 import { PlanejamentoMateriaisModalComponent } from '../../shared/planejamento-materiais-modal/planejamento-materiais-modal';
 import { TarefasDiariasComponent } from '../inicio/tarefas-diarias/tarefas-diarias';
 import { CicloVisualizacaoComponent } from '../ciclo-visualizacao/ciclo-visualizacao';
+import { OrganizadorCiclosComponent } from '../ciclos/organizador-ciclos/organizador-ciclos';
 import {
   formatarAproveitamento,
   percentualAproveitamento,
@@ -133,6 +134,7 @@ interface RascunhoNovoRegistro {
     PlanejamentoMateriaisModalComponent,
     TarefasDiariasComponent,
     CicloVisualizacaoComponent,
+    OrganizadorCiclosComponent,
   ],
   templateUrl: 'registro-lista.html',
   styleUrl: 'registro-lista.css',
