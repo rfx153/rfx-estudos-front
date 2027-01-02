@@ -237,6 +237,7 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   cronometroRodando = false;
   cronometroVisivel = true;
   modalAdicionarTempoAberto = false;
+  adicionandoTempoSessao = false;
   tempoAdicionarHoras: number | null = 0;
   tempoAdicionarMinutos: number | null = 0;
   tempoAdicionarSegundos: number | null = 0;
@@ -342,11 +343,12 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       && this.tempoAdicionarHoras! <= 23 && this.tempoAdicionarMinutos! <= 59
       && this.tempoAdicionarSegundos! <= 59
       && valores.reduce<number>((total, valor) => total + (valor ?? 0), 0) > 0
-      && this.cronometroSegundos + this.segundosParaAdicionar() <= 86399;
+      && (this.adicionandoTempoSessao || this.cronometroSegundos + this.segundosParaAdicionar() <= 86399);
   }
 
-  abrirAdicionarTempo(): void {
-    if (this.cronometroRodando) return;
+  abrirAdicionarTempo(sessao = false): void {
+    if (sessao ? this.sessaoEstudoRodando || this.sessaoEstudoFinalizada : this.cronometroRodando) return;
+    this.adicionandoTempoSessao = sessao;
     this.tempoAdicionarHoras = 0;
     this.tempoAdicionarMinutos = 0;
     this.tempoAdicionarSegundos = 0;
@@ -374,8 +376,16 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
   }
 
   adicionarTempoAoCronometro(): void {
-    if (this.cronometroRodando || !this.tempoAdicionarValido) return;
-    this.definirTempoEstudado(this.cronometroSegundos + this.segundosParaAdicionar());
+    if (!this.tempoAdicionarValido) return;
+    if (this.adicionandoTempoSessao) {
+      if (this.sessaoEstudoRodando || this.sessaoEstudoFinalizada) return;
+      this.sessaoEstudoAcumuladoMs += this.segundosParaAdicionar() * 1000;
+      this.sessaoEstudoSegundos = Math.floor(this.sessaoEstudoAcumuladoMs / 1000);
+      this.sessaoEstudoIniciada = true;
+    } else {
+      if (this.cronometroRodando) return;
+      this.definirTempoEstudado(this.cronometroSegundos + this.segundosParaAdicionar());
+    }
     this.modalAdicionarTempoAberto = false;
   }
 
@@ -570,8 +580,8 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
       && minutos >= 0
       && minutos <= 59
       && horas * 60 + minutos > 0
-      && (!this.alarmePorMeta || this.alarmeSessaoEmConfiguracao
-        || (horas * 60 + minutos) * 60 > this.cronometroSegundos);
+      && (!this.alarmePorMeta || (horas * 60 + minutos) * 60 > (this.alarmeSessaoEmConfiguracao
+        ? (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos) : this.cronometroSegundos));
   }
 
   get alarmeRestanteFormatado(): string {
@@ -630,15 +640,15 @@ export class RegistroListaComponent implements OnInit, OnDestroy {
 
     const duracaoSegundos = ((this.alarmeHoras ?? 0) * 60 + (this.alarmeMinutos ?? 0)) * 60;
     if (this.alarmeSessaoEmConfiguracao) {
-      this.sessaoAlarmeMetaSegundos = (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos) + duracaoSegundos;
+      this.sessaoAlarmeMetaSegundos = this.alarmePorMeta ? duracaoSegundos : (this.sessaoEstudoFinalizada ? 0 : this.sessaoEstudoSegundos) + duracaoSegundos;
     } else {
       this.alarmeMetaSegundos = this.alarmePorMeta ? duracaoSegundos : this.cronometroSegundos + duracaoSegundos;
     }
     this.prepararAudioAlarme();
     this.salvarEstadoCronometro();
     this.modalAlarmeAberto = false;
-    this.message.success(this.alarmePorMeta && !this.alarmeSessaoEmConfiguracao
-      ? `Alarme definido para ${this.formatarSegundos(duracaoSegundos)} no cronômetro.`
+    this.message.success(this.alarmePorMeta
+      ? `Alarme definido para ${this.formatarSegundos(duracaoSegundos)} ${this.alarmeSessaoEmConfiguracao ? 'na sessão' : 'no cronômetro'}.`
       : `Alarme ${this.alarmeSessaoEmConfiguracao ? 'da sessão ' : ''}definido para daqui a ${this.formatarDuracaoAlarme(duracaoSegundos)}.`);
   }
 

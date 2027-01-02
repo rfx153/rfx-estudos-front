@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, effect, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription, finalize, timeout } from 'rxjs';
 import { MetaEstrategica, MetaEstrategicaPayload, MetaEstrategicaService, PeriodicidadeEstrategica, StatusEstrategico } from '../../../services/meta-estrategica.service';
@@ -15,11 +15,15 @@ interface Grupo { id: number; nome: string; cor: string; metas: MetaEstrategica[
   selector: 'app-metas-estrategicas', standalone: true, imports: [CommonModule, FormsModule],
   templateUrl: './metas-estrategicas.html', styleUrl: './metas-estrategicas.css',
 })
-export class MetasEstrategicasComponent implements OnDestroy {
+export class MetasEstrategicasComponent implements OnChanges, OnDestroy {
+  @Input() integrado = false;
+  @Input() periodoIntegrado: PeriodicidadeEstrategica = 'MENSAL';
+  @Input() referenciaIntegrada = '';
   private readonly service = inject(MetaEstrategicaService);
   protected readonly perfil = inject(PerfilService);
   private readonly cdr = inject(ChangeDetectorRef);
   private consulta?: Subscription;
+  private categoriaConsultada: number | null | undefined;
   private readonly acoes = new Subscription();
   readonly periodos: { valor: PeriodicidadeEstrategica; nome: string; meses: number }[] = [
     { valor: 'MENSAL', nome: 'Mensal', meses: 1 }, { valor: 'TRIMESTRAL', nome: 'Trimestral', meses: 3 },
@@ -42,7 +46,17 @@ export class MetasEstrategicasComponent implements OnDestroy {
   readonly atualizando = new Set<number>();
 
   constructor() {
-    effect(() => { this.carregar(this.perfil.categoriaId); });
+    effect(() => {
+      const categoriaId = this.perfil.categoriaId;
+      if (categoriaId !== this.categoriaConsultada) this.carregar(categoriaId);
+    });
+  }
+  ngOnChanges(): void {
+    if (!this.integrado || !this.referenciaIntegrada) return;
+    const [ano, mes] = this.referenciaIntegrada.split('-').map(Number);
+    this.periodicidade = this.periodoIntegrado;
+    this.referencia = inicioPeriodo(dataLocal(ano, mes - 1), this.periodicidade);
+    this.carregar();
   }
   ngOnDestroy(): void { this.consulta?.unsubscribe(); this.acoes.unsubscribe(); }
   get tituloPeriodo(): string {
@@ -76,6 +90,7 @@ export class MetasEstrategicasComponent implements OnDestroy {
   }
   periodoAtual(): void { this.referencia = inicioPeriodo(new Date(), this.periodicidade); this.carregar(); }
   carregar(categoriaId: number | null = this.perfil.categoriaId): void {
+    this.categoriaConsultada = categoriaId;
     this.consulta?.unsubscribe(); this.carregando = true; this.erro = '';
     this.consulta = this.service.listar(this.periodicidade, dataISO(this.referencia), categoriaId)
       .pipe(timeout(15000), finalize(() => { this.carregando = false; this.cdr.markForCheck(); }))

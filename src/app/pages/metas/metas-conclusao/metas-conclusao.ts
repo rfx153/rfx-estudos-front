@@ -1,5 +1,5 @@
 import { CommonModule, formatDate } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription, finalize, timeout } from 'rxjs';
 import {
@@ -33,6 +33,10 @@ interface FormularioMetaConclusao {
   styleUrl: './metas-conclusao.css',
 })
 export class MetasConclusaoComponent implements OnInit, OnDestroy {
+  @Input() integrado = false;
+  @Input() inicioPeriodo = '';
+  @Input() fimPeriodo = '';
+  @Input() somenteSemPrazo = false;
   private readonly service = inject(MetaConclusaoService);
   private readonly cdr = inject(ChangeDetectorRef);
   protected readonly perfil = inject(PerfilService);
@@ -107,6 +111,11 @@ export class MetasConclusaoComponent implements OnInit, OnDestroy {
   get metasFiltradas(): MetaConclusao[] {
     return this.metas
       .filter((meta) => {
+        if (this.integrado) {
+          if (this.perfil.categoriaId != null && meta.categoriaId !== this.perfil.categoriaId) return false;
+          if (this.somenteSemPrazo) return !meta.dataLimite;
+          if (!meta.dataLimite || meta.dataLimite < this.inicioPeriodo || meta.dataLimite > this.fimPeriodo) return false;
+        }
         const correspondeStatus =
           this.filtroStatus === 'TODAS' ||
           (this.filtroStatus === 'PENDENTES' && !meta.concluida) ||

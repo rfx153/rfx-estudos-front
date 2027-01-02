@@ -1,13 +1,13 @@
 <section class="estrategicas" aria-label="Metas estratégicas">
-  <div class="barra-acoes">
+  <div *ngIf="!integrado" class="barra-acoes">
     <p>Organize o que deseja desenvolver em cada período.</p>
     <button class="primary" type="button" (click)="abrir()">+ Nova meta estratégica</button>
   </div>
-  <nav class="periodicidades" aria-label="Periodicidade das metas estratégicas">
+  <nav *ngIf="!integrado" class="periodicidades" aria-label="Periodicidade das metas estratégicas">
     <button *ngFor="let periodo of periodos" type="button" [class.ativo]="periodicidade === periodo.valor"
       [attr.aria-pressed]="periodicidade === periodo.valor" (click)="mudarPeriodicidade(periodo.valor)">{{ periodo.nome }}</button>
   </nav>
-  <div class="periodo-card">
+  <div *ngIf="!integrado" class="periodo-card">
     <button type="button" aria-label="Período anterior" (click)="navegar(-1)">‹</button>
     <div><small>Período de referência</small><h2>{{ tituloPeriodo }}</h2>
       <button class="atual" type="button" (click)="periodoAtual()">Ir para o período atual</button></div>
@@ -15,12 +15,12 @@
   </div>
   <p *ngIf="carregando" role="status">Carregando metas...</p>
   <div *ngIf="erro" class="erro" role="alert">{{ erro }} <button type="button" (click)="carregar()">Tentar novamente</button></div>
-  <p *ngIf="!carregando && !erro && !metas.length" class="vazio">Nenhuma meta estratégica cadastrada para este período.</p>
+  <p *ngIf="!integrado && !carregando && !erro && !metas.length" class="vazio">Nenhuma meta estratégica cadastrada para este período.</p>
   <ng-container *ngIf="!carregando">
     <section *ngFor="let grupo of grupos" class="grupo">
       <h3 class="categoria" [style.--categoria-cor]="grupo.cor">{{ grupo.nome }}</h3>
       <article *ngFor="let meta of grupo.metas" class="meta-card">
-        <div class="meta-texto"><h4>{{ meta.nome }}</h4>
+        <div class="meta-texto"><h4>{{ meta.nome }} <small> · Meta estratégica</small></h4>
           <p *ngIf="meta.descricao">{{ meta.descricao }}</p>
           <p *ngIf="meta.observacoes" class="observacoes"><strong>Observações:</strong> {{ meta.observacoes }}</p>
         </div>

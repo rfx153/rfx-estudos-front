@@ -1,5 +1,5 @@
 import { CommonModule, formatDate } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, forkJoin, map, of, timeout } from 'rxjs';
 import { Materia, MateriaService } from '../../services/materia.service';
@@ -30,6 +30,9 @@ import { PageHeaderComponent } from '../../shared/ui/page-header/page-header';
 import { MetaProgressCardComponent } from './meta-progress-card/meta-progress-card';
 import { MetasConclusaoComponent } from './metas-conclusao/metas-conclusao';
 import { MetasEstrategicasComponent } from './metas-estrategicas/metas-estrategicas';
+import { PeriodicidadeEstrategica } from '../../services/meta-estrategica.service';
+
+type TipoPeriodoTela = 'DIARIA' | 'SEMANAL' | 'MENSAL' | 'TRIMESTRAL' | 'SEMESTRAL' | 'ANUAL' | 'SEM_PRAZO' | 'POR_MATERIA';
 
 interface MetasPorCategoria<T> {
   categoriaId: number;
@@ -91,7 +94,10 @@ export class MetasComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   periodo: PeriodoMeta = 'SEMANAL';
-  naturezaMeta: 'QUANTITATIVA' | 'CONCLUSAO' | 'ESTRATEGICA' = 'QUANTITATIVA';
+  @ViewChild(MetasConclusaoComponent) metasConclusao?: MetasConclusaoComponent;
+  @ViewChild(MetasEstrategicasComponent) metasEstrategicas?: MetasEstrategicasComponent;
+  modalTipoMetaAberto = false;
+  referenciaLonga = new Date();
   referencia = new Date();
   referenciaDiaria = new Date();
   referenciaSemanal = new Date();
@@ -105,7 +111,7 @@ export class MetasComponent implements OnInit {
   metaEmEdicao: MetaMateria | null = null;
   modalAberto = false;
   formulario = { materiaId: null as number | null, horas: 1, minutos: 0 };
-  tipoMeta: 'DIARIA' | 'SEMANAL' | 'MENSAL' | 'POR_MATERIA' = 'DIARIA';
+  tipoMeta: TipoPeriodoTela = 'DIARIA';
   inicioDiarias = '';
   fimDiarias = '';
   metasDiarias: MetaDiariaResumo[] = [];
@@ -164,6 +170,55 @@ export class MetasComponent implements OnInit {
 
   get perfilGeral(): boolean {
     return this.perfil.geral;
+  }
+
+  get periodoEstrategico(): PeriodicidadeEstrategica {
+    return this.tipoMeta === 'TRIMESTRAL' || this.tipoMeta === 'SEMESTRAL' || this.tipoMeta === 'ANUAL' ? this.tipoMeta : 'MENSAL';
+  }
+
+  get referenciaPeriodo(): Date {
+    if (this.tipoMeta === 'DIARIA') return this.referenciaDiaria;
+    if (this.tipoMeta === 'SEMANAL') return this.referenciaSemanal;
+    if (this.tipoMeta === 'MENSAL') return this.referenciaMensal;
+    return this.referenciaLonga;
+  }
+
+  get inicioConclusoes(): string {
+    if (this.tipoMeta === 'DIARIA') return this.inicioDiarias;
+    if (this.tipoMeta === 'SEMANAL') return this.inicioSemanal;
+    const data = this.referenciaPeriodo;
+    const meses = this.tipoMeta === 'TRIMESTRAL' ? 3 : this.tipoMeta === 'SEMESTRAL' ? 6 : this.tipoMeta === 'ANUAL' ? 12 : 1;
+    return formatDate(new Date(data.getFullYear(), Math.floor(data.getMonth() / meses) * meses, 1), 'yyyy-MM-dd', 'en-US');
+  }
+
+  get fimConclusoes(): string {
+    if (this.tipoMeta === 'DIARIA') return this.fimDiarias;
+    if (this.tipoMeta === 'SEMANAL') return this.fimSemanal;
+    const data = this.referenciaPeriodo;
+    const meses = this.tipoMeta === 'TRIMESTRAL' ? 3 : this.tipoMeta === 'SEMESTRAL' ? 6 : this.tipoMeta === 'ANUAL' ? 12 : 1;
+    return formatDate(new Date(data.getFullYear(), Math.floor(data.getMonth() / meses) * meses + meses, 0), 'yyyy-MM-dd', 'en-US');
+  }
+
+  get tituloPeriodoLongo(): string {
+    const data = this.referenciaLonga;
+    if (this.tipoMeta === 'ANUAL') return `Ano de ${data.getFullYear()}`;
+    const meses = this.tipoMeta === 'TRIMESTRAL' ? 3 : 6;
+    return `${Math.floor(data.getMonth() / meses) + 1}º ${meses === 3 ? 'trimestre' : 'semestre'} de ${data.getFullYear()}`;
+  }
+
+  navegarLongo(direcao: number): void {
+    const meses = this.tipoMeta === 'TRIMESTRAL' ? 3 : this.tipoMeta === 'SEMESTRAL' ? 6 : 12;
+    this.referenciaLonga = new Date(this.referenciaLonga.getFullYear(), this.referenciaLonga.getMonth() + direcao * meses, 1);
+  }
+
+  escolherTipoCriacao(tipo: 'QUANTITATIVA' | 'CONCLUSAO' | 'ESTRATEGICA' | 'MATERIA'): void {
+    this.modalTipoMetaAberto = false;
+    if (tipo === 'CONCLUSAO') this.metasConclusao?.abrirFormulario();
+    else if (tipo === 'ESTRATEGICA') this.metasEstrategicas?.abrir();
+    else if (tipo === 'MATERIA') this.abrirCriacao();
+    else if (this.tipoMeta === 'DIARIA') this.abrirCriacaoDiaria();
+    else if (this.tipoMeta === 'SEMANAL') this.abrirCriacaoSemanal();
+    else if (this.tipoMeta === 'MENSAL') this.abrirCriacaoMensal();
   }
 
   get carregandoGeral(): boolean {
@@ -371,7 +426,7 @@ export class MetasComponent implements OnInit {
     this.atualizarPeriodo();
   }
 
-  mudarTipoMeta(tipo: 'DIARIA' | 'SEMANAL' | 'MENSAL' | 'POR_MATERIA'): void {
+  mudarTipoMeta(tipo: TipoPeriodoTela): void {
     this.tipoMeta = tipo;
     this.erro = '';
     if (tipo === 'DIARIA') this.carregarMetaSemanalDasDiarias();
@@ -382,6 +437,9 @@ export class MetasComponent implements OnInit {
     referencia.setDate(referencia.getDate() + (direcao * 7));
     this.referenciaSemanal = referencia;
     this.atualizarPeriodoSemanal();
+    this.referencia = new Date(referencia);
+    this.periodo = 'SEMANAL';
+    this.atualizarPeriodo();
   }
 
   abrirCriacaoSemanal(): void {

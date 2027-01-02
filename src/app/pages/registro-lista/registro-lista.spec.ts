@@ -285,6 +285,31 @@ describe('RegistroListaComponent', () => {
     expect(component.alarmeRestanteFormatado).toBe('00:06:00');
   });
 
+  it('deve adicionar tempo recente à sessão e continuar contando a partir dele', () => {
+    const fixture = TestBed.createComponent(RegistroListaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const registro = { tempoEstudado: '00:30:12', dataEstudo: '2027-01-01', horarioInicio: '10:00:00', questoesFeitas: 0, questoesAcertadas: 0 };
+    vi.spyOn(TestBed.inject(RegistroService), 'listarRecentes').mockReturnValue(of([registro]));
+    component.abrirAdicionarTempo(true);
+    component.selecionarTempoRecente(registro);
+    component.adicionarTempoAoCronometro();
+    expect(component.sessaoEstudoFormatada).toBe('00:30:12');
+    expect(component.cronometroSegundos).toBe(0);
+    expect(component.sessaoEstudoIniciada).toBe(true);
+    component.iniciarSessaoEstudo();
+    expect(component.sessaoEstudoFormatada).toBe('00:30:12');
+    component.pausarSessaoEstudo();
+    component.abrirModalAlarme(true);
+    component.alarmePorMeta = true;
+    component.alarmeHoras = 1;
+    component.alarmeMinutos = 0;
+    vi.spyOn(component as any, 'prepararAudioAlarme').mockImplementation(() => {});
+    component.definirAlarme();
+    expect(component.sessaoAlarmeMetaSegundos).toBe(3600);
+    fixture.destroy();
+  });
+
   it('deve avisar uma única vez ao atingir a meta opcional de questões', () => {
     const fixture = TestBed.createComponent(RegistroListaComponent);
     fixture.detectChanges();

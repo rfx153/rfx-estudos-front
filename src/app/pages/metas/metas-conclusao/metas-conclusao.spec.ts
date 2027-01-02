@@ -55,6 +55,22 @@ describe('MetasConclusaoComponent', () => {
     return fixture;
   }
 
+  it('na visão por período mostra apenas os prazos e a categoria selecionados, preservando metas sem prazo', () => {
+    const fixture = abrirTela([
+      meta,
+      { ...meta, id: 2, dataLimite: '2026-02-01' },
+      { ...meta, id: 3, categoriaId: 4 },
+      { ...meta, id: 4, dataLimite: null },
+    ]);
+    const component = fixture.componentInstance;
+    component.integrado = true;
+    component.inicioPeriodo = '2026-01-01';
+    component.fimPeriodo = '2026-01-31';
+    expect(component.metasFiltradas.map(item => item.id)).toEqual([1]);
+    component.somenteSemPrazo = true;
+    expect(component.metasFiltradas.map(item => item.id)).toEqual([4]);
+  });
+
   it('cria meta com data e item escolhido', async () => {
     const fixture = abrirTela([]);
     const pagina: HTMLElement = fixture.nativeElement;

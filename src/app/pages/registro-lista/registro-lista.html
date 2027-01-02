@@ -28,6 +28,9 @@
         <button nz-button type="button" class="register-icon-button" [disabled]="!sessaoEstudoSegundos && !sessaoEstudoIniciada && !registrosAgrupadosNaSessao.length" (click)="zerarSessaoEstudo()" title="Zerar sessão" aria-label="Zerar sessão">
           <span nz-icon nzType="reload" aria-hidden="true"></span>
         </button>
+        <button nz-button type="button" class="register-icon-button" [disabled]="sessaoEstudoRodando || sessaoEstudoFinalizada" (click)="abrirAdicionarTempo(true)" [title]="sessaoEstudoFinalizada ? 'Inicie uma nova sessão para adicionar tempo' : 'Adicionar tempo à sessão (pause para ajustar)'" aria-label="Adicionar tempo à sessão">
+          <span nz-icon nzType="plus" aria-hidden="true"></span>
+        </button>
         <button nz-button type="button" class="register-icon-button" (click)="abrirModalAlarme(true)" [title]="sessaoAlarmeMetaSegundos === null ? 'Definir alarme da sessão' : 'Alarme da sessão em ' + sessaoAlarmeRestanteFormatado" [attr.aria-label]="sessaoAlarmeMetaSegundos === null ? 'Definir alarme da sessão' : 'Alarme da sessão em ' + sessaoAlarmeRestanteFormatado">
           <span nz-icon nzType="bell" aria-hidden="true"></span>
         </button>
@@ -115,16 +118,16 @@
       </section>
       </ng-template>
 
-      <nz-modal [(nzVisible)]="modalAdicionarTempoAberto" nzTitle="Adicionar tempo ao cronômetro" [nzFooter]="rodapeAdicionarTempo" (nzOnCancel)="modalAdicionarTempoAberto = false">
+      <nz-modal [(nzVisible)]="modalAdicionarTempoAberto" [nzTitle]="adicionandoTempoSessao ? 'Adicionar tempo à sessão' : 'Adicionar tempo ao cronômetro'" [nzFooter]="rodapeAdicionarTempo" (nzOnCancel)="modalAdicionarTempoAberto = false">
         <ng-container *nzModalContent>
           <div class="timer-alarm-modal">
-            <p>O tempo escolhido será somado aos {{ cronometroFormatado }} atuais.</p>
+            <p>O tempo escolhido será somado aos {{ adicionandoTempoSessao ? sessaoEstudoFormatada : cronometroFormatado }} atuais.</p>
             <div class="timer-alarm-fields">
               <label><span>Horas</span><nz-input-number [(ngModel)]="tempoAdicionarHoras" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="23"></nz-input-number></label>
               <label><span>Minutos</span><nz-input-number [(ngModel)]="tempoAdicionarMinutos" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="59"></nz-input-number></label>
               <label><span>Segundos</span><nz-input-number [(ngModel)]="tempoAdicionarSegundos" [ngModelOptions]="{ standalone: true }" [nzMin]="0" [nzMax]="59"></nz-input-number></label>
             </div>
-            <small>O total do registro pode ser de até 23:59:59.</small>
+            <small *ngIf="!adicionandoTempoSessao">O total do registro pode ser de até 23:59:59.</small>
             <strong>Últimas atividades</strong>
             <small *ngIf="carregandoTemposRecentes">Carregando atividades...</small>
             <small *ngIf="erroTemposRecentes">Não foi possível carregar as atividades recentes.</small>
@@ -139,7 +142,7 @@
       </nz-modal>
       <ng-template #rodapeAdicionarTempo>
         <button nz-button type="button" (click)="modalAdicionarTempoAberto = false">Cancelar</button>
-        <button nz-button nzType="primary" type="button" [disabled]="!tempoAdicionarValido || cronometroRodando" (click)="adicionarTempoAoCronometro()">Adicionar tempo</button>
+        <button nz-button nzType="primary" type="button" [disabled]="!tempoAdicionarValido || (adicionandoTempoSessao ? sessaoEstudoRodando || sessaoEstudoFinalizada : cronometroRodando)" (click)="adicionarTempoAoCronometro()">Adicionar tempo</button>
       </ng-template>
 
       <nz-modal
@@ -150,12 +153,12 @@
         (nzOnCancel)="modalAlarmeAberto = false">
         <ng-container *nzModalContent>
           <div class="timer-alarm-modal">
-            <p>{{ alarmePorMeta && !alarmeSessaoEmConfiguracao ? 'Escolha o tempo que o cronômetro deve atingir.' : 'Escolha depois de quanto tempo o alarme deve soar.' }}</p>
-            <div *ngIf="!alarmeSessaoEmConfiguracao" style="display: flex; flex-wrap: wrap; gap: 8px">
+            <p>{{ alarmePorMeta ? 'Escolha o tempo que o relógio deve atingir.' : 'Escolha depois de quanto tempo o alarme deve soar.' }}</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
               <button nz-button type="button" (click)="alarmePorMeta = false" [nzType]="!alarmePorMeta ? 'primary' : 'default'" [attr.aria-pressed]="!alarmePorMeta">Daqui a</button>
               <button nz-button type="button" (click)="alarmePorMeta = true" [nzType]="alarmePorMeta ? 'primary' : 'default'" [attr.aria-pressed]="alarmePorMeta">Ao atingir</button>
             </div>
-            <small *ngIf="alarmePorMeta && !alarmeSessaoEmConfiguracao">A meta deve ser maior que o tempo atual do cronômetro.</small>
+            <small *ngIf="alarmePorMeta">A meta deve ser maior que o tempo atual do relógio.</small>
             <div style="display: flex; flex-wrap: wrap; gap: 8px" aria-label="Tempos predefinidos">
               <button nz-button type="button" *ngFor="let minutos of [5, 10, 30, 50]" (click)="alarmeHoras = 0; alarmeMinutos = minutos" [nzType]="alarmeHoras === 0 && alarmeMinutos === minutos ? 'primary' : 'default'" [attr.aria-pressed]="alarmeHoras === 0 && alarmeMinutos === minutos">{{ minutos }} min</button>
             </div>

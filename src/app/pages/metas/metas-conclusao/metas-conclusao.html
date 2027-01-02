@@ -1,5 +1,5 @@
 <section class="conclusao" aria-label="Metas de conclusão">
-  <nav class="filtros" aria-label="Visualização das metas de conclusão">
+  <nav *ngIf="!integrado" class="filtros" aria-label="Visualização das metas de conclusão">
     <button
       type="button"
       [class.primary]="visualizacao === 'METAS'"
@@ -17,6 +17,7 @@
       Prazos relacionados
     </button>
   </nav>
+  <button *ngIf="integrado" type="button" (click)="visualizacao = visualizacao === 'METAS' ? 'PRAZOS' : 'METAS'">{{ visualizacao === 'METAS' ? 'Ver prazos relacionados' : 'Voltar às metas' }}</button>
   <app-metas-prazos
     *ngIf="visualizacao === 'PRAZOS'"
     [atualizacao]="versaoPrazos"
@@ -24,14 +25,14 @@
     (editarMeta)="abrirFormulario($event)"
   />
   <ng-container *ngIf="visualizacao === 'METAS'">
-    <div class="barra-acoes">
+    <div *ngIf="!integrado" class="barra-acoes">
       <p *ngIf="!carregando">{{ concluidas }} de {{ metas.length }} metas concluídas</p>
       <button class="primary" type="button" (click)="abrirFormulario()">
         + Nova meta de conclusão
       </button>
     </div>
 
-    <div class="filtros">
+    <div *ngIf="!integrado" class="filtros">
       <label
         >Exibir
         <select [(ngModel)]="filtroStatus">
@@ -88,7 +89,7 @@
                 (change)="alternarConclusao(meta, $event)"
               />
               <div class="meta-conteudo">
-                <h3>{{ meta.nome }}</h3>
+                <h3 style="display: inline">{{ meta.nome }}</h3><small> · Meta de conclusão</small>
                 <p class="meta-detalhes" [class.atrasada]="atrasada(meta)">
                   <ng-container *ngIf="meta.vinculoNome"
                     >{{ meta.vinculoRotulo || rotuloVinculo(meta.tipoVinculo) }} ·
@@ -136,7 +137,7 @@
         </li>
       </ul>
       <ng-template #vazio>
-        <p class="vazio">
+        <p class="vazio" *ngIf="!integrado">
           {{
             metas.length
               ? 'Nenhuma meta encontrada com esses filtros.'

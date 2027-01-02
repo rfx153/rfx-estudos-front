@@ -1,31 +1,36 @@
 <section class="metas-page">
   <app-page-header
     title="Metas de estudo"
-    [description]="naturezaMeta === 'CONCLUSAO' ? 'Acompanhe o que deseja concluir e seus prazos.' : naturezaMeta === 'ESTRATEGICA' ? 'Acompanhe suas metas de desenvolvimento ao longo dos períodos.' : (perfilGeral ? 'Acompanhamento consolidado das metas por categoria.' : 'O progresso é calculado automaticamente a partir dos registros salvos.')">
-    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'DIARIA'" class="primary nova-meta" type="button" (click)="abrirCriacaoDiaria()">+ Nova meta diária</button>
-    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'SEMANAL' && !metaSemanal" class="primary nova-meta" type="button" (click)="abrirCriacaoSemanal()">+ Nova meta semanal</button>
-    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'MENSAL' && !metasMensais.length" class="primary nova-meta" type="button" (click)="abrirCriacaoMensal()">+ Nova meta mensal</button>
-    <button page-actions *ngIf="naturezaMeta === 'QUANTITATIVA' && !perfilGeral && tipoMeta === 'POR_MATERIA'" class="primary nova-meta" type="button" (click)="abrirCriacao()">+ Nova meta semanal</button>
+    description="Acompanhe suas metas por período.">
+    <button page-actions *ngIf="tipoMeta !== 'SEM_PRAZO'" class="primary nova-meta" type="button" (click)="modalTipoMetaAberto = true">+ Nova meta {{ tipoMeta === 'DIARIA' ? 'diária' : tipoMeta === 'SEMANAL' ? 'semanal' : tipoMeta === 'MENSAL' ? 'mensal' : tipoMeta === 'TRIMESTRAL' ? 'trimestral' : tipoMeta === 'SEMESTRAL' ? 'semestral' : 'anual' }}</button>
   </app-page-header>
 
-  <nav class="tipo-meta-seletor" aria-label="Natureza da meta">
-    <button type="button" [class.ativo]="naturezaMeta === 'QUANTITATIVA'" [attr.aria-pressed]="naturezaMeta === 'QUANTITATIVA'" (click)="naturezaMeta = 'QUANTITATIVA'">Quantitativas</button>
-    <button type="button" [class.ativo]="naturezaMeta === 'CONCLUSAO'" [attr.aria-pressed]="naturezaMeta === 'CONCLUSAO'" (click)="naturezaMeta = 'CONCLUSAO'">Conclusão</button>
-    <button type="button" [class.ativo]="naturezaMeta === 'ESTRATEGICA'" [attr.aria-pressed]="naturezaMeta === 'ESTRATEGICA'" (click)="naturezaMeta = 'ESTRATEGICA'">Estratégicas</button>
-  </nav>
-
-  <app-metas-conclusao *ngIf="naturezaMeta === 'CONCLUSAO'" />
-  <app-metas-estrategicas *ngIf="naturezaMeta === 'ESTRATEGICA'" />
-
-  <ng-container *ngIf="naturezaMeta === 'QUANTITATIVA'">
-  <nav class="tipo-meta-seletor" aria-label="Tipo de meta">
+  <nav class="tipo-meta-seletor" aria-label="Período das metas">
     <button type="button" [class.ativo]="tipoMeta === 'DIARIA'" (click)="mudarTipoMeta('DIARIA')">Metas diárias</button>
     <button type="button" [class.ativo]="tipoMeta === 'SEMANAL'" (click)="mudarTipoMeta('SEMANAL')">Metas semanais</button>
     <button type="button" [class.ativo]="tipoMeta === 'MENSAL'" (click)="mudarTipoMeta('MENSAL')">Metas mensais</button>
-    <button *ngIf="!perfilGeral" type="button" [class.ativo]="tipoMeta === 'POR_MATERIA'" (click)="mudarTipoMeta('POR_MATERIA')">Metas por matéria</button>
+    <button type="button" [class.ativo]="tipoMeta === 'TRIMESTRAL'" (click)="mudarTipoMeta('TRIMESTRAL')">Trimestrais</button>
+    <button type="button" [class.ativo]="tipoMeta === 'SEMESTRAL'" (click)="mudarTipoMeta('SEMESTRAL')">Semestrais</button>
+    <button type="button" [class.ativo]="tipoMeta === 'ANUAL'" (click)="mudarTipoMeta('ANUAL')">Anuais</button>
+    <button type="button" [class.ativo]="tipoMeta === 'SEM_PRAZO'" (click)="mudarTipoMeta('SEM_PRAZO')">Sem prazo</button>
   </nav>
 
-  <section *ngIf="!perfilGeral && tipoMeta === 'DIARIA'" class="periodo-card" aria-label="Semana das metas diárias">
+  <div *ngIf="modalTipoMetaAberto" class="modal-fundo" (click)="modalTipoMetaAberto = false">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="escolher-tipo-meta" (click)="$event.stopPropagation()" (keydown.escape)="modalTipoMetaAberto = false">
+      <header><h2 id="escolher-tipo-meta">Escolha o tipo de meta</h2><button class="fechar" type="button" aria-label="Fechar" (click)="modalTipoMetaAberto = false">×</button></header>
+      <button *ngIf="!perfilGeral && (tipoMeta === 'DIARIA' || tipoMeta === 'SEMANAL' || tipoMeta === 'MENSAL')" type="button" class="primary" [disabled]="(tipoMeta === 'SEMANAL' && !!metaSemanal) || (tipoMeta === 'MENSAL' && !!metasMensais.length)" (click)="escolherTipoCriacao('QUANTITATIVA')">Meta quantitativa · tempo, questões ou acertos</button>
+      <button *ngIf="!perfilGeral && tipoMeta === 'SEMANAL'" type="button" class="primary" (click)="escolherTipoCriacao('MATERIA')">Meta quantitativa por matéria</button>
+      <button type="button" class="primary" (click)="escolherTipoCriacao('CONCLUSAO')">Meta de conclusão</button>
+      <button *ngIf="tipoMeta === 'MENSAL' || tipoMeta === 'TRIMESTRAL' || tipoMeta === 'SEMESTRAL' || tipoMeta === 'ANUAL'" type="button" class="primary" (click)="escolherTipoCriacao('ESTRATEGICA')">Meta estratégica</button>
+      <small>Metas de conclusão aparecem pelo prazo; metas estratégicas começam no período mensal.</small>
+    </div>
+  </div>
+
+  <section *ngIf="tipoMeta === 'TRIMESTRAL' || tipoMeta === 'SEMESTRAL' || tipoMeta === 'ANUAL'" class="periodo-card" aria-label="Período das metas">
+    <div class="periodo-controles"><button type="button" (click)="navegarLongo(-1)" aria-label="Período anterior">‹</button><h2>{{ tituloPeriodoLongo }}</h2><button type="button" (click)="navegarLongo(1)" aria-label="Próximo período">›</button></div>
+  </section>
+
+  <section *ngIf="tipoMeta === 'DIARIA'" class="periodo-card" aria-label="Semana das metas diárias">
     <div class="periodo-controles">
       <button type="button" (click)="navegarDiarias(-1)" aria-label="Semana anterior">‹</button>
       <div>
@@ -36,7 +41,7 @@
     </div>
   </section>
 
-  <section *ngIf="!perfilGeral && tipoMeta === 'SEMANAL'" class="periodo-card" aria-label="Semana da meta de horas">
+  <section *ngIf="tipoMeta === 'SEMANAL'" class="periodo-card" aria-label="Semana da meta de horas">
     <div class="periodo-controles">
       <button type="button" (click)="navegarSemanal(-1)" aria-label="Semana anterior">‹</button>
       <div>
@@ -47,7 +52,7 @@
     </div>
   </section>
 
-  <section *ngIf="!perfilGeral && tipoMeta === 'MENSAL'" class="periodo-card" aria-label="Mês da meta de horas">
+  <section *ngIf="tipoMeta === 'MENSAL'" class="periodo-card" aria-label="Mês da meta de horas">
     <div class="periodo-controles">
       <button type="button" (click)="navegarMensal(-1)" aria-label="Mês anterior">‹</button>
       <div>
@@ -78,7 +83,7 @@
   <p *ngIf="tipoMeta === 'SEMANAL' && carregandoSemanal" class="mensagem">Carregando meta semanal...</p>
   <p *ngIf="tipoMeta === 'MENSAL' && carregandoMensal" class="mensagem">Carregando metas mensais...</p>
 
-  <section class="general-goals-view" *ngIf="perfilGeral && !carregandoGeral">
+  <section class="general-goals-view" *ngIf="perfilGeral && (tipoMeta === 'DIARIA' || tipoMeta === 'SEMANAL' || tipoMeta === 'MENSAL') && !carregandoGeral">
     <ng-container *ngIf="metasResumoGeral.length; else semMetasGerais">
       <article class="global-goal-card" *ngIf="metaGeral > 0">
         <span class="global-goal-period">{{ tituloResumoGeral }}</span>
@@ -144,7 +149,7 @@
     <article class="daily-goal-card" [style.--category-color]="meta.categoriaCor">
       <header class="daily-goal-heading">
         <div>
-          <h2>{{ formatarData(meta.data) }}</h2>
+          <h2>{{ formatarData(meta.data) }} <small style="display: inline"> · Meta quantitativa</small></h2>
           <small>{{ meta.categoriaNome }}</small>
         </div>
         <div class="daily-goal-actions">
@@ -176,7 +181,7 @@
     <article class="daily-goal-card" [style.--category-color]="meta.categoriaCor">
       <header class="daily-goal-heading">
         <div>
-          <h2>Semana de {{ formatarData(meta.inicioSemana) }}</h2>
+          <h2>Semana de {{ formatarData(meta.inicioSemana) }} <small style="display: inline"> · Meta quantitativa</small></h2>
           <small>{{ meta.categoriaNome }}</small>
         </div>
         <div class="daily-goal-actions" *ngIf="!perfilGeral">
@@ -208,7 +213,7 @@
     <article class="daily-goal-card" [style.--category-color]="meta.categoriaCor">
       <header class="daily-goal-heading">
         <div>
-          <h2>{{ meta.categoriaNome }}</h2>
+          <h2>{{ meta.categoriaNome }} <small style="display: inline"> · Meta quantitativa</small></h2>
           <small>{{ formatarMes(meta.mesReferencia) }}</small>
         </div>
         <div class="daily-goal-actions" *ngIf="!perfilGeral">
@@ -238,7 +243,7 @@
 
   <ng-template #metaMateriaCard let-meta>
     <app-meta-progress-card
-      [title]="meta.materiaNome"
+      [title]="meta.materiaNome + ' · Meta quantitativa'"
       [remainingMinutes]="restante(meta)"
       [goalMinutes]="meta.metaPeriodoMinutos"
       goalLabel="Meta definida"
@@ -257,10 +262,8 @@
       </section>
     </section>
     <ng-template #diariasSemAgrupamento><section class="metas-lista"><ng-container *ngFor="let meta of metasDiarias"><ng-container *ngTemplateOutlet="metaDiariaCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
-    <p *ngIf="!metasDiarias.length" class="vazio">Nenhuma meta diária cadastrada nesta semana.</p>
+    <p *ngIf="!metasDiarias.length" class="vazio">Nenhuma meta quantitativa diária nesta semana.</p>
   </ng-container>
-
-  <app-tarefas-diarias *ngIf="tipoMeta === 'DIARIA'" />
 
   <ng-container *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !carregandoSemanal">
     <section class="metas-categorias" *ngIf="perfilGeral; else semanalSemAgrupamento">
@@ -270,7 +273,7 @@
       </section>
     </section>
     <ng-template #semanalSemAgrupamento><section class="metas-lista"><ng-container *ngIf="metaSemanal as meta"><ng-container *ngTemplateOutlet="metaSemanalCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
-    <p *ngIf="!metasSemanais.length" class="vazio">Nenhuma meta de horas cadastrada para esta semana.</p>
+    <p *ngIf="!metasSemanais.length" class="vazio">Nenhuma meta quantitativa geral para esta semana.</p>
   </ng-container>
 
   <ng-container *ngIf="!perfilGeral && tipoMeta === 'MENSAL' && !carregandoMensal">
@@ -281,10 +284,10 @@
       </section>
     </section>
     <ng-template #mensaisSemAgrupamento><section class="metas-lista"><ng-container *ngFor="let meta of metasMensais"><ng-container *ngTemplateOutlet="metaMensalCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
-    <p *ngIf="!metasMensais.length" class="vazio">Nenhuma meta mensal cadastrada para este mês.</p>
+    <p *ngIf="!metasMensais.length" class="vazio">Nenhuma meta quantitativa mensal para este mês.</p>
   </ng-container>
 
-  <ng-container *ngIf="!perfilGeral && tipoMeta === 'POR_MATERIA' && !carregando">
+  <ng-container *ngIf="!perfilGeral && tipoMeta === 'SEMANAL' && !carregando">
     <section class="metas-categorias" *ngIf="perfilGeral; else materiasSemAgrupamento">
       <section class="metas-categoria" *ngFor="let grupo of metasMateriaPorCategoria" [style.--category-color]="grupo.categoriaCor">
         <header class="metas-categoria-cabecalho"><h2>{{ grupo.categoriaNome }}</h2><span>{{ grupo.itens.length }} meta(s)</span></header>
@@ -292,8 +295,11 @@
       </section>
     </section>
     <ng-template #materiasSemAgrupamento><section class="metas-lista"><ng-container *ngFor="let meta of resumo"><ng-container *ngTemplateOutlet="metaMateriaCard; context: { $implicit: meta }"></ng-container></ng-container></section></ng-template>
-    <p *ngIf="!resumo.length" class="vazio">Nenhuma meta cadastrada. Adicione uma meta semanal para começar.</p>
   </ng-container>
+
+  <app-metas-conclusao [integrado]="true" [inicioPeriodo]="inicioConclusoes" [fimPeriodo]="fimConclusoes" [somenteSemPrazo]="tipoMeta === 'SEM_PRAZO'" />
+  <app-metas-estrategicas *ngIf="tipoMeta === 'MENSAL' || tipoMeta === 'TRIMESTRAL' || tipoMeta === 'SEMESTRAL' || tipoMeta === 'ANUAL'" [integrado]="true" [periodoIntegrado]="periodoEstrategico" [referenciaIntegrada]="inicioConclusoes" />
+  <app-tarefas-diarias *ngIf="tipoMeta === 'DIARIA'" />
 
   <div *ngIf="modalDiariaAberto" class="modal-fundo" (click)="cancelarEdicaoDiaria()">
     <form class="modal modal-diaria" (ngSubmit)="salvarDiaria()" (click)="$event.stopPropagation()">
@@ -454,5 +460,4 @@
       </footer>
     </form>
   </div>
-  </ng-container>
 </section>

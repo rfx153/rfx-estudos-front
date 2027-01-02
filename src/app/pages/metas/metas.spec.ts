@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { MateriaService } from '../../services/materia.service';
 import { MetaDiariaService } from '../../services/meta-diaria.service';
@@ -19,6 +21,8 @@ describe('MetasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MetasComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: MateriaService, useValue: { listarTodas: () => of([]) } },
         { provide: MetaMateriaService, useValue: { resumir: () => of([]) } },
         {
@@ -46,6 +50,40 @@ describe('MetasComponent', () => {
   });
 
   afterEach(() => vi.useRealTimers());
+
+  it('calcula os limites dos períodos longos e navega sem perder o ano', () => {
+    const component = TestBed.createComponent(MetasComponent).componentInstance;
+    component.referenciaLonga = new Date(2026, 11, 23);
+    component.mudarTipoMeta('TRIMESTRAL');
+    expect(component.inicioConclusoes).toBe('2026-10-01');
+    expect(component.fimConclusoes).toBe('2026-12-31');
+    component.navegarLongo(1);
+    expect(component.inicioConclusoes).toBe('2027-01-01');
+    expect(component.fimConclusoes).toBe('2027-03-31');
+    component.mudarTipoMeta('ANUAL');
+    expect(component.inicioConclusoes).toBe('2027-01-01');
+    expect(component.fimConclusoes).toBe('2027-12-31');
+  });
+
+  it('permite escolher o tipo ao criar uma meta mensal', () => {
+    const fixture = TestBed.createComponent(MetasComponent);
+    fixture.componentInstance.tipoMeta = 'MENSAL';
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.match(req => req.url.endsWith('/metas-conclusao') || req.url.endsWith('/metas-estrategicas'))
+      .forEach(req => req.flush([]));
+    fixture.detectChanges();
+    const pagina: HTMLElement = fixture.nativeElement;
+    (pagina.querySelector('.nova-meta') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const botoes = Array.from(pagina.querySelectorAll('[role="dialog"] button'));
+    expect(botoes.some(botao => botao.textContent?.includes('Meta quantitativa'))).toBe(true);
+    const conclusao = botoes.find(botao => botao.textContent?.includes('Meta de conclusão')) as HTMLButtonElement;
+    conclusao.click();
+    fixture.detectChanges();
+    expect(pagina.querySelector('#titulo-meta-conclusao')?.textContent).toContain('Nova meta de conclusão');
+    fixture.destroy();
+  });
 
   it('seleciona vários dias, avisa ao exceder a meta semanal e salva uma meta por dia', () => {
     const fixture = TestBed.createComponent(MetasComponent);
