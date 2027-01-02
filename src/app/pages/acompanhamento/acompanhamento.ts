@@ -117,6 +117,7 @@ export class AcompanhamentoComponent implements OnInit {
   melhoresMaterias: ResumoMateria[] = [];
   materiasParaMelhorar: ResumoMateria[] = [];
   assuntosParaMelhorar: ResumoAssunto[] = [];
+  melhoresAssuntos: ResumoAssunto[] = [];
   semanasDesempenho: ResumoSemanaDesempenho[] = [];
   semanaSelecionada: ResumoSemanaDesempenho | null = null;
   modoDistribuicaoDisciplina: 'tempo' | 'questoes' = 'tempo';
@@ -403,9 +404,12 @@ export class AcompanhamentoComponent implements OnInit {
       resumo.acertos += registro.questoesAcertadas || 0;
       assuntos.set(assunto.id, resumo);
     });
-    this.assuntosParaMelhorar = Array.from(assuntos.values())
+    const ranking = Array.from(assuntos.values())
       .map(assunto => ({ ...assunto, percentualAcertos: Math.round(assunto.acertos / assunto.questoes * 100) }))
-      .sort((a, b) => a.acertos / a.questoes - b.acertos / b.questoes || b.questoes - a.questoes || a.nome.localeCompare(b.nome))
+      .sort((a, b) => a.acertos / a.questoes - b.acertos / b.questoes || b.questoes - a.questoes || a.nome.localeCompare(b.nome));
+    this.assuntosParaMelhorar = ranking.slice(0, 5);
+    this.melhoresAssuntos = [...ranking]
+      .sort((a, b) => b.acertos / b.questoes - a.acertos / a.questoes || b.questoes - a.questoes || a.nome.localeCompare(b.nome))
       .slice(0, 5);
   }
 
